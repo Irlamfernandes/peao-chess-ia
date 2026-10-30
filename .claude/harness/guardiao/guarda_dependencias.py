@@ -26,8 +26,13 @@ CHAVES_INTERNAS = frozenset({"path", "workspace"})
 # Linha de aprovação no DEPENDENCIAS.md: "- `nome`: decisão NNNN".
 PADRAO_DE_APROVADA = re.compile(r"^- `([^`]+)`", re.MULTILINE)
 
+# Só conta na posição de comando (início, ou depois de ; & | ou parêntese), com `sudo` e
+# `python -m` opcionais. Assim um texto que apenas menciona "pip install" (num grep,
+# num echo) não é confundido com uma instalação.
 PADRAO_DE_INSTALACAO = re.compile(
-    r"\b(pip3?|pipx|uv|poetry|conda|cargo|npm|yarn|pnpm)\s+(install|add)\b"
+    r"(?:^|[;&|(])\s*(?:sudo\s+)?(?:\S*python[\d.]*\s+-m\s+)?"
+    r"(?:pip3?|pipx|uv|poetry|conda|cargo|npm|yarn|pnpm)\s+(?:install|add)\b",
+    re.MULTILINE,
 )
 
 

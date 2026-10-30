@@ -42,6 +42,18 @@ class TestInstalacaoPeloTerminal(TesteComProjeto):
             with self.subTest(texto):
                 self.assertEqual(verificar_instalacao(self.comando(texto))[0].nivel, Nivel.NEGAR)
 
+    def test_bloqueia_instalar_depois_de_outro_comando(self):
+        comandos = ("cd motor && cargo add rand", "ls; pip install x", "sudo pip3 install x")
+        for texto in comandos:
+            with self.subTest(texto):
+                self.assertNotEqual(verificar_instalacao(self.comando(texto)), [])
+
+    def test_texto_que_so_menciona_instalacao_e_livre(self):
+        comandos = ('pgrep -af "cargo install|rustc"', "grep -rn 'pip install' docs", "echo cargo add")
+        for texto in comandos:
+            with self.subTest(texto):
+                self.assertEqual(verificar_instalacao(self.comando(texto)), [])
+
     def test_comandos_comuns_sao_livres(self):
         for texto in ("cargo test", "git commit -m 'x'", "python3 -m unittest"):
             with self.subTest(texto):

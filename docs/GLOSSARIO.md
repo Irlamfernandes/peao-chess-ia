@@ -35,6 +35,13 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Termo | No código | Significado |
 |---|---|---|
 | Posição | `Posicao` | Tabuleiro, vez, direitos de roque, en passant e contadores |
+| Posição inicial | `inicial`, `FEN_INICIAL` | Como as peças começam a partida |
+| Direitos de roque | `DireitosDeRoque` | Que roques ainda são permitidos (rei e torre ainda não se moveram) |
+| Lado do roque | `LadoDoRoque` | `Pequeno` (lado do rei) ou `Grande` (lado da dama) |
+| Casa de en passant | `en_passant` | A casa que o peão pulou ao avançar duas casas, onde ele pode ser capturado |
+| Contador dos 50 lances | `contador_dos_50_lances` | Meio-lances desde a última captura ou lance de peão |
+| Número do lance | `numero_do_lance` | Começa em 1 e sobe depois de cada lance das pretas |
+| Campo do FEN | `CampoDoFen` | Cada uma das seis partes do FEN, separadas por espaço |
 | Xeque | `xeque` | Rei atacado |
 | Xeque-mate | `xeque_mate` | Xeque sem lance legal: fim de partida |
 | Afogamento | `afogamento` | Sem lance legal e sem xeque: empate |

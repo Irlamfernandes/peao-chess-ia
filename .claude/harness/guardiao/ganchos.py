@@ -13,6 +13,7 @@ testar os hooks com suítes falsas em vez de rodar os testes reais.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from functools import partial
 from itertools import chain
@@ -47,6 +48,13 @@ GUARDAS_DE_COMANDO: tuple[Guarda, ...] = (verificar_instalacao,)
 
 # Tabela de despacho: extensão → medidor de complexidade (outras extensões não geram medidas).
 MEDIDORES: dict[str, Callable[[str], list[Medida]]] = {".py": medir_python, ".rs": medir_rust}
+
+# `git commit` na posição de comando (início, ou depois de ; & | ou parêntese), aceitando
+# opções do git antes do subcomando, como `git -C pasta commit`. Um texto que só menciona
+# "git commit" (num echo, num grep) não conta.
+PADRAO_DE_COMMIT = re.compile(
+    r"(?:^|[;&|(])\s*git\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*commit\b", re.MULTILINE
+)
 
 DICAS = (
     "Tente reduzir: tabela de despacho no lugar de if/elif, polimorfismo (Strategy), "
@@ -92,7 +100,8 @@ def _descrever_medida(medida: Medida) -> str:
 
 
 def _pre_commit(suites: tuple[Suite, ...], evento: Evento) -> dict:
-    falhas = executar_suites(evento.raiz, suites)
+    """Só roda as suítes quando o comando é mesmo um commit (o hook recebe todo comando do Bash)."""
+    falhas = executar_suites(evento.raiz, suites) if PADRAO_DE_COMMIT.search(evento.comando) else []
     return decidir(negar_se(bool(falhas), "Commit bloqueado.\n\n" + _texto_das_falhas(falhas)))
 
 

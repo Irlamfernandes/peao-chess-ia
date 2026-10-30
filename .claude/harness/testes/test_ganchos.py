@@ -76,14 +76,24 @@ class TestPosEdicao(TesteComProjeto):
 
 
 class TestPreCommit(TesteComProjeto):
+    def test_comando_que_nao_e_commit_nem_roda_os_testes(self):
+        for texto in ("cargo test", "ls", "echo git commit", "grep commit docs"):
+            with self.subTest(texto):
+                self.assertEqual(_ganchos(False)["pre-commit"](self.comando(texto)), {})
+
+    def test_reconhece_commit_depois_de_outro_comando_ou_com_opcoes(self):
+        for texto in ("git add -A && git commit -m x", "git -C motor commit -q -m x"):
+            with self.subTest(texto):
+                self.assertEqual(_decisao(_ganchos(False)["pre-commit"](self.comando(texto))), "deny")
+
     def test_nega_commit_com_teste_falhando(self):
-        resposta = _ganchos(False)["pre-commit"](Evento(raiz=self.raiz))
+        resposta = _ganchos(False)["pre-commit"](self.comando("git commit -m x"))
 
         self.assertEqual(_decisao(resposta), "deny")
         self.assertIn("teste vermelho", resposta["hookSpecificOutput"]["permissionDecisionReason"])
 
     def test_libera_commit_com_testes_passando(self):
-        self.assertEqual(_ganchos(True)["pre-commit"](Evento(raiz=self.raiz)), {})
+        self.assertEqual(_ganchos(True)["pre-commit"](self.comando("git commit -m x")), {})
 
 
 class TestParada(TesteComProjeto):

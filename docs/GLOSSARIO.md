@@ -28,6 +28,16 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | En passant | `en_passant` | Captura especial de peão que acabou de avançar duas casas |
 | Promoção | `promocao` | Peão que chega à última fileira e vira outra peça |
 | Lance legal | `lances_legais` | Lance que não deixa o próprio rei em xeque |
+| Lance pseudolegal | `lances_pseudolegais` | Lance que segue o movimento da peça, mas pode deixar o próprio rei em xeque |
+| Origem / destino | `origem`, `destino` | De que casa a peça sai e para que casa vai |
+| Texto do lance | `de_texto`, `to_string` | Origem e destino colados, como `e2e4`; promoção com a letra no fim, como `e7e8q` |
+| Direção | `direcao` | Passo de (colunas, fileiras) que uma peça repete, como (1, 1) na diagonal |
+| Raio | `raio` | As casas numa direção até a primeira ocupada (inclusive) ou a borda |
+| Alcance | `alcance` | Quantas vezes a peça pode repetir a direção: 1 (rei, cavalo) ou 7 (torre, bispo, dama) |
+| Casa atacada | `casa_atacada` | Casa que uma peça adversária poderia capturar |
+| Jogar um lance | `com_lance` | A posição que resulta de fazer o lance |
+| Estado da partida | `EstadoDaPartida` | Em andamento, xeque-mate, afogamento ou um dos empates |
+| Partida | `Partida` | A posição atual e as anteriores (para detectar a repetição tripla) |
 | Vez | `vez` | De qual cor é o próximo lance |
 
 ## Situações da partida

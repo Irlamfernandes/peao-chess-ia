@@ -99,6 +99,24 @@ impl fmt::Display for ErroDeCasa {
 
 impl std::error::Error for ErroDeCasa {}
 
+/// Quantas casas o tabuleiro tem.
+const TOTAL_DE_CASAS: u8 = LADO * LADO;
+
+impl Casa {
+    /// A casa deslocada de `colunas` e `fileiras` (podem ser negativas), ou `None` se sair do tabuleiro.
+    #[must_use]
+    pub fn deslocada(self, colunas: i8, fileiras: i8) -> Option<Self> {
+        let coluna = self.coluna().checked_add_signed(colunas)?;
+        let fileira = self.fileira().checked_add_signed(fileiras)?;
+        Self::de_coordenadas(coluna, fileira).ok()
+    }
+
+    /// As 64 casas, de a1 até h8, fileira por fileira.
+    pub fn todas() -> impl Iterator<Item = Self> {
+        (0..TOTAL_DE_CASAS).map(Self)
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -171,5 +189,37 @@ mod testes {
             nome.to_string(),
             "nome de casa inválido: 'i9' (use de a1 até h8)"
         );
+    }
+
+    #[test]
+    fn deslocar_a_casa_soma_colunas_e_fileiras() -> Result<(), ErroDeCasa> {
+        assert_eq!(
+            Casa::de_texto("e4")?.deslocada(1, 2),
+            Some(Casa::de_texto("f6")?)
+        );
+        assert_eq!(
+            Casa::de_texto("e4")?.deslocada(-4, -3),
+            Some(Casa::de_texto("a1")?)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn deslocar_para_fora_do_tabuleiro_nao_da_casa() -> Result<(), ErroDeCasa> {
+        assert_eq!(Casa::de_texto("a1")?.deslocada(-1, 0), None);
+        assert_eq!(Casa::de_texto("a1")?.deslocada(0, -1), None);
+        assert_eq!(Casa::de_texto("h8")?.deslocada(1, 0), None);
+        assert_eq!(Casa::de_texto("h8")?.deslocada(0, 1), None);
+        Ok(())
+    }
+
+    #[test]
+    fn todas_as_casas_vao_de_a1_ate_h8() -> Result<(), ErroDeCasa> {
+        let casas: Vec<Casa> = Casa::todas().collect();
+
+        assert_eq!(casas.len(), 64);
+        assert_eq!(casas.first(), Some(&Casa::de_texto("a1")?));
+        assert_eq!(casas.last(), Some(&Casa::de_texto("h8")?));
+        Ok(())
     }
 }

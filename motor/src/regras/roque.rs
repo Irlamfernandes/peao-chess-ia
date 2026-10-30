@@ -102,6 +102,16 @@ impl DireitosDeRoque {
     }
 }
 
+impl DireitosDeRoque {
+    /// Os mesmos direitos, sem o roque indicado (ex.: quando a torre daquele lado se move).
+    #[must_use]
+    pub const fn sem(self, cor: Cor, lado: LadoDoRoque) -> Self {
+        let mut permitidos = self.permitidos;
+        permitidos[cor.indice()][lado as usize] = false;
+        Self { permitidos }
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -155,5 +165,14 @@ mod testes {
                 ))
             );
         }
+    }
+
+    #[test]
+    fn tirar_um_direito_mantem_os_outros() {
+        let direitos = DireitosDeRoque::todos().sem(Cor::Brancas, LadoDoRoque::Grande);
+
+        assert!(!direitos.tem(Cor::Brancas, LadoDoRoque::Grande));
+        assert!(direitos.tem(Cor::Brancas, LadoDoRoque::Pequeno));
+        assert!(direitos.tem(Cor::Pretas, LadoDoRoque::Grande));
     }
 }

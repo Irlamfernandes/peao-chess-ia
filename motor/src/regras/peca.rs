@@ -102,6 +102,14 @@ impl fmt::Display for ErroDePeca {
 
 impl std::error::Error for ErroDePeca {}
 
+impl TipoDePeca {
+    /// Posição do tipo em tabelas de seis entradas, na ordem de [`TipoDePeca::TODOS`].
+    #[must_use]
+    pub const fn indice(self) -> usize {
+        self as usize
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -151,5 +159,12 @@ mod testes {
             ErroDePeca::LetraInvalida('x').to_string(),
             "letra de peça inválida: 'x' (use K Q R B N P ou k q r b n p)"
         );
+    }
+
+    #[test]
+    fn cada_tipo_tem_um_indice_para_tabelas() {
+        let indices = TipoDePeca::TODOS.map(TipoDePeca::indice);
+
+        assert_eq!(indices, [0, 1, 2, 3, 4, 5]);
     }
 }

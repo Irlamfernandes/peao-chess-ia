@@ -1,0 +1,20 @@
+---
+paths:
+  - "versoes/**"
+  - "dados/**"
+  - "relatorios/**"
+  - "motor/src/conhecimento/**"
+---
+
+# Regras do conhecimento da IA
+
+- **Só o usuário decide o que a IA aprende.** Nunca adicione dados, heurísticas ou conhecimento por conta própria. Sugira e espere a aprovação.
+- **A fonte são livros e ensinamentos de xadrez** fornecidos pelo usuário (decisão 0006). Cada versão registra o livro, o capítulo ou trecho e o ensinamento.
+- **Nada de informação de fora:** a IA não consulta bases, motores ou a internet. Sem autojogo para aprender (decisão 0003).
+- **Uma informação por versão**, para que o ganho de nível possa ser atribuído a ela.
+- Todo conhecimento vive em **`motor/src/conhecimento/`**, e um hook bloqueia mudanças ali sem versão nova (decisão 0009). Nenhum conhecimento estratégico fora dessa pasta.
+- Toda versão tem **manifesto** e é **medida** antes da próxima (`/nova-versao-conhecimento`).
+- **Experimento controlado** (decisão 0010): mesmo motor, mesmo adversário, mesmo tempo por lance e mesmo N de partidas. Se o motor mudar, meça de novo as versões antigas antes de comparar.
+- Os **dados brutos** ficam fora do git, em `dados/`. Só os hashes entram no manifesto.
+- Versões e medições já registradas são **imutáveis** (o hook bloqueia).
+- **Relatórios honestos:** nível alcançado com N partidas e a curva por nível. Diferença dentro da variação natural aparece como "pode ser sorte".

@@ -1,0 +1,64 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" inicio-sessao"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" pre-edicao"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" pre-comando"
+          },
+          {
+            "type": "command",
+            "if": "Bash(git commit*)",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" pre-commit",
+            "timeout": 600,
+            "statusMessage": "Rodando os testes antes do commit"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" pos-edicao"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/harness/gancho.py\" parada",
+            "timeout": 600,
+            "statusMessage": "Conferindo se os testes estão verdes"
+          }
+        ]
+      }
+    ]
+  }
+}

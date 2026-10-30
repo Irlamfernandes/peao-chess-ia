@@ -1,0 +1,68 @@
+# Glossário
+
+Os termos de xadrez e do projeto, com o nome que usamos no código. Use **sempre**
+o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar.
+
+## Tabuleiro e peças
+
+| Termo | No código | Significado |
+|---|---|---|
+| Tabuleiro | `Tabuleiro` | As 64 casas e o que há em cada uma |
+| Casa | `Casa` | Uma das 64 posições (a1 a h8) |
+| Coluna | `coluna` | Linha vertical, de a até h |
+| Fileira | `fileira` | Linha horizontal, de 1 a 8 |
+| Diagonal | `diagonal` | Linha inclinada de casas da mesma cor |
+| Peça | `Peca` | Rei, dama, torre, bispo, cavalo ou peão, de uma cor |
+| Cor | `Cor` | `Brancas` ou `Pretas` |
+| Rei, Dama, Torre, Bispo, Cavalo, Peão | `Rei`, `Dama`, `Torre`, `Bispo`, `Cavalo`, `Peao` | Tipos de peça |
+
+## Lances
+
+| Termo | No código | Significado |
+|---|---|---|
+| Lance | `Lance` | Movimento de uma peça de uma casa para outra |
+| Captura | `captura` | Lance que toma uma peça adversária |
+| Roque (pequeno/grande) | `roque_pequeno`, `roque_grande` | Movimento conjunto de rei e torre |
+| En passant | `en_passant` | Captura especial de peão que acabou de avançar duas casas |
+| Promoção | `promocao` | Peão que chega à última fileira e vira outra peça |
+| Lance legal | `lances_legais` | Lance que não deixa o próprio rei em xeque |
+| Vez | `vez` | De qual cor é o próximo lance |
+
+## Situações da partida
+
+| Termo | No código | Significado |
+|---|---|---|
+| Posição | `Posicao` | Tabuleiro, vez, direitos de roque, en passant e contadores |
+| Xeque | `xeque` | Rei atacado |
+| Xeque-mate | `xeque_mate` | Xeque sem lance legal: fim de partida |
+| Afogamento | `afogamento` | Sem lance legal e sem xeque: empate |
+| Regra dos 50 lances | `regra_dos_50_lances` | Empate após 50 lances sem captura nem lance de peão |
+| Repetição tripla | `repeticao_tripla` | Empate quando a mesma posição ocorre três vezes |
+| Material insuficiente | `material_insuficiente` | Empate quando ninguém consegue dar mate |
+| FEN | `fen` | Texto padrão que descreve uma posição |
+| PGN | `pgn` | Texto padrão que descreve uma partida |
+| Perft | `perft` | Contagem de posições alcançáveis até uma profundidade (testa os lances) |
+
+## O pensamento da IA
+
+| Termo | No código | Significado |
+|---|---|---|
+| Busca | `busca` | Olhar lances à frente ("se eu jogo X, ele joga Y...") |
+| Profundidade | `profundidade` | Quantos lances à frente a busca olha |
+| Avaliação | `avaliacao` | Nota de uma posição, em centipeões, do ponto de vista de quem joga |
+| Centipeão | `centipeoes` | 1/100 de peão (100 = um peão de vantagem) |
+| Variante principal | `variante_principal` | A sequência de lances que a busca considera a melhor |
+| Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
+| Resposta prevista | `resposta_prevista` | O lance que a IA espera do adversário |
+| Conferência | `conferencia` | Comparação entre a previsão e o lance real |
+| Veredito | `Veredito` | `Acertou`, `Equivalente`, `MelhorParaMim` ou `PiorParaMim` |
+
+## O projeto
+
+| Termo | No código | Significado |
+|---|---|---|
+| Ensinamento | `Ensinamento` | Uma lição tirada de um livro de xadrez (decisão 0006) |
+| Versão de conhecimento | `VersaoDeConhecimento` | O que a IA sabe numa etapa: v0, v1, ... |
+| Manifesto | `Manifesto` | A ficha de uma versão: o que entrou, as fontes e os hashes |
+| Nível alcançado | `nivel_alcancado` | Maior nível do adversário de medição com ≥ 50% dos pontos (decisão 0010) |
+| Medição | `Medicao` | Uma série de partidas de uma versão contra os níveis do adversário |

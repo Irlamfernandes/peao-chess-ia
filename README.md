@@ -1,62 +1,47 @@
-# Peão: uma IA de xadrez que aprende aos poucos
+# Peão: IA de xadrez feita do zero
 
-O Peão começa sabendo só as regras do xadrez. A cada versão recebe um pouco
-mais de conhecimento, vindo de dados que nós fornecemos, e é medido de novo.
-O objetivo é ver, com números e gráficos, quanto cada informação nova rendeu.
+Uma IA de xadrez que começa sabendo só as regras e aprende aos poucos, apenas com os
+dados que fornecemos. Cada informação nova vira uma versão medida, para que o progresso
+apareça em relatórios e gráficos. Ela pensa como um humano: tenta descobrir o plano do
+adversário, explica o lance e confere se acertou.
 
-Ele joga "como um humano, só que rápido". A cada lance ele:
+- Visão: [docs/VISAO.md](docs/VISAO.md)
+- Onde estamos: [docs/ROTEIRO.md](docs/ROTEIRO.md)
+- Histórico das sessões: [docs/DIARIO.md](docs/DIARIO.md)
+- Decisões: [docs/decisoes/](docs/decisoes/)
 
-1. olha o que o adversário jogou e tenta deduzir o plano dele;
-2. escolhe um lance e explica o porquê;
-3. diz qual resposta espera do adversário;
-4. depois confere se acertou e, se errou, se a resposta foi melhor ou pior para ele.
+## Harness: as regras do projeto, garantidas
 
-## Arquitetura
+O projeto é desenvolvido com o Claude Code. As regras vivem em três camadas:
 
-| Parte | Linguagem | Papel |
+| Camada | Onde | Papel |
 |---|---|---|
-| `motor/` | Rust | Regras, geração de lances, busca (o "pensar") e protocolo UCI |
-| `peao/` | Python | Harness: versões de conhecimento, arena, relatórios |
-| `versoes/` | JSON | Um manifesto por versão: o que entrou, fontes e hashes |
-| `dados/` | — | PGNs e outros dados brutos (fora do git) |
-| `relatorios/` | JSONL/HTML | Histórico de avaliações (versionado) e relatório gerado |
+| **Rules** | `CLAUDE.md`, `.claude/rules/` | O que lembrar sempre (TDD, complexidade, padrões, português) |
+| **Skills** | `.claude/skills/` | Como fazer: `/tdd`, `/nova-decisao`, `/nova-versao-conhecimento`, `/fechar-sessao` |
+| **Hooks** | `.claude/settings.json` + `.claude/harness/` | O que é garantido automaticamente |
+| **Agente** | `.claude/agents/revisor.md` | Revisão das mudanças contra as regras |
 
-**A busca é fixa e o conhecimento é versionado.** Toda melhora de nível vem
-de uma nova versão de conhecimento, então a comparação entre versões é justa.
+### O que os hooks garantem
 
-## Uso
+| Momento | O que acontece |
+|---|---|
+| Início da sessão | Mostra ao Claude a fase atual do roteiro, a última entrada do diário e o estado do git |
+| Antes de editar | **Bloqueia** código sem teste (TDD), alterações em arquivos imutáveis, mudanças no conhecimento da IA sem versão nova e dependências externas não aprovadas |
+| Antes de editar | **Pergunta ao usuário** antes de apagar ou pular um teste |
+| Antes de um comando | **Bloqueia** instalar pacotes (`pip install`, `cargo add`...): tudo do zero |
+| Depois de editar | Mede a complexidade ciclomática e **avisa** toda função acima de 1 |
+| Antes do `git commit` | **Bloqueia** o commit com teste falhando ou cobertura abaixo de 100% |
+| Ao terminar uma tarefa | **Impede** de encerrar com teste falhando (só bloqueia uma vez, depois avisa) |
 
-```bash
-make instalar            # cria .venv e instala o comando `peao`
-source .venv/bin/activate
-
-peao versao nova --descricao "Valor das peças" --fonte dados/material.pgn
-peao versao listar
-peao avaliacao registrar --versao v1 --confronto sf-1350:1350:3-2-5 --confronto sf-1500:1500:1-1-8
-peao relatorio           # gera relatorios/relatorio.html
-```
-
-O confronto segue o formato `nome:elo_do_adversario:vitorias-empates-derrotas`.
-O Elo sai com margem de erro de 95%. No relatório, um ganho menor que a
-margem aparece como "pode ser sorte".
-
-## Qualidade
-
-- TDD: todo módulo nasce com testes (`testes/`).
-- Complexidade ciclomática máxima de 5 por função (ruff C901).
-- Nomes, comentários e docstrings em português.
+Os hooks são escritos em Python, só com a biblioteca padrão, e têm seus próprios testes.
+O medidor de cobertura também é feito do zero (`sys.monitoring`):
 
 ```bash
-make verificar           # testes + lint + complexidade + formatação
+python3 .claude/harness      # testes + cobertura (precisa dar 100%)
 ```
 
-## Roteiro
+## Como a IA aprende e como é medida
 
-- [x] **Harness**: versionamento de conhecimento, Elo com margem, histórico, pensamento comentado, relatório
-- [ ] **Motor v0 (Rust)**: tabuleiro, lances legais (validados por *perft*), UCI
-- [ ] **Arena**: partidas automáticas contra o Stockfish limitado (`UCI_Elo`) via cutechess-cli
-- [ ] **v1 Material**: valor das peças
-- [ ] **v2 Casas**: tabelas de posição (centro, desenvolvimento)
-- [ ] **v3 Aberturas**: livro extraído de PGNs
-- [ ] **v4+ Avaliação aprendida**: treino com 10 mil → 100 mil → 1 milhão de partidas
-- [ ] **Painel de pensamento**: segunda tela mostrando o raciocínio ao vivo
+- **Aprende** só com livros e ensinamentos de xadrez que fornecemos, um por versão (decisão 0006).
+- **É medida** contra um programa de xadrez externo com níveis de dificuldade (ainda a escolher): até que nível ela vence com o que sabe (decisão 0010).
+- Todo o conhecimento fica em `motor/src/conhecimento/`, e só muda com uma versão registrada (decisão 0009).

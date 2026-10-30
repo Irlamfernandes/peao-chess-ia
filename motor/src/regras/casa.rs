@@ -1,0 +1,175 @@
+//! As 64 casas do tabuleiro.
+
+use std::fmt;
+
+/// Quantas colunas (e quantas fileiras) o tabuleiro tem.
+const LADO: u8 = 8;
+
+/// Uma casa do tabuleiro, de a1 até h8.
+///
+/// Guardada como índice de 0 a 63, fileira por fileira a partir da primeira
+/// fileira das brancas: a1 = 0, h1 = 7, a2 = 8, ..., h8 = 63. Esse formato vira
+/// direto a posição num array de 64 casas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Casa(u8);
+
+/// Por que uma casa não pôde ser criada.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ErroDeCasa {
+    /// Coluna ou fileira maior que 7 (as coordenadas começam em 0).
+    ForaDoTabuleiro {
+        /// A coluna pedida.
+        coluna: u8,
+        /// A fileira pedida.
+        fileira: u8,
+    },
+    /// O texto não é o nome de uma casa (letra de a a h seguida de número de 1 a 8).
+    NomeInvalido(String),
+}
+
+impl Casa {
+    /// Cria a casa a partir da coluna (0 = a) e da fileira (0 = 1).
+    ///
+    /// # Errors
+    /// [`ErroDeCasa::ForaDoTabuleiro`] se a coluna ou a fileira passar de 7.
+    pub const fn de_coordenadas(coluna: u8, fileira: u8) -> Result<Self, ErroDeCasa> {
+        match (coluna, fileira) {
+            (0..LADO, 0..LADO) => Ok(Self(fileira * LADO + coluna)),
+            _ => Err(ErroDeCasa::ForaDoTabuleiro { coluna, fileira }),
+        }
+    }
+
+    /// Lê a casa pelo nome algébrico, como "e4".
+    ///
+    /// # Errors
+    /// [`ErroDeCasa::NomeInvalido`] se o texto não for de "a1" até "h8".
+    pub fn de_texto(texto: &str) -> Result<Self, ErroDeCasa> {
+        match texto.as_bytes() {
+            [coluna @ b'a'..=b'h', fileira @ b'1'..=b'8'] => {
+                Self::de_coordenadas(coluna - b'a', fileira - b'1')
+            }
+            _ => Err(ErroDeCasa::NomeInvalido(texto.to_owned())),
+        }
+    }
+
+    /// A coluna, de 0 (coluna a) até 7 (coluna h).
+    #[must_use]
+    pub const fn coluna(self) -> u8 {
+        self.0 % LADO
+    }
+
+    /// A fileira, de 0 (fileira 1) até 7 (fileira 8).
+    #[must_use]
+    pub const fn fileira(self) -> u8 {
+        self.0 / LADO
+    }
+
+    /// A posição da casa num array de 64 casas.
+    #[must_use]
+    pub const fn indice(self) -> usize {
+        self.0 as usize
+    }
+}
+
+impl fmt::Display for Casa {
+    /// Escreve o nome algébrico, como "e4".
+    fn fmt(&self, formatador: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let coluna = char::from(b'a' + self.coluna());
+        let fileira = char::from(b'1' + self.fileira());
+        write!(formatador, "{coluna}{fileira}")
+    }
+}
+
+impl fmt::Display for ErroDeCasa {
+    fn fmt(&self, formatador: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::ForaDoTabuleiro { coluna, fileira } => write!(
+                formatador,
+                "coordenadas fora do tabuleiro: coluna {coluna}, fileira {fileira}"
+            ),
+            Self::NomeInvalido(texto) => {
+                write!(
+                    formatador,
+                    "nome de casa inválido: '{texto}' (use de a1 até h8)"
+                )
+            }
+        }
+    }
+}
+
+impl std::error::Error for ErroDeCasa {}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn a_casa_a1_fica_na_primeira_coluna_e_na_primeira_fileira() -> Result<(), ErroDeCasa> {
+        let casa = Casa::de_coordenadas(0, 0)?;
+
+        assert_eq!((casa.coluna(), casa.fileira()), (0, 0));
+        Ok(())
+    }
+
+    #[test]
+    fn le_a_casa_pelo_nome_algebrico() -> Result<(), ErroDeCasa> {
+        let casa = Casa::de_texto("e4")?;
+
+        assert_eq!((casa.coluna(), casa.fileira()), (4, 3));
+        Ok(())
+    }
+
+    #[test]
+    fn escreve_a_casa_pelo_nome_algebrico() -> Result<(), ErroDeCasa> {
+        assert_eq!(Casa::de_coordenadas(7, 7)?.to_string(), "h8");
+        Ok(())
+    }
+
+    #[test]
+    fn o_indice_vai_de_a1_ate_h8_fileira_por_fileira() -> Result<(), ErroDeCasa> {
+        assert_eq!(Casa::de_texto("a1")?.indice(), 0);
+        assert_eq!(Casa::de_texto("h1")?.indice(), 7);
+        assert_eq!(Casa::de_texto("a2")?.indice(), 8);
+        assert_eq!(Casa::de_texto("h8")?.indice(), 63);
+        Ok(())
+    }
+
+    #[test]
+    fn coordenadas_fora_do_tabuleiro_sao_recusadas() {
+        assert_eq!(
+            Casa::de_coordenadas(8, 0),
+            Err(ErroDeCasa::ForaDoTabuleiro {
+                coluna: 8,
+                fileira: 0
+            })
+        );
+    }
+
+    #[test]
+    fn nomes_que_nao_sao_casas_sao_recusados() {
+        for texto in ["", "e", "i4", "e9", "e44", "E4"] {
+            assert_eq!(
+                Casa::de_texto(texto),
+                Err(ErroDeCasa::NomeInvalido(texto.to_owned()))
+            );
+        }
+    }
+
+    #[test]
+    fn os_erros_explicam_o_problema_em_portugues() {
+        let fora = ErroDeCasa::ForaDoTabuleiro {
+            coluna: 8,
+            fileira: 0,
+        };
+        let nome = ErroDeCasa::NomeInvalido("i9".to_owned());
+
+        assert_eq!(
+            fora.to_string(),
+            "coordenadas fora do tabuleiro: coluna 8, fileira 0"
+        );
+        assert_eq!(
+            nome.to_string(),
+            "nome de casa inválido: 'i9' (use de a1 até h8)"
+        );
+    }
+}

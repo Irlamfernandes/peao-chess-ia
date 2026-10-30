@@ -6,8 +6,9 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 1. Regras do xadrez (motor em Rust)
-- **Próximo passo:** instalar o Rust e criar o workspace (`Cargo.toml` na raiz)
-- **Bloqueios:** o Rust e o `cargo-llvm-cov` ainda não estão instalados. O usuário precisa rodar os instaladores (decisão 0011).
+- **Feito até aqui:** workspace criado; `Cor` e `Casa` com testes e 100% de cobertura
+- **Próximo passo:** `Peca` (tipo + cor, com a letra do FEN), depois `Tabuleiro` e `Posicao` com leitura de FEN
+- **Bloqueios:** nenhum
 
 ## Fases
 

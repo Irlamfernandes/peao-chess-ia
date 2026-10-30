@@ -3,7 +3,14 @@
 import subprocess
 import sys
 
-from guardiao.verificacao import SUITE_DO_MOTOR, SUITES, Suite, executar_suites, ha_alteracoes
+from guardiao.verificacao import (
+    SUITE_DO_MOTOR,
+    SUITES,
+    Suite,
+    executar_suites,
+    ha_alteracoes,
+    localizar_cargo,
+)
 from testes.apoio import TesteComProjeto
 
 
@@ -34,8 +41,19 @@ class TestSuitesDoProjeto(TesteComProjeto):
     def test_suite_do_motor_exige_cobertura_total(self):
         self.assertIn(SUITE_DO_MOTOR, SUITES)
         self.assertEqual(SUITE_DO_MOTOR.marcador, "Cargo.toml")
-        self.assertEqual(SUITE_DO_MOTOR.comando[:2], ("cargo", "llvm-cov"))
+        self.assertTrue(SUITE_DO_MOTOR.comando[0].endswith("cargo"))
+        self.assertEqual(SUITE_DO_MOTOR.comando[1], "llvm-cov")
         self.assertIn("--fail-under-lines=100", SUITE_DO_MOTOR.comando)
+
+
+class TestLocalizarCargo(TesteComProjeto):
+    def test_usa_o_cargo_do_path_quando_existe(self):
+        self.assertEqual(localizar_cargo(lambda _: "/usr/bin/cargo", self.raiz), "/usr/bin/cargo")
+
+    def test_sem_cargo_no_path_usa_a_instalacao_do_rustup(self):
+        esperado = str(self.raiz / ".cargo" / "bin" / "cargo")
+
+        self.assertEqual(localizar_cargo(lambda _: None, self.raiz), esperado)
 
 
 class TestHaAlteracoes(TesteComProjeto):

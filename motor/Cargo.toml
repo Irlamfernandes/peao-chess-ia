@@ -1,0 +1,8 @@
+[package]
+name = "motor"
+description = "Motor da IA de xadrez Peão: regras, busca e conhecimento versionado."
+edition.workspace = true
+version.workspace = true
+
+[lints]
+workspace = true

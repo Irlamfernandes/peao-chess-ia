@@ -7,7 +7,9 @@ nova `Suite` em SUITES.
 
 from __future__ import annotations
 
+import shutil
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
 from itertools import chain
@@ -41,11 +43,17 @@ SUITE_DO_HARNESS = Suite(
     "harness (testes + cobertura 100%)", ".claude/harness/testes", (sys.executable, ".claude/harness")
 )
 
+
+def localizar_cargo(procurar: Callable[[str], str | None] = shutil.which, casa: Path = Path.home()) -> str:
+    """O cargo do PATH ou, se o PATH ainda não o conhece, o instalado pelo rustup em ~/.cargo/bin."""
+    return procurar("cargo") or str(casa / ".cargo" / "bin" / "cargo")
+
+
 # Roda os testes do motor com o cargo-llvm-cov (decisão 0011): mesma regra dos 100%.
 SUITE_DO_MOTOR = Suite(
     "motor (testes + cobertura 100%)",
     "Cargo.toml",
-    ("cargo", "llvm-cov", "--workspace", "--quiet", "--fail-under-lines=100"),
+    (localizar_cargo(), "llvm-cov", "--workspace", "--quiet", "--fail-under-lines=100"),
 )
 
 SUITES = (SUITE_DO_HARNESS, SUITE_DO_MOTOR)

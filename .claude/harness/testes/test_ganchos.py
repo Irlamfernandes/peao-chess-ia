@@ -57,6 +57,13 @@ class TestPosEdicao(TesteComProjeto):
 
         self.assertIn("f (linha 1) = 3", resposta["hookSpecificOutput"]["additionalContext"])
 
+    def test_avisa_funcoes_rust_acima_da_meta(self):
+        self.criar("motor/src/lances.rs", "fn f(x: bool) -> u8 {\n    if x { 1 } else { 2 }\n}\n")
+
+        resposta = _ganchos(True)["pos-edicao"](self.edicao("motor/src/lances.rs"))
+
+        self.assertIn("f (linha 1) = 2", resposta["hookSpecificOutput"]["additionalContext"])
+
     def test_fica_em_silencio_quando_tudo_vale_um(self):
         self.criar("peao/lances.py", "def f():\n    return 1\n")
 

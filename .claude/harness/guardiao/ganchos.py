@@ -20,6 +20,7 @@ from itertools import chain
 from guardiao.achado import Achado, negar_se
 from guardiao.arquivos import ler
 from guardiao.complexidade import META, Medida, acima_da_meta, medir_python
+from guardiao.complexidade_rust import medir_rust
 from guardiao.contexto import montar_contexto
 from guardiao.evento import Evento
 from guardiao.guarda_conhecimento import verificar_conhecimento
@@ -44,8 +45,8 @@ GUARDAS_DE_EDICAO: tuple[Guarda, ...] = (
 
 GUARDAS_DE_COMANDO: tuple[Guarda, ...] = (verificar_instalacao,)
 
-# Só Python tem medidor por enquanto; outras extensões não geram medidas.
-MEDIDORES: dict[str, Callable[[str], list[Medida]]] = {".py": medir_python}
+# Tabela de despacho: extensão → medidor de complexidade (outras extensões não geram medidas).
+MEDIDORES: dict[str, Callable[[str], list[Medida]]] = {".py": medir_python, ".rs": medir_rust}
 
 DICAS = (
     "Tente reduzir: tabela de despacho no lugar de if/elif, polimorfismo (Strategy), "

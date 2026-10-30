@@ -56,7 +56,19 @@ SUITE_DO_MOTOR = Suite(
     (localizar_cargo(), "llvm-cov", "--workspace", "--quiet", "--fail-under-lines=100"),
 )
 
-SUITES = (SUITE_DO_HARNESS, SUITE_DO_MOTOR)
+# Código fora do padrão do `cargo fmt` não entra.
+SUITE_DE_FORMATACAO_RUST = Suite(
+    "motor (formatação)", "Cargo.toml", (localizar_cargo(), "fmt", "--all", "--check")
+)
+
+# Nenhum aviso do clippy (em modo pedante, configurado no Cargo.toml) é tolerado.
+SUITE_DO_CLIPPY = Suite(
+    "motor (clippy sem avisos)",
+    "Cargo.toml",
+    (localizar_cargo(), "clippy", "--workspace", "--all-targets", "--quiet", "--", "-D", "warnings"),
+)
+
+SUITES = (SUITE_DO_HARNESS, SUITE_DE_FORMATACAO_RUST, SUITE_DO_CLIPPY, SUITE_DO_MOTOR)
 
 
 def executar_suites(raiz: Path, suites: tuple[Suite, ...] = SUITES) -> list[Falha]:

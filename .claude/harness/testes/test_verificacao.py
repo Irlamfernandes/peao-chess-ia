@@ -4,6 +4,8 @@ import subprocess
 import sys
 
 from guardiao.verificacao import (
+    SUITE_DE_FORMATACAO_RUST,
+    SUITE_DO_CLIPPY,
     SUITE_DO_MOTOR,
     SUITES,
     Suite,
@@ -44,6 +46,17 @@ class TestSuitesDoProjeto(TesteComProjeto):
         self.assertTrue(SUITE_DO_MOTOR.comando[0].endswith("cargo"))
         self.assertEqual(SUITE_DO_MOTOR.comando[1], "llvm-cov")
         self.assertIn("--fail-under-lines=100", SUITE_DO_MOTOR.comando)
+
+    def test_motor_precisa_estar_formatado(self):
+        self.assertIn(SUITE_DE_FORMATACAO_RUST, SUITES)
+        self.assertEqual(SUITE_DE_FORMATACAO_RUST.marcador, "Cargo.toml")
+        self.assertEqual(SUITE_DE_FORMATACAO_RUST.comando[1:], ("fmt", "--all", "--check"))
+
+    def test_motor_nao_pode_ter_aviso_do_clippy(self):
+        self.assertIn(SUITE_DO_CLIPPY, SUITES)
+        self.assertEqual(SUITE_DO_CLIPPY.marcador, "Cargo.toml")
+        self.assertEqual(SUITE_DO_CLIPPY.comando[1], "clippy")
+        self.assertEqual(SUITE_DO_CLIPPY.comando[-2:], ("-D", "warnings"))
 
 
 class TestLocalizarCargo(TesteComProjeto):

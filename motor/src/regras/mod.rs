@@ -2,3 +2,4 @@
 
 pub mod casa;
 pub mod cor;
+pub mod peca;

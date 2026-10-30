@@ -6,8 +6,8 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 1. Regras do xadrez (motor em Rust)
-- **Feito até aqui:** workspace criado; `Cor` e `Casa` com testes e 100% de cobertura
-- **Próximo passo:** `Peca` (tipo + cor, com a letra do FEN), depois `Tabuleiro` e `Posicao` com leitura de FEN
+- **Feito até aqui:** workspace criado; `Cor`, `Casa` e `Peca` com testes e 100% de cobertura
+- **Próximo passo:** `Tabuleiro` (as 64 casas) lido da primeira parte do FEN, depois `Posicao` com o FEN completo
 - **Bloqueios:** nenhum
 
 ## Fases

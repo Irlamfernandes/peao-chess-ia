@@ -13,6 +13,8 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Fileira | `fileira` | Linha horizontal, de 1 a 8 |
 | Diagonal | `diagonal` | Linha inclinada de casas da mesma cor |
 | Peça | `Peca` | Rei, dama, torre, bispo, cavalo ou peão, de uma cor |
+| Tipo de peça | `TipoDePeca` | O que a peça é, sem a cor: rei, dama, torre, bispo, cavalo ou peão |
+| Letra da peça | `letra` | A letra do FEN: maiúscula para as brancas (`K Q R B N P`), minúscula para as pretas |
 | Cor | `Cor` | `Brancas` ou `Pretas` |
 | Rei, Dama, Torre, Bispo, Cavalo, Peão | `Rei`, `Dama`, `Torre`, `Bispo`, `Cavalo`, `Peao` | Tipos de peça |
 

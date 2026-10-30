@@ -7,7 +7,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 - **Fase atual:** 1. Regras do xadrez (motor em Rust)
 - **Próximo passo:** instalar o Rust e criar o workspace (`Cargo.toml` na raiz)
-- **Bloqueios:** o Rust ainda não está instalado na máquina. O usuário precisa rodar o instalador (`rustup`).
+- **Bloqueios:** o Rust e o `cargo-llvm-cov` ainda não estão instalados. O usuário precisa rodar os instaladores (decisão 0011).
 
 ## Fases
 
@@ -29,5 +29,4 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 - **Qual será o adversário de medição?** Um programa de xadrez com níveis de dificuldade (decisão 0010). De preferência com muitos níveis e que aceite conectar um motor externo (UCI), para as partidas serem automáticas.
 - **Quantas partidas por nível (N)** e **quanto tempo por lance?** Definir na Fase 3, com o jogo em mãos.
-- **Cobertura do Rust:** aprovar o `cargo-llvm-cov` (ferramenta de desenvolvimento externa) quando o motor começar? Ver decisão 0008.
 - **Primeiros livros:** quais livros ou ensinamentos entram primeiro (Fase 5)?

@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-from guardiao.verificacao import Suite, executar_suites, ha_alteracoes
+from guardiao.verificacao import SUITE_DO_MOTOR, SUITES, Suite, executar_suites, ha_alteracoes
 from testes.apoio import TesteComProjeto
 
 
@@ -28,6 +28,14 @@ class TestExecutarSuites(TesteComProjeto):
 
         self.assertEqual(falhas[0].nome, "rust")
         self.assertIn("quebrou", falhas[0].saida)
+
+
+class TestSuitesDoProjeto(TesteComProjeto):
+    def test_suite_do_motor_exige_cobertura_total(self):
+        self.assertIn(SUITE_DO_MOTOR, SUITES)
+        self.assertEqual(SUITE_DO_MOTOR.marcador, "Cargo.toml")
+        self.assertEqual(SUITE_DO_MOTOR.comando[:2], ("cargo", "llvm-cov"))
+        self.assertIn("--fail-under-lines=100", SUITE_DO_MOTOR.comando)
 
 
 class TestHaAlteracoes(TesteComProjeto):

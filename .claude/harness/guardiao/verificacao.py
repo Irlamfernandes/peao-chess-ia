@@ -36,11 +36,19 @@ class Falha:
     saida: str
 
 
-SUITES = (
-    # Roda os testes do harness medindo a cobertura: falha se algum teste falhar ou se faltar linha.
-    Suite("harness (testes + cobertura 100%)", ".claude/harness/testes", (sys.executable, ".claude/harness")),
-    Suite("motor (Rust)", "Cargo.toml", ("cargo", "test", "--quiet")),
+# Roda os testes do harness medindo a cobertura: falha se algum teste falhar ou se faltar linha.
+SUITE_DO_HARNESS = Suite(
+    "harness (testes + cobertura 100%)", ".claude/harness/testes", (sys.executable, ".claude/harness")
 )
+
+# Roda os testes do motor com o cargo-llvm-cov (decisão 0011): mesma regra dos 100%.
+SUITE_DO_MOTOR = Suite(
+    "motor (testes + cobertura 100%)",
+    "Cargo.toml",
+    ("cargo", "llvm-cov", "--workspace", "--quiet", "--fail-under-lines=100"),
+)
+
+SUITES = (SUITE_DO_HARNESS, SUITE_DO_MOTOR)
 
 
 def executar_suites(raiz: Path, suites: tuple[Suite, ...] = SUITES) -> list[Falha]:

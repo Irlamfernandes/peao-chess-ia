@@ -10,9 +10,10 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v0 (só as regras; sorteia um lance legal). Medida em 2026-10-31: nível 1 com 0 vitórias em 10, média de 18,2 lances por partida.
+- **Versão em jogo:** v1 (valor das peças). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Implementada** em 2026-10-31; falta medir (`peao medir v1`) e assistir no PyChess.
+- **Última medida:** v1 (valor das peças): nível 1 com 0 vitórias em 10, média de **14,9 lances**, menos que a v0 (18,2). Ela conta os pontos, mas não vê a resposta do adversário.
+- **Próximo ensinamento:** v2 · Pensar na resposta do adversário (mandamento nº 5, *Estratégias* p. 12). **Proposta**, aguardando aprovação.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -117,8 +118,45 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Não protege as próprias peças: só pensa no que ganha, não no que deixa atacado.
   - Não conhece nenhum outro princípio (desenvolvimento, centro, rei seguro).
 - **Hipótese:** contra o Stockfish no nível mais baixo, ainda deve perder quase sempre, porque entrega peças defendidas. Mas deve aproveitar as peças que o adversário deixar de graça. Contra adversários bem fracos, que deixam peças soltas, deve ganhar mais que a v0.
-- **Medição:** pendente (precisa da régua, Fase 3)
-- **Situação:** implementada em 2026-10-31 (aprovada pelo usuário no mesmo dia: "vamos seguir"). Manifesto: `versoes/v1/manifesto.json`. Código: `motor/src/conhecimento/material.rs` (R1 a R4) e `contar_pontos.rs` (R5 e R6). É a versão que joga no PyChess (`peao` usa sempre a mais recente).
+- **Medição:**
+  - 2026-10-31 (`peao medir v1`, commit `25e7edc`, Stockfish 16, 10 partidas por nível): **nível 1: 0 vitórias, 0 empates, 10 derrotas**, todas por xeque-mate, com média de **14,9 lances** (de 6 a 21). **Nível vencido: nenhum ainda.**
+  - **Comparação com a v0:** durou **menos** (14,9 contra 18,2 lances). A diferença é de 3,3 lances, quase 2 vezes o erro padrão (1,9): **provavelmente real, mas ainda pode ser sorte** com só 10 partidas.
+  - **Hipótese não confirmada:** esperávamos que ela durasse mais. A explicação mais provável aparece na partida assistida: ela vai atrás de peças sem ver a resposta (o limite conhecido), então troca peças maiores por menores e abre o próprio jogo, enquanto a v0 sorteava lances que muitas vezes não mexiam em nada.
+  - Partida assistida no PyChess (2026-10-31, contra o Stockfish nível 1): recapturou certo (lance 5, Bxh3; lance 6, gxf4), mas pôs o bispo onde um peão capturava (lance 4, Bf4), trocou cavalo por peão (lance 9, Cxd4) e bloqueou um xeque com a dama, que foi capturada (lance 12, Dd2). O saldo foi de 0 a −20.
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada pelo usuário no mesmo dia: "vamos seguir"). Manifesto: `versoes/v1/manifesto.json`. Código: `motor/src/conhecimento/material.rs` (R1 a R4) e `contar_pontos.rs` (R5 e R6). É a versão que joga no PyChess (`peao` usa sempre a mais recente).
+
+### v2 · Pensar na resposta do adversário
+
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman, cap. 1 p. 12 (mandamento nº 5)
+- **Citação:** p. 12: "M número 5: o último M é também o mais importante. Suponhamos que a Dama seja atacada. Se não for movida, será capturada. Se recuar, será salva. Se avançar, poderá capturar um peão e, ainda assim, ficará em segurança. O enxadrista decide jogar pelo peão e, ao tomar essa decisão, exerce seu poder de raciocínio." E logo depois: "o essencial em qualquer processo educativo: o pensamento crítico".
+- **Ensinamento:** antes de jogar, pense no que o adversário pode fazer em resposta. Uma peça atacada que não sai do lugar é capturada, e a melhor escolha é a que continua segura depois da resposta dele.
+- **Por quê:** a v1 conta os pontos só do próprio lance. Na medição, ela durou menos que a v0, porque ia atrás de peças defendidas e deixava as próprias peças atacadas (o bispo no lance 4, o cavalo no 9 e a dama no 12 da partida assistida).
+- **Requisitos:**
+  - R1: para cada lance possível, a IA considera **todas as respostas legais** do adversário e supõe que ele escolhe a que for **pior para ela** em pontos (o adversário também sabe contar).
+    - De onde vem: p. 12 ("se não for movida, será capturada": a resposta do adversário decide o valor do lance)
+    - Exemplo: `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1` → capturar o peão de d5 com a dama (+1) vale, na verdade, −8, porque o peão de e6 recaptura a dama
+    - Como verificar: teste com essa posição (a criar)
+  - R2: ela joga um dos lances cujo pior caso é o melhor; se houver vários, sorteia entre eles
+    - De onde vem: p. 12 (escolher a jogada que "ainda assim ficará em segurança")
+    - Exemplo 1: na mesma posição, ela **não** captura o peão defendido
+    - Exemplo 2 (a dama atacada, como no livro): `4k3/2p5/3p4/2p5/3Q4/8/8/4K3 w - - 0 1` → a dama em d4 está atacada pelo peão de c5. As duas capturas são armadilhas: Dxc5 é recapturada pelo peão de d6, e Dxd6 pelo de c7. A v1 capturaria e perderia a dama; a v2 **recua a dama para uma casa segura** ("se recuar, será salva").
+    - Exemplo 3: `4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1` → continua capturando a torre que está de graça (ninguém recaptura)
+    - Como verificar: um teste por exemplo (a criar)
+  - R3: o lance que dá xeque-mate é sempre o melhor, e o que deixa o adversário sem lance sem ser mate (afogamento) vale como saldo 0
+    - De onde vem: as regras do jogo (o objetivo é o mate). Sem isso, contar só pontos ignoraria o mate, porque o rei não vale pontos.
+    - Exemplo: `7k/8/6K1/8/8/8/8/Q7 w - - 0 1` → Da8 é mate
+    - Como verificar: teste com essa posição (a criar)
+  - R4: o painel mostra a **resposta prevista**: o lance do adversário que ela considerou o pior para ela
+    - De onde vem: a visão do projeto ("diz qual jogada pensou em fazer e por quê", "confere se acertou") e o glossário (resposta prevista)
+    - Exemplo: `Espero: Peão de e6 captura a dama em d5 · material depois: eu 30 × 30 adversário (saldo 0)`
+    - Como verificar: teste da linha do comentário (a criar)
+- **Limites:**
+  - Olha só uma resposta: não vê que, depois da resposta dele, ela poderia recapturar (trocas de várias peças).
+  - Supõe que o adversário sempre faz a captura mais forte; não pensa em ameaças que demoram mais de um lance.
+  - Continua sem nenhum princípio de estratégia (desenvolvimento, centro, rei seguro).
+- **Hipótese:** deve parar de entregar peças de graça, e por isso durar mais que a v1 (14,9) e que a v0 (18,2). Ainda deve perder no nível 1, mas com alguma chance de empate.
+- **Medição:** pendente
+- **Situação:** proposta, aguardando a aprovação do usuário
 
 ## Livros
 
@@ -129,7 +167,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 | Capítulo | Páginas | Lido | Ensinamentos tirados |
 |---|---|---|---|
 | Introdução | 9–10 | sim | os quatro elementos: força (material), tempo, espaço e estrutura de peões |
-| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
+| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2, proposta); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
 | 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); "seja paciente e desenvolva suas forças" (p. 16), candidato |
 | 3. Como barrar o contrajogo inimigo | 31–40 | não | |
 | 4. Para onde levar as peças? | 41–78 | não | |

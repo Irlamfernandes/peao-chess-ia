@@ -3,6 +3,7 @@
 //! Cada versão nova do caderno (`docs/ENSINAMENTOS.md`) entra aqui quando é implementada.
 
 use crate::conhecimento::contar_pontos::ContadorDePontos;
+use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::jogador::{Aleatorio, Jogador};
@@ -11,7 +12,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 4] = [("v0", v0), ("v1", v1), ("v2", v2), ("v3", v3)];
+const VERSOES: [(&str, Fabrica); 5] = [("v0", v0), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4)];
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
 fn v0(semente: u64) -> Box<dyn Jogador> {
@@ -31,6 +32,11 @@ fn v2(semente: u64) -> Box<dyn Jogador> {
 /// A v3: nenhum material vale o mate (ficha no caderno).
 fn v3(semente: u64) -> Box<dyn Jogador> {
     Box::new(nao_deixa_levar_mate(semente))
+}
+
+/// A v4: desenvolver as peças (ficha no caderno).
+fn v4(semente: u64) -> Box<dyn Jogador> {
+    Box::new(DesenvolveAsPecas::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -94,7 +100,7 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4");
     }
 
     #[test]
@@ -124,9 +130,20 @@ mod testes {
     }
 
     #[test]
+    fn a_v4_desenvolve_as_pecas() {
+        let fabrica = fabrica_da_versao("v4");
+
+        let comentario = fabrica.and_then(|criar| criar(3).comentar(&Posicao::inicial()));
+
+        assert!(
+            comentario.is_some_and(|texto| texto.ends_with("Desenvolvidas: eu 0 × 0 adversário"))
+        );
+    }
+
+    #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v3");
+        assert_eq!(nome, "v4");
     }
 }

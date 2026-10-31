@@ -1,0 +1,20 @@
+{
+  "versao": "v4",
+  "anterior": "v3",
+  "data": "2026-10-31",
+  "nome": "Desenvolver as peças",
+  "livro": "Xadrez Vitorioso: Estratégias, Yasser Seirawan e Jeremy Silman (Artmed, 2006)",
+  "trechos": [
+    "cap. 2, p. 16: desenvolvimento é o processo de mover as peças de suas posições iniciais para posições novas e mais eficazes; seja paciente e desenvolva suas forças"
+  ],
+  "ensinamento": "Tirar as peças das casas onde começaram: entre os lances que não perdem material nem permitem o mate, preferir os que deixam mais peças desenvolvidas.",
+  "ficha": "docs/ENSINAMENTOS.md#v4--desenvolver-as-peças",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    }
+  ]
+}

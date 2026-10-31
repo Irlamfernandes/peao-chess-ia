@@ -91,36 +91,48 @@ fn pior_resposta(depois: &Posicao, avaliacao: Avaliacao) -> Option<(i32, Lance)>
         .min_by_key(|&(valor, _)| valor)
 }
 
+/// Os lances com o melhor pior caso pela avaliação (v2 R2); vazio se não há lance legal.
+#[must_use]
+pub fn melhores_lances(posicao: &Posicao, avaliacao: Avaliacao) -> Vec<Lance> {
+    let avaliados: Vec<(i32, Lance)> = posicao
+        .lances_legais()
+        .into_iter()
+        .map(|lance| (pior_caso_com(posicao, lance, avaliacao), lance))
+        .collect();
+    let melhor = avaliados.iter().map(|&(valor, _)| valor).max();
+    avaliados
+        .into_iter()
+        .filter(|&(valor, _)| Some(valor) == melhor)
+        .map(|(_, lance)| lance)
+        .collect()
+}
+
+/// `Espero: <a resposta prevista> · Material: ...` depois dela, ou por que não há resposta (v2 R4).
+#[must_use]
+pub fn comentario_da_resposta(depois: &Posicao, avaliacao: Avaliacao) -> String {
+    let eu = depois.vez.oposta();
+    pior_resposta(depois, avaliacao).map_or_else(
+        || COMENTARIOS_SEM_RESPOSTA[usize::from(depois.em_xeque())].to_owned(),
+        |(_, resposta)| {
+            format!(
+                "Espero: {} · {}",
+                descrever(depois, resposta),
+                descrever_material(&depois.com_lance(resposta).tabuleiro, eu)
+            )
+        },
+    )
+}
+
 impl Jogador for PensaNaResposta {
     /// Um dos lances com o melhor pior caso; empates são sorteados (v2 R2).
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
-        let avaliados: Vec<(i32, Lance)> = posicao
-            .lances_legais()
-            .into_iter()
-            .map(|lance| (pior_caso_com(posicao, lance, self.avaliacao), lance))
-            .collect();
-        let melhor = avaliados.iter().map(|&(valor, _)| valor).max()?;
-        let melhores: Vec<Lance> = avaliados
-            .into_iter()
-            .filter(|&(valor, _)| valor == melhor)
-            .map(|(_, lance)| lance)
-            .collect();
-        self.sorteio.sortear_entre(&melhores)
+        self.sorteio
+            .sortear_entre(&melhores_lances(posicao, self.avaliacao))
     }
 
     /// `Espero: <a resposta prevista> · Material: ...` depois dela (v2 R4).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
-        let eu = depois.vez.oposta();
-        Some(pior_resposta(depois, self.avaliacao).map_or_else(
-            || COMENTARIOS_SEM_RESPOSTA[usize::from(depois.em_xeque())].to_owned(),
-            |(_, resposta)| {
-                format!(
-                    "Espero: {} · {}",
-                    descrever(depois, resposta),
-                    descrever_material(&depois.com_lance(resposta).tabuleiro, eu)
-                )
-            },
-        ))
+        Some(comentario_da_resposta(depois, self.avaliacao))
     }
 }
 

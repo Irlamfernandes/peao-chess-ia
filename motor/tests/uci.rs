@@ -28,7 +28,7 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v3",
+            "id name Peao v4",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"
@@ -42,6 +42,8 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     // v2 R4: a resposta prevista e o material aparecem no painel depois do lance da IA.
     assert!(painel.contains("Espero: "));
     assert!(painel.contains("Material: eu 39 × 39 adversário (saldo 0)"));
+    // v4 R4: depois de 1.e4, ela tira uma peça de casa; as brancas ainda não tiraram nenhuma.
+    assert!(painel.contains("Desenvolvidas: eu 1 × 0 adversário"));
     assert!(painel.contains("  a b c d e f g h"));
     assert!(
         linhas_do_painel

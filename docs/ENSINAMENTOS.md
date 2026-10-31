@@ -10,9 +10,10 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v0 (só as regras; sorteia um lance legal)
+- **Versão em jogo:** v0 (só as regras; sorteia um lance legal). Medida em 2026-10-31: nível 1 com 0 vitórias em 10, média de 18,2 lances por partida.
+- **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
 - **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Aprovada** em 2026-10-31; implementação depois da régua.
-- **Antes da v1:** a régua automática (Fase 3), para a v0 ganhar o número dela e a v1 sair medida contra ela.
+- **Antes da v1:** terminar a régua (R8 marcos, R10 partidas em PGN, R11 relatório). A v0 já foi medida.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -70,8 +71,11 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `motor/src/jogador.rs` → `a_mesma_semente_repete_as_mesmas_escolhas`
 - **Limites:** não sabe o valor de nada: entrega a dama, ignora capturas, não protege o rei.
 - **Hipótese:** perde para qualquer adversário que saiba capturar peças.
-- **Medição:** ainda não há régua. Em 2026-10-31 perdeu duas partidas para o Stockfish (nível 1 do PyChess), assistidas no painel. Na segunda, entregou a dama no lance 7 (Dd2-c3, capturada por um peão).
-- **Situação:** em jogo
+- **Medição:**
+  - 2026-10-31, primeira medição na régua (`peao medir v0`, commit `079f0ff`, Stockfish 16, 10 partidas por nível, semente 10574221260170455901): **nível 1: 0 vitórias, 0 empates, 10 derrotas**, todas por xeque-mate, com média de **18,2 lances** por partida (a mais curta em 14, a mais longa em 26). **Nível vencido: nenhum ainda.**
+  - **Hipótese confirmada:** perde para qualquer adversário que saiba capturar peças.
+  - Antes da régua: em 2026-10-31 perdeu duas partidas para o Stockfish (nível 1 do PyChess), assistidas no painel. Na segunda, entregou a dama no lance 7 (Dd2-c3, capturada por um peão).
+- **Situação:** medida (em jogo até a v1)
 
 ### v1 · Valor das peças e contar os pontos
 

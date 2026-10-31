@@ -12,7 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v6 (à frente em material, trocar peças). Medida: vitórias nos níveis 1 (1), **2 (4)**, **3 (2)** e **4 (1)**; 10 derrotas no nível 5.
 - **Nível vencido até agora:** **4** (v6, 2026-10-31). O próximo marco é a primeira vitória no nível 5.
-- **Próximo ensinamento:** v7, um **pacote** com os três livros (decisão 0015, pedido do usuário). Em leitura: *Táticas* lido nas partes que viram regra; *Estratégias* (cap. 3 a 11) e *Aberturas* em OCR.
+- **Próximo ensinamento:** v7, um **pacote** com os três livros (decisão 0015, pedido do usuário). Ficha proposta, à espera da aprovação.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -339,6 +339,107 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Nunca fez o roque; o rei saiu andando pelo centro (lances 25, 31, 33, 34, 36) e levou mate.
     - O aviso "À frente: busco trocas" usa o material **no momento** do lance; nos lances 24 e 27 ele apareceu no meio de uma troca, com a sequência prevista terminando atrás (−3 e −4).
 - **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "sim"; o exemplo do R3 foi corrigido na implementação, veja acima). Manifesto: `versoes/v6/manifesto.json`. Código: `motor/src/conhecimento/trocas.rs`. É a versão que joga no PyChess.
+
+### v7 · Pacote dos três livros (decisão 0015)
+
+- **Fonte:** os três livros da série *Xadrez Vitorioso*, de Yasser Seirawan (com Jeremy Silman em *Estratégias* e *Táticas*):
+  - *Estratégias*: cap. 2 p. 20 e 26; cap. 4 p. 42–43, 52–53, 59, 65, 69, 72; cap. 6 p. 113–114 e 119
+  - *Táticas*: cap. 1 p. 18; cap. 2 p. 24; cap. 5 p. 59; cap. 7 p. 75 e 80; cap. 8 p. 85–86; glossário p. 207–208
+  - *Aberturas*: cap. 1–2 p. 37–38; cap. 3 p. 66 e 78–79
+- **Citação** (as regras destacadas pelos próprios livros):
+  - *Aberturas* p. 37: "Na abertura, são os peões e as peças menores que têm o papel principal, e não as peças maiores (a Dama e as Torres)."
+  - *Aberturas* p. 38: "O objetivo da abertura é garantir a segurança do Rei e um meio-jogo equilibrado." / "O objetivo por trás de todas as aberturas e defesas é controlar o centro." / as casas e4, d4, d5 e e5: "coloque qualquer peça em uma dessas casas e ela atinge seu potencial máximo"; o centro maior cobre 16 casas (c3–c6–f6–f3).
+  - *Aberturas* p. 78: "Rocar é um privilégio maravilhoso que deveria ser cobiçado. O Rei corre para um flanco e geralmente fica a salvo."
+  - *Aberturas* p. 79 e *Estratégias* p. 59: "Para serem eficazes, as Torres devem ficar em colunas abertas."; *Estratégias* p. 65: "abra colunas para as Torres, permitindo que elas se movam para a sétima ou oitava fila"; *Táticas* p. 75: "a sétima fileira geralmente é a posição mais forte da Torre".
+  - *Estratégias* p. 43: "Os Cavalos nunca serão bons atacantes se ficarem vagando pelas duas primeiras filas!"
+  - *Estratégias* p. 52: "Coloque o Bispo numa diagonal desobstruída"; p. 53: "Se o Bispo e os peões encontram-se em casas da mesma cor, a atividade do Bispo fica muito limitada."; *Táticas* p. 208 (par de bispos): "Dois Bispos trabalham muito bem juntos".
+  - *Estratégias* p. 72: "Não coloque a Dama numa posição vulnerável. Em geral essa peça deve ser uma das últimas a avançar."
+  - *Estratégias* p. 69: "O Rei é uma peça forte que deve ser usada no final do jogo. Depois que a maioria das peças já foi negociada, leve o Rei para o centro e faça-o agir."
+  - *Táticas* p. 59: o rei rocado fica "protegido atrás dos peões em f2, g2 e h2"; "Quando fica circulando pelo centro, sem proteção, o Rei costuma perecer".
+  - *Estratégias* p. 114: "Evite criar ilhas de peões"; p. 119: "Em geral, um peão isolado, duplo ou atrasado, é considerado fraco."
+  - *Táticas* p. 85–86: a promoção "é uma ocasião solene e, para participar desse ritual, vale a pena aplicar muito tempo e material"; o peão passado tem "o elevado status de peão passado".
+  - *Táticas* p. 18 e 24: "Peças (não peões) sem defesa. Qualquer peça sem proteção fica vulnerável"; "Não deixe suas peças desprotegidas."
+  - *Estratégias* p. 20: "esse peão, atacado de três formas, defende-se apenas de duas, o que significa que as brancas ganham" (contar as trocas até o fim).
+- **Ensinamento:** a IA passa a dar nota à posição inteira, e não só ao material: centro, peças bem colocadas (cavalos à frente, bispos livres, torres em colunas abertas e na sétima), dama guardada na abertura, rei seguro pelo roque e ativo no final, estrutura de peões e peões passados. E, antes de avaliar, deixa as capturas chegarem ao fim.
+- **Por quê:**
+  - Até a v6, fora do material ela só sabia desempatar pelo desenvolvimento e pelas trocas. Na partida assistida da v6: lances sem plano (Ca3, Tg1, a torre indo e voltando), rei sem roque andando pelo centro até levar mate.
+  - O horizonte a deixa pessimista: quase todo lance "perde um peão" no 4º meio-lance, porque ela não vê a recaptura.
+  - Os livros dizem o que é bom; o pacote transforma isso em pontos.
+- **Os números são nossos, não dos livros:** os livros dizem *o que* é bom, mas não *quanto vale*. Os pesos abaixo são escolhidos para que o material decida quase sempre: a soma das vantagens de posição numa posição normal fica bem abaixo de um peão. Se a medição mostrar que um peso atrapalha, ele muda numa versão nova.
+
+  | Ensinamento | Peso (centipeões; 100 = 1 peão) |
+  |---|---|
+  | Material | peão 100, cavalo 300, bispo 300, torre 500, dama 900 (os valores da v1 × 100) |
+  | Peão numa das 4 casas centrais (d4, e4, d5, e5) | +20 |
+  | Cavalo ou bispo numa das 4 casas centrais / no centro de 16 casas | +15 / +8 |
+  | Cavalo nas duas primeiras fileiras dele | −10 |
+  | Cavalo ou bispo fora da casa inicial (desenvolvimento) | +10 cada |
+  | Dama fora da casa inicial com 2 ou mais peças menores ainda em casa | −20 |
+  | Rei rocado (nas casas de roque, atrás dos peões) com damas no tabuleiro | +30 |
+  | Cada peão na frente do rei rocado (as 3 colunas dele, até 2 fileiras à frente) | +10 |
+  | Rei nas colunas d ou e com damas no tabuleiro | −20 |
+  | Torre em coluna aberta / semiaberta | +20 / +10 |
+  | Torre na sétima fileira (a segunda do adversário) | +20 |
+  | Bispo: cada casa que alcança | +2 |
+  | Bispo: cada peão próprio em casa da cor dele | −4 |
+  | Par de bispos | +30 |
+  | Peão dobrado (cada um além do primeiro na coluna) / isolado | −15 / −15 |
+  | Peão passado, pela fileira que alcançou (2ª a 7ª) | +10, +15, +25, +40, +60, +90 |
+  | Peça (não peão, não rei) sem defesa | −10 |
+  | No final (sem damas, ou com no máximo uma torre e uma peça menor de cada lado além dos peões): rei perto do centro | até +30 (−6 por casa de distância ao centro) |
+  | À frente em material: cada ponto de material a menos no tabuleiro (a v6) | +1 |
+  | Mate | 100.000 (acima de tudo; o mais próximo vale mais, como na v5) |
+
+  Tudo vale para os dois lados: a nota é o que é bom para ela menos o que é bom para o adversário.
+- **Requisitos:**
+  - *Avaliação (arquivo `motor/src/conhecimento/posicional.rs`)*
+  - R1: a nota é em centipeões, com o material da v1 × 100, e é simétrica: a mesma posição vista pelos dois lados dá notas opostas; na posição inicial, 0
+    - De onde vem: v1 (os valores) e a tabela de pesos acima
+    - Como verificar: `posicional.rs` → `na_posicao_inicial_a_nota_e_zero`, `a_nota_e_simetrica`, `o_material_vale_cem_por_ponto`
+  - R2: centro: peões e peças menores nas casas centrais valem mais (*Aberturas* p. 38)
+    - Exemplo: depois de 1.e4, as brancas têm nota positiva só pelo peão em e4
+    - Como verificar: `posicional.rs` → `o_peao_no_centro_vale_mais`, `a_peca_menor_no_centro_vale_mais`
+  - R3: peças menores primeiro: desenvolvimento dos cavalos e bispos; a dama fora de casa cedo perde pontos (*Aberturas* p. 37, *Estratégias* p. 72); cavalo nas duas primeiras fileiras perde pontos (*Estratégias* p. 43)
+    - Exemplo: na posição inicial, depois de 1.Dh5 a nota das brancas cai; depois de 1.Cf3, sobe
+    - Como verificar: `posicional.rs` → `desenvolver_as_pecas_menores_vale_mais`, `a_dama_cedo_perde_pontos`, `cavalo_atras_perde_pontos`
+  - R4: rei seguro: o rei rocado atrás dos peões vale mais; o rei no centro com damas no tabuleiro perde pontos (*Aberturas* p. 38 e 78, *Táticas* p. 59)
+    - Exemplo: com damas no tabuleiro, o rei em g1 atrás de f2, g2 e h2 vale mais que o rei em e1
+    - Como verificar: `posicional.rs` → `o_rei_rocado_atras_dos_peoes_vale_mais`, `o_rei_no_centro_perde_pontos`
+  - R5: torres em colunas abertas e semiabertas e na sétima fileira valem mais (*Aberturas* p. 79, *Estratégias* p. 59 e 65, *Táticas* p. 75)
+    - Como verificar: `posicional.rs` → `torre_na_coluna_aberta_vale_mais`, `torre_na_setima_vale_mais`
+  - R6: bispos: diagonais livres valem mais; peões próprios na cor do bispo limitam; o par de bispos vale mais (*Estratégias* p. 52–53, *Táticas* p. 80 e 208)
+    - Como verificar: `posicional.rs` → `bispo_com_diagonal_livre_vale_mais`, `bispo_ruim_vale_menos`, `o_par_de_bispos_vale_mais`
+  - R7: peões: dobrados e isolados perdem pontos; o peão passado vale mais quanto mais perto da promoção (*Estratégias* p. 114 e 119, *Táticas* p. 85–86)
+    - Como verificar: `posicional.rs` → `peao_dobrado_perde_pontos`, `peao_isolado_perde_pontos`, `peao_passado_vale_mais_quanto_mais_avancado`
+  - R8: peças (não peões, não o rei) sem defesa perdem pontos (*Táticas* p. 18 e 24)
+    - Como verificar: `posicional.rs` → `peca_sem_defesa_perde_pontos`
+  - R9: no final, o rei perto do centro vale mais (*Estratégias* p. 69). Como vale para os dois lados, o rei adversário empurrado para a borda também conta a favor dela, o que ajuda a dar o mate.
+    - Como verificar: `posicional.rs` → `no_final_o_rei_no_centro_vale_mais`, `antes_do_final_o_rei_no_centro_nao_ganha`
+  - R10: à frente em material, menos material no tabuleiro vale mais (a v6, agora em centipeões)
+    - Como verificar: `posicional.rs` → `a_frente_trocar_continua_valendo`
+  - *Busca (arquivo `motor/src/conhecimento/capturas.rs`)*
+  - R11: **as capturas até o fim**: depois dos 4 meios-lances, a busca continua só com as capturas (e promoções) até não haver mais nenhuma; em cada ponto, quem joga pode também parar de capturar, se for melhor para ele (*Estratégias* p. 20, contar atacantes e defensores)
+    - Exemplo: `4k3/8/4p3/3p4/8/8/3Q4/4K3 b - - 0 1` com as pretas jogando antes: se a dama captura o peão defendido no último meio-lance, a recaptura entra na conta
+    - Como verificar: `capturas.rs` → `a_recaptura_depois_do_horizonte_entra_na_conta`, `quem_joga_pode_parar_de_capturar`, `o_mate_continua_sendo_visto`
+  - R12: a poda alfa-beta continua dando os mesmos valores da busca completa (agora com as capturas até o fim); as capturas são olhadas primeiro (a peça mais valiosa capturada pela menos valiosa), o que só muda a velocidade
+    - Como verificar: `capturas.rs` → `a_poda_nao_muda_a_escolha`
+  - *O jogador e o painel (arquivo `motor/src/conhecimento/pacote.rs`)*
+  - R13: tudo o que a v6 sabia continua valendo: aplica e se defende do garfo, o mate mais próximo, nunca permite o mate imediato, troca quando está à frente, desenvolvimento como desempate entre lances de nota igual
+    - Como verificar: `pacote.rs` → `continua_sabendo_o_que_a_v6_sabia`
+  - R14: na partida assistida da v6, os erros que o pacote deveria evitar: não joga Tg1 nem Ca3 no começo; faz o roque quando pode, na abertura
+    - Exemplo: depois de 1.Cf3 Cf6, ela não joga Ca3 nem Tg1; em `r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4`, ela faz o roque
+    - Como verificar: `pacote.rs` → `nao_repete_os_lances_sem_plano_da_v6`, `faz_o_roque_na_abertura`
+  - R15: o painel mostra a nota da posição em peões depois da sequência prevista, como `· Nota: +0,35`, além do que a v6 já mostrava
+    - Como verificar: `pacote.rs` → `comenta_a_nota_da_posicao`; `motor/src/versoes.rs` → `a_v7_e_o_pacote_dos_livros`
+- **Limites:**
+  - Os pesos são nossos (veja acima). A torre na sétima, por exemplo, não chega a valer um peão, embora *Táticas* p. 75 diga que "muitas autoridades" aceitam o sacrifício.
+  - Ficam de fora, por não virarem regra simples ou por pedirem um plano de vários lances: postos avançados dos cavalos, peão atrasado, base da cadeia de peões, casas fracas, espaço, "evite mover a mesma peça duas vezes" (pede a história da partida), luft, ataque na ala e contra-ataque no centro, e as linhas de abertura do livro *Aberturas* (o repertório).
+  - Não sabe as técnicas de mate do final (rei e torre contra rei): o rei ativo e a borda ajudam, mas não garantem.
+  - Ainda são 4 meios-lances de busca; as capturas até o fim deixam cada lance mais lento.
+  - Não dá para saber qual parte do pacote fez diferença (decisão 0015).
+- **Hipótese:** um salto grande, porque o pacote ataca os dois defeitos vistos na v6 (falta de plano e o horizonte). Esperamos vencer pelo menos uma vez nos níveis 5 e 6, mantendo as vitórias nos níveis 2 a 4. Os empates pela regra dos 50 lances devem cair, pelo rei ativo e os peões passados.
+- **Medição:** (depois da implementação)
+- **Situação:** proposta em 2026-10-31
 
 ## Livros
 

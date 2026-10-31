@@ -9,13 +9,15 @@ use crate::regras::lance::Lance;
 use crate::regras::partida::Partida;
 use crate::regras::posicao::Posicao;
 
-/// O adversário da régua: recebe a posição e responde o lance em texto UCI.
+/// O adversário da régua: recebe a partida e responde o lance em texto UCI.
 pub trait Adversario {
     /// O lance na posição, como o adversário mandou (pode ser inválido: o árbitro confere).
     ///
+    /// Recebe também os lances desde a posição inicial, para o adversário enxergar as repetições.
+    ///
     /// # Errors
     /// O erro de comunicação com o adversário: a medição para, em vez de virar resultado.
-    fn responder(&mut self, posicao: &Posicao) -> io::Result<String>;
+    fn responder(&mut self, posicao: &Posicao, lances: &[Lance]) -> io::Result<String>;
 }
 
 /// Como a partida acabou para a IA.
@@ -198,7 +200,7 @@ fn lance_da_ia(mesa: &mut Mesa<'_>) -> io::Result<Option<Lance>> {
 /// O texto do adversário, se for um lance; um texto estranho conta como lance ilegal.
 fn lance_do_adversario(mesa: &mut Mesa<'_>) -> io::Result<Option<Lance>> {
     mesa.adversario
-        .responder(mesa.partida.posicao())
+        .responder(mesa.partida.posicao(), &mesa.lances)
         .map(|texto| Lance::de_texto(&texto).ok())
 }
 
@@ -234,7 +236,7 @@ mod testes {
     struct AdversarioRoteirizado(VecDeque<&'static str>);
 
     impl Adversario for AdversarioRoteirizado {
-        fn responder(&mut self, _posicao: &Posicao) -> io::Result<String> {
+        fn responder(&mut self, _posicao: &Posicao, _lances: &[Lance]) -> io::Result<String> {
             Ok(self.0.pop_front().unwrap_or("(none)").to_owned())
         }
     }
@@ -329,7 +331,7 @@ mod testes {
     struct AdversarioAleatorio(Aleatorio);
 
     impl Adversario for AdversarioAleatorio {
-        fn responder(&mut self, posicao: &Posicao) -> io::Result<String> {
+        fn responder(&mut self, posicao: &Posicao, _lances: &[Lance]) -> io::Result<String> {
             Ok(self
                 .0
                 .escolher(posicao)
@@ -388,7 +390,7 @@ mod testes {
     struct AdversarioQuebrado;
 
     impl Adversario for AdversarioQuebrado {
-        fn responder(&mut self, _posicao: &Posicao) -> io::Result<String> {
+        fn responder(&mut self, _posicao: &Posicao, _lances: &[Lance]) -> io::Result<String> {
             Err(io::Error::other("o Stockfish fechou"))
         }
     }

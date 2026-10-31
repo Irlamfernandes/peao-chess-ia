@@ -1,7 +1,7 @@
 //! As escolhas do ponto de entrada, testadas aqui para o `main.rs` só ligar as peças.
 //!
-//! O mesmo programa tem dois modos: `peao` conversa com o jogo (UCI) e
-//! `peao painel` abre a tela que conta a partida.
+//! O mesmo programa tem três modos: `peao` conversa com o jogo (UCI),
+//! `peao painel` abre a tela que conta a partida e `peao medir vN` mede uma versão na régua.
 
 use std::ffi::OsString;
 use std::io::{self, Write};
@@ -17,6 +17,8 @@ pub enum Modo {
     Uci,
     /// Mostrar o painel com o que a IA conta.
     Painel,
+    /// Medir uma versão na régua, contra o Stockfish (`docs/REGUA.md`).
+    Medir,
 }
 
 /// A variável de ambiente que muda onde fica o arquivo do painel.
@@ -28,13 +30,17 @@ pub const ARQUIVO_DO_PAINEL: &str = "peao-painel.txt";
 /// O que o painel mostra ao abrir.
 pub const CABECALHO_DO_PAINEL: &str = "Painel do Peão: esperando a partida...";
 
-/// O modo pelo primeiro argumento: `painel` abre o painel; qualquer outra coisa é UCI.
+/// Tabela de despacho: o primeiro argumento → o modo (sem argumento conhecido, é UCI).
+const MODOS_POR_ARGUMENTO: [(&str, Modo); 2] = [("painel", Modo::Painel), ("medir", Modo::Medir)];
+
+/// O modo pelo primeiro argumento: `painel`, `medir`, ou UCI para qualquer outra coisa.
 #[must_use]
 pub fn modo(argumentos: &[String]) -> Modo {
-    let painel = argumentos
-        .first()
-        .is_some_and(|argumento| argumento == "painel");
-    [Modo::Uci, Modo::Painel][usize::from(painel)]
+    let primeiro = argumentos.first().map_or("", String::as_str);
+    MODOS_POR_ARGUMENTO
+        .iter()
+        .find(|(argumento, _)| *argumento == primeiro)
+        .map_or(Modo::Uci, |&(_, modo)| modo)
 }
 
 /// Onde fica o arquivo que liga o motor ao painel.
@@ -65,6 +71,11 @@ mod testes {
     fn sem_argumento_conversa_com_o_jogo() {
         assert_eq!(modo(&[]), Modo::Uci);
         assert_eq!(modo(&["outro".to_owned()]), Modo::Uci);
+    }
+
+    #[test]
+    fn com_o_argumento_medir_mede_uma_versao() {
+        assert_eq!(modo(&["medir".to_owned(), "v0".to_owned()]), Modo::Medir);
     }
 
     #[test]

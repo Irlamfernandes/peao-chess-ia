@@ -23,7 +23,7 @@ const ELO_MAXIMO: u32 = 3190;
 const PARTES_DA_FAIXA_DE_ELO: u32 = 20;
 
 /// O tempo por lance dos níveis que pensam por tempo, igual em toda medição.
-const MILISSEGUNDOS_POR_LANCE: u32 = 100;
+pub const MILISSEGUNDOS_POR_LANCE: u32 = 100;
 
 /// Um nível da escada, de 1 a 20.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]

@@ -4,7 +4,7 @@ Ficha da Fase 3 do roteiro. Ela segue o mesmo modelo das fichas de ensinamento
 (decisão 0013): requisitos numerados, cada um com origem, exemplo e como verificar.
 A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultados (decisão 0010).
 
-- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento (R1 a R7 prontos).
+- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento (R1 a R7, R9 e R12 prontos; faltam R8 marcos, R10 PGN e R11 relatório).
 
 ## O objetivo, nas palavras do usuário
 
@@ -46,7 +46,7 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
 - R3: o adversário de cada nível é configurado como na tabela acima (Skill Level, `UCI_LimitStrength`, `UCI_Elo` e o jeito de pensar)
   - De onde vem: o pedido do usuário de usar os níveis do Stockfish de 1 a 20, os mesmos do PyChess
   - Exemplo: nível 2 → `setoption name Skill Level value 2`, `setoption name UCI_LimitStrength value true`, `setoption name UCI_Elo value 1507`, `go depth 2`
-  - Como verificar: `motor/src/regua/nivel.rs` → `o_nivel_2_configura_o_stockfish_como_o_pychess`, `o_elo_de_cada_nivel_segue_a_conta_do_pychess`, `nos_niveis_19_e_20_a_forca_nao_e_limitada`, `a_partir_do_nivel_4_pensa_por_tempo_fixo` ✅ (falta conferir os comandos chegando ao Stockfish de verdade, junto com o R12)
+  - Como verificar: `motor/src/regua/nivel.rs` → `o_nivel_2_configura_o_stockfish_como_o_pychess`, `o_elo_de_cada_nivel_segue_a_conta_do_pychess`, `nos_niveis_19_e_20_a_forca_nao_e_limitada`, `a_partir_do_nivel_4_pensa_por_tempo_fixo` ; `motor/src/regua/motor_externo.rs` → `prepara_o_motor_com_a_forca_do_nivel`, `pede_o_lance_com_os_lances_da_partida_e_le_o_bestmove` ✅
 - R4: em cada nível, a IA joga **N = 10 partidas**, 5 de brancas e 5 de pretas, alternando
   - De onde vem: decisão 0010 ("alternando as cores")
   - Exemplo: partidas 1, 3, 5, 7, 9 com a IA de brancas
@@ -70,7 +70,7 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
 - R9: toda medição registra **as condições**: versão, commit do motor, data, adversário e versão dele, N, tempo por lance, a semente da IA e o placar de cada nível. O registro é **acrescentado** em `relatorios/historico.jsonl`, que é imutável (o hook bloqueia mudar o que já está lá).
   - De onde vem: decisão 0010 (experimento controlado)
   - Exemplo: uma linha JSON por medição
-  - Como verificar: teste do formato da linha
+  - Como verificar: `motor/src/regua/historico.rs` → `a_linha_registra_as_condicoes_e_o_placar_de_cada_nivel`, `sem_vitoria_o_nivel_vencido_e_nulo_e_aspas_sao_escapadas`, `converte_o_instante_para_a_data`; `motor/src/regua/comando.rs` → `mede_relata_e_acrescenta_ao_historico`, `sem_adversario_nada_vai_para_o_historico`, `avisa_quando_nao_consegue_gravar_o_historico` ✅
 - R10: as partidas ficam salvas em PGN em `dados/partidas/` (fora do git), para rever no PyChess, inclusive a da primeira vitória
   - De onde vem: o desejo de ver a evolução
   - Como verificar: teste do PGN de uma partida curta conhecida
@@ -78,7 +78,7 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - De onde vem: a visão do projeto ("relatórios, gráficos etc.")
   - Como verificar: teste de que o relatório contém as versões e os números do histórico
 - R12: a régua roda com um comando só: `peao medir v0`
-  - Como verificar: teste de ponta a ponta com um adversário falso e N pequeno
+  - Como verificar: `motor/tests/regua.rs` → `mede_a_v0_contra_um_motor_uci_e_registra_no_historico` (com o próprio Peão como adversário UCI), `explica_quando_o_pedido_esta_errado`; `motor/src/regua/comando.rs` → `le_a_versao_e_o_numero_de_partidas`, `explica_o_que_esta_errado_no_pedido` ✅
 
 ## Limites
 

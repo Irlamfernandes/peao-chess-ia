@@ -3,5 +3,9 @@
 //! A régua não ensina nada à IA: só joga contra ela e conta os resultados.
 
 pub mod arbitro;
+pub mod comando;
+pub mod historico;
+pub mod medicao;
+pub mod motor_externo;
 pub mod nivel;
 pub mod placar;

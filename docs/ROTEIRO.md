@@ -6,8 +6,8 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 2. Protocolo UCI e v0
-- **Feito até aqui:** Fase 1 concluída: regras completas, perft batendo nas 6 posições clássicas (inicial até a profundidade 5), 106 testes, 100% de cobertura
-- **Próximo passo:** o protocolo UCI (`uci`, `isready`, `position`, `go`, `quit`) e a v0 jogando um lance legal aleatório
+- **Feito até aqui:** Fase 1 concluída. Na Fase 2: protocolo UCI, v0 sorteando lances legais e o painel contando o lance do adversário e o nosso (decisão 0012). Três partidas inteiras v0 contra v0 nos testes, sem nenhum lance ilegal.
+- **Próximo passo:** o usuário instalar um jogo com motor externo UCI, cadastrar o Peão (`docs/COMO-JOGAR.md`) e jogar uma partida completa, para fechar a Fase 2
 - **Pendência pequena:** o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª)
 - **Bloqueios:** nenhum
 
@@ -25,10 +25,10 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   - Pronto quando: cada lance de uma partida gera um comentário conferido.
 - [ ] **5+. Conhecimento incremental**: um ensinamento de livro por versão (decisão 0006), cada um medido.
   - Pronto quando: cada versão tem manifesto, medição e o ganho de nível registrado no relatório.
-- [ ] **N. Painel de pensamento**: segunda tela mostrando ao vivo o raciocínio enquanto ela joga contra a máquina.
+- [ ] **N. Painel de pensamento**: segunda tela mostrando ao vivo o raciocínio enquanto ela joga contra a máquina. Já existe desde a Fase 2, contando os lances (decisão 0012); cresce a cada fase.
 
 ## Perguntas em aberto
 
-- **Qual será o adversário de medição?** Um programa de xadrez com níveis de dificuldade (decisão 0010). De preferência com muitos níveis e que aceite conectar um motor externo (UCI), para as partidas serem automáticas.
+- **Qual será o adversário de medição?** Um programa de xadrez com níveis de dificuldade (decisão 0010), que **precisa** aceitar motor externo UCI (decisão 0012). De preferência com muitos níveis.
 - **Quantas partidas por nível (N)** e **quanto tempo por lance?** Definir na Fase 3, com o jogo em mãos.
 - **Primeiros livros:** quais livros ou ensinamentos entram primeiro (Fase 5)?

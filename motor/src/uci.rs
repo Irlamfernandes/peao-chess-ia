@@ -1,0 +1,420 @@
+//! O protocolo UCI: a conversa de texto com o jogo, que cadastra a IA como motor externo.
+//!
+//! O jogo manda a posição (`position`) e pede um lance (`go`); a IA responde
+//! `bestmove`. Antes de responder, ela publica o último lance do adversário e o
+//! dela, para o painel contar a partida (decisão 0012).
+
+use std::io::{self, BufRead, Write};
+
+use crate::acontecimento::{Acontecimento, Autor, Observador};
+use crate::jogador::Jogador;
+use crate::narracao::descrever;
+use crate::regras::lance::Lance;
+use crate::regras::partida::Partida;
+use crate::regras::posicao::Posicao;
+
+/// O que a sessão devolve ao jogo para cada linha recebida.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Resposta {
+    /// Linhas para escrever ao jogo (pode não ter nenhuma).
+    Linhas(Vec<String>),
+    /// O jogo mandou `quit`: a conversa acabou.
+    Encerrar,
+}
+
+impl Resposta {
+    /// Uma resposta sem linhas, para os comandos que só mudam o estado.
+    const NADA: Self = Self::Linhas(Vec::new());
+
+    /// As linhas, ou `None` para encerrar a conversa.
+    fn linhas(self) -> Option<Vec<String>> {
+        match self {
+            Self::Linhas(linhas) => Some(linhas),
+            Self::Encerrar => None,
+        }
+    }
+}
+
+/// Trata um comando, recebendo o que veio depois do nome dele.
+type Tratador = fn(&mut Sessao, &str) -> Resposta;
+
+/// Tabela de despacho: nome do comando UCI → quem o trata.
+const COMANDOS: [(&str, Tratador); 6] = [
+    ("uci", apresentar),
+    ("isready", confirmar_que_esta_pronta),
+    ("ucinewgame", comecar_partida),
+    ("position", posicionar),
+    ("go", jogar),
+    ("quit", encerrar),
+];
+
+/// Como a IA se apresenta ao jogo (em ASCII, que todo jogo mostra direito).
+const APRESENTACAO: [&str; 3] = ["id name Peao v0", "id author Irlam Fernandes", "uciok"];
+
+/// O lance que o UCI usa para dizer "não tenho lance".
+const LANCE_NULO: &str = "0000";
+
+/// A conversa com o jogo: a partida atual, quem escolhe os lances e quem acompanha.
+pub struct Sessao {
+    partida: Partida,
+    /// O último lance do adversário, com a posição de antes dele, ainda não contado ao painel.
+    lance_do_adversario: Option<(Posicao, Lance)>,
+    jogador: Box<dyn Jogador>,
+    observador: Box<dyn Observador>,
+}
+
+impl Sessao {
+    /// Uma sessão nova, na posição inicial.
+    #[must_use]
+    pub fn nova(jogador: Box<dyn Jogador>, observador: Box<dyn Observador>) -> Self {
+        Self {
+            partida: Partida::nova(Posicao::inicial()),
+            lance_do_adversario: None,
+            jogador,
+            observador,
+        }
+    }
+
+    /// Responde a uma linha que o jogo mandou. Comandos desconhecidos são ignorados, como pede o UCI.
+    pub fn responder(&mut self, linha: &str) -> Resposta {
+        let linha = linha.trim();
+        let (nome, argumentos) = linha.split_once(' ').unwrap_or((linha, ""));
+        COMANDOS
+            .iter()
+            .find(|(comando, _)| *comando == nome)
+            .map_or(Resposta::NADA, |(_, tratar)| tratar(self, argumentos))
+    }
+
+    /// Refaz a partida com os lances do jogo e guarda o último, que é do adversário.
+    fn montar(&mut self, inicio: Posicao, lances: &[Lance]) {
+        let mut partida = Partida::nova(inicio);
+        self.lance_do_adversario = lances
+            .iter()
+            .map(|&lance| {
+                let antes = *partida.posicao();
+                partida.jogar(lance).ok().map(|()| (antes, lance))
+            })
+            .last()
+            .flatten();
+        self.partida = partida;
+    }
+
+    fn contar(&mut self, acontecimentos: impl IntoIterator<Item = Acontecimento>) {
+        for acontecimento in acontecimentos {
+            self.observador.notificar(&acontecimento);
+        }
+    }
+}
+
+fn apresentar(_: &mut Sessao, _: &str) -> Resposta {
+    Resposta::Linhas(APRESENTACAO.iter().map(ToString::to_string).collect())
+}
+
+fn confirmar_que_esta_pronta(_: &mut Sessao, _: &str) -> Resposta {
+    Resposta::Linhas(vec!["readyok".to_owned()])
+}
+
+fn comecar_partida(sessao: &mut Sessao, _: &str) -> Resposta {
+    sessao.contar([Acontecimento::NovaPartida]);
+    Resposta::NADA
+}
+
+/// `position startpos [moves ...]` ou `position fen <FEN> [moves ...]`.
+fn posicionar(sessao: &mut Sessao, argumentos: &str) -> Resposta {
+    // Uma posição que não entendemos é ignorada, como todo comando estranho no UCI.
+    if let Some((inicio, lances)) = ler_posicao(argumentos) {
+        sessao.montar(inicio, &lances);
+    }
+    Resposta::NADA
+}
+
+/// Conta ao painel o lance do adversário, escolhe o lance, conta-o também e responde.
+fn jogar(sessao: &mut Sessao, _: &str) -> Resposta {
+    let posicao = *sessao.partida.posicao();
+    let do_adversario = sessao
+        .lance_do_adversario
+        .take()
+        .map(|(antes, lance)| lance_contado(Autor::Adversario, &antes, lance));
+    let escolhido = sessao.jogador.escolher(&posicao);
+    let meu = escolhido.map(|lance| lance_contado(Autor::Eu, &posicao, lance));
+    sessao.contar(do_adversario.into_iter().chain(meu));
+    let texto = escolhido.map_or_else(|| LANCE_NULO.to_owned(), |lance| lance.to_string());
+    Resposta::Linhas(vec![format!("bestmove {texto}")])
+}
+
+fn encerrar(_: &mut Sessao, _: &str) -> Resposta {
+    Resposta::Encerrar
+}
+
+/// O acontecimento de um lance, com o número e a cor de quem jogou e a narração.
+fn lance_contado(autor: Autor, antes: &Posicao, lance: Lance) -> Acontecimento {
+    Acontecimento::Lance {
+        autor,
+        numero: antes.numero_do_lance.get(),
+        cor: antes.vez,
+        descricao: descrever(antes, lance),
+    }
+}
+
+/// Lê a posição de partida e os lances do comando `position`; `None` se não entender.
+fn ler_posicao(argumentos: &str) -> Option<(Posicao, Vec<Lance>)> {
+    let (inicio, lances) = argumentos.split_once("moves").unwrap_or((argumentos, ""));
+    let inicio = inicio.trim();
+    let posicao = inicio.strip_prefix("fen").map_or_else(
+        || (inicio == "startpos").then(Posicao::inicial),
+        |fen| Posicao::de_fen(fen.trim()).ok(),
+    )?;
+    let lances = lances
+        .split_whitespace()
+        .map(Lance::de_texto)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    Some((posicao, lances))
+}
+
+/// Conversa com o jogo até ele mandar `quit` ou fechar a entrada.
+///
+/// # Errors
+/// O erro de escrita na saída, se houver.
+pub fn conversar(
+    sessao: &mut Sessao,
+    entrada: impl BufRead,
+    saida: &mut impl Write,
+) -> io::Result<()> {
+    entrada
+        .lines()
+        .map_while(Result::ok)
+        .map_while(|linha| sessao.responder(&linha).linhas())
+        .try_for_each(|linhas| {
+            linhas
+                .iter()
+                .try_for_each(|linha| writeln!(saida, "{linha}"))
+                .and_then(|()| saida.flush())
+        })
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::acontecimento::{Acontecimento, Autor, Ninguem};
+    use crate::jogador::Aleatorio;
+    use crate::regras::cor::Cor;
+    use crate::regras::lance::Lance;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    type Resultado = Result<(), Box<dyn std::error::Error>>;
+
+    /// Um observador que guarda tudo o que recebeu.
+    #[derive(Clone, Default)]
+    struct Gravador(Rc<RefCell<Vec<Acontecimento>>>);
+
+    impl Observador for Gravador {
+        fn notificar(&mut self, acontecimento: &Acontecimento) {
+            self.0.borrow_mut().push(acontecimento.clone());
+        }
+    }
+
+    impl Gravador {
+        fn recebidos(&self) -> Vec<Acontecimento> {
+            self.0.borrow().clone()
+        }
+    }
+
+    /// Um jogador que sempre escolhe o mesmo lance, para os testes saberem a resposta.
+    struct Fixo(Option<Lance>);
+
+    impl Jogador for Fixo {
+        fn escolher(&mut self, _posicao: &Posicao) -> Option<Lance> {
+            self.0
+        }
+    }
+
+    fn sessao_com(jogador: impl Jogador + 'static) -> (Sessao, Gravador) {
+        let gravador = Gravador::default();
+        let sessao = Sessao::nova(Box::new(jogador), Box::new(gravador.clone()));
+        (sessao, gravador)
+    }
+
+    fn linhas(texto: &[&str]) -> Resposta {
+        Resposta::Linhas(texto.iter().map(ToString::to_string).collect())
+    }
+
+    #[test]
+    fn se_apresenta_ao_jogo() {
+        let (mut sessao, _) = sessao_com(Fixo(None));
+
+        assert_eq!(
+            sessao.responder("uci"),
+            linhas(&["id name Peao v0", "id author Irlam Fernandes", "uciok"])
+        );
+    }
+
+    #[test]
+    fn avisa_que_esta_pronta() {
+        let (mut sessao, _) = sessao_com(Fixo(None));
+
+        assert_eq!(sessao.responder("isready"), linhas(&["readyok"]));
+    }
+
+    #[test]
+    fn ignora_comandos_desconhecidos_e_linhas_vazias() {
+        let (mut sessao, _) = sessao_com(Fixo(None));
+
+        assert_eq!(sessao.responder("debug on"), linhas(&[]));
+        assert_eq!(sessao.responder(""), linhas(&[]));
+    }
+
+    #[test]
+    fn encerra_com_quit() {
+        let (mut sessao, _) = sessao_com(Fixo(None));
+
+        assert_eq!(sessao.responder("quit"), Resposta::Encerrar);
+    }
+
+    #[test]
+    fn responde_o_lance_que_o_jogador_escolheu() -> Resultado {
+        let (mut sessao, _) = sessao_com(Fixo(Some(Lance::de_texto("e7e5")?)));
+
+        sessao.responder("position startpos moves e2e4");
+
+        assert_eq!(
+            sessao.responder("go wtime 60000 btime 60000"),
+            linhas(&["bestmove e7e5"])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn o_jogador_recebe_a_posicao_que_o_jogo_mandou() {
+        let (mut sessao, _) = sessao_com(Aleatorio::com_semente(5));
+
+        // O único lance legal é o rei capturar a dama.
+        sessao.responder("position fen 7k/8/8/8/8/8/1q6/K7 w - - 0 1");
+
+        assert_eq!(sessao.responder("go"), linhas(&["bestmove a1b2"]));
+    }
+
+    #[test]
+    fn sem_lance_legal_responde_o_lance_nulo() {
+        let (mut sessao, _) = sessao_com(Aleatorio::com_semente(5));
+
+        sessao.responder("position fen 7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+
+        assert_eq!(sessao.responder("go"), linhas(&["bestmove 0000"]));
+    }
+
+    #[test]
+    fn conta_ao_painel_o_lance_do_adversario_e_o_meu() -> Resultado {
+        let (mut sessao, gravador) = sessao_com(Fixo(Some(Lance::de_texto("g8f6")?)));
+
+        sessao.responder("position startpos moves e2e4 e7e5 g1f3");
+        sessao.responder("go");
+
+        assert_eq!(
+            gravador.recebidos(),
+            [
+                Acontecimento::Lance {
+                    autor: Autor::Adversario,
+                    numero: 2,
+                    cor: Cor::Brancas,
+                    descricao: "Cavalo de g1 para f3".to_owned(),
+                },
+                Acontecimento::Lance {
+                    autor: Autor::Eu,
+                    numero: 2,
+                    cor: Cor::Pretas,
+                    descricao: "Cavalo de g8 para f6".to_owned(),
+                },
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn jogando_de_brancas_no_comeco_nao_ha_lance_do_adversario() -> Resultado {
+        let (mut sessao, gravador) = sessao_com(Fixo(Some(Lance::de_texto("e2e4")?)));
+
+        sessao.responder("position startpos");
+        sessao.responder("go");
+
+        assert_eq!(
+            gravador.recebidos(),
+            [Acontecimento::Lance {
+                autor: Autor::Eu,
+                numero: 1,
+                cor: Cor::Brancas,
+                descricao: "Peão de e2 para e4".to_owned(),
+            }]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn o_lance_do_adversario_e_contado_uma_vez_so() -> Resultado {
+        let (mut sessao, gravador) = sessao_com(Fixo(Some(Lance::de_texto("e7e5")?)));
+
+        sessao.responder("position startpos moves e2e4");
+        sessao.responder("go");
+        sessao.responder("go");
+
+        assert_eq!(gravador.recebidos().len(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn avisa_o_painel_da_nova_partida() {
+        let (mut sessao, gravador) = sessao_com(Fixo(None));
+
+        assert_eq!(sessao.responder("ucinewgame"), linhas(&[]));
+
+        assert_eq!(gravador.recebidos(), [Acontecimento::NovaPartida]);
+    }
+
+    #[test]
+    fn ignora_posicoes_que_nao_entende() -> Resultado {
+        let (mut sessao, gravador) = sessao_com(Fixo(Some(Lance::de_texto("e2e4")?)));
+
+        let respostas: Vec<_> = [
+            "position",
+            "position qualquer",
+            "position fen nada",
+            "position startpos moves e2e9",
+        ]
+        .iter()
+        .map(|linha| sessao.responder(linha))
+        .collect();
+        sessao.responder("go");
+
+        assert!(respostas.iter().all(|resposta| *resposta == linhas(&[])));
+
+        assert_eq!(gravador.recebidos().len(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn conversa_ate_o_quit() -> Resultado {
+        let (mut sessao, _) = sessao_com(Fixo(None));
+        let entrada = "uci\nisready\nquit\nisready\n".as_bytes();
+        let mut saida = Vec::new();
+
+        conversar(&mut sessao, entrada, &mut saida)?;
+
+        assert_eq!(
+            String::from_utf8(saida)?,
+            "id name Peao v0\nid author Irlam Fernandes\nuciok\nreadyok\n"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn conversa_ate_a_entrada_acabar() -> Resultado {
+        let mut sessao = Sessao::nova(Box::new(Fixo(None)), Box::new(Ninguem));
+        let mut saida = Vec::new();
+
+        conversar(&mut sessao, "isready\n".as_bytes(), &mut saida)?;
+
+        assert_eq!(String::from_utf8(saida)?, "readyok\n");
+        Ok(())
+    }
+}

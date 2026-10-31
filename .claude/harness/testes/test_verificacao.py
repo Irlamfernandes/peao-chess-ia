@@ -47,6 +47,13 @@ class TestSuitesDoProjeto(TesteComProjeto):
         self.assertEqual(SUITE_DO_MOTOR.comando[1], "llvm-cov")
         self.assertIn("--fail-under-lines=100", SUITE_DO_MOTOR.comando)
 
+    def test_o_main_rs_fica_fora_da_cobertura_porque_so_liga_as_pecas(self):
+        regra = SUITE_DO_MOTOR.comando[SUITE_DO_MOTOR.comando.index("--ignore-filename-regex") + 1]
+
+        self.assertRegex("motor/src/main.rs", regra)
+        self.assertNotRegex("motor/src/principal.rs", regra)
+        self.assertNotRegex("motor/src/regras/casa.rs", regra)
+
     def test_motor_precisa_estar_formatado(self):
         self.assertIn(SUITE_DE_FORMATACAO_RUST, SUITES)
         self.assertEqual(SUITE_DE_FORMATACAO_RUST.marcador, "Cargo.toml")

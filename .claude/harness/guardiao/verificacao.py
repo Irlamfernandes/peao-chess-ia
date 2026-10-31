@@ -50,10 +50,20 @@ def localizar_cargo(procurar: Callable[[str], str | None] = shutil.which, casa: 
 
 
 # Roda os testes do motor com o cargo-llvm-cov (decisão 0011): mesma regra dos 100%.
+# O `main.rs` fica de fora: ele só liga a entrada, a saída e os arquivos reais às peças
+# (que têm teste), e a guarda do TDD já o trata assim (decisão 0012).
 SUITE_DO_MOTOR = Suite(
     "motor (testes + cobertura 100%)",
     "Cargo.toml",
-    (localizar_cargo(), "llvm-cov", "--workspace", "--quiet", "--fail-under-lines=100"),
+    (
+        localizar_cargo(),
+        "llvm-cov",
+        "--workspace",
+        "--quiet",
+        "--fail-under-lines=100",
+        "--ignore-filename-regex",
+        r"(^|/)main\.rs$",
+    ),
 )
 
 # Código fora do padrão do `cargo fmt` não entra.

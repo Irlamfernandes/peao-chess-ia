@@ -1,0 +1,46 @@
+//! O programa de verdade, conversando por UCI como o jogo fará, e escrevendo para o painel.
+
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+type Resultado = Result<(), Box<dyn std::error::Error>>;
+
+#[test]
+fn joga_um_lance_legal_e_conta_ao_painel() -> Resultado {
+    let arquivo_do_painel =
+        std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("painel-uci.txt");
+    std::fs::write(&arquivo_do_painel, "")?;
+    let mut processo = Command::new(env!("CARGO_BIN_EXE_peao"))
+        .env("PEAO_PAINEL", &arquivo_do_painel)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()?;
+
+    processo
+        .stdin
+        .take()
+        .ok_or("sem entrada")?
+        .write_all(b"uci\nisready\nucinewgame\nposition startpos moves e2e4\ngo\nquit\n")?;
+    let saida = String::from_utf8(processo.wait_with_output()?.stdout)?;
+    let painel = std::fs::read_to_string(&arquivo_do_painel)?;
+
+    let respostas: Vec<&str> = saida.lines().collect();
+    assert_eq!(
+        respostas[..4],
+        [
+            "id name Peao v0",
+            "id author Irlam Fernandes",
+            "uciok",
+            "readyok"
+        ]
+    );
+    assert!(respostas[4].starts_with("bestmove "));
+    let linhas_do_painel: Vec<&str> = painel.lines().collect();
+    assert_eq!(linhas_do_painel[0], "══════════ Nova partida ══════════");
+    assert_eq!(
+        linhas_do_painel[1],
+        "Lance 1 · Adversário (brancas): Peão de e2 para e4"
+    );
+    assert!(linhas_do_painel[2].starts_with("Lance 1 · Eu (pretas): "));
+    Ok(())
+}

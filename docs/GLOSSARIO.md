@@ -74,12 +74,22 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
 | Resposta prevista | `resposta_prevista` | O lance que a IA espera do adversário |
 | Conferência | `conferencia` | Comparação entre a previsão e o lance real |
+| Jogador | `Jogador` | Quem escolhe o lance numa posição; cada versão da IA é um jogador (Strategy) |
+| Jogador aleatório | `Aleatorio` | A v0: sem conhecimento, sorteia um dos lances legais |
+| Semente | `semente` | O número que inicia o sorteio; a mesma semente repete os mesmos sorteios |
+| Narração | `narracao`, `descrever` | O lance contado em português: "Cavalo de g1 para f3" |
 | Veredito | `Veredito` | `Acertou`, `Equivalente`, `MelhorParaMim` ou `PiorParaMim` |
 
 ## O projeto
 
 | Termo | No código | Significado |
 |---|---|---|
+| UCI | `uci` | O protocolo de texto com que o jogo conversa com a IA (decisão 0012) |
+| Sessão | `Sessao` | A conversa com o jogo: a partida atual, o jogador e quem acompanha |
+| Acontecimento | `Acontecimento` | Algo que o motor publica: nova partida, lance do adversário, meu lance |
+| Observador | `Observador` | Quem acompanha os acontecimentos (padrão Observer), como o painel |
+| Painel | `painel` | A tela, numa janela à parte, onde a IA conta o que acontece e o que pensa |
+| Autor do lance | `Autor` | `Adversario` ou `Eu` |
 | Ensinamento | `Ensinamento` | Uma lição tirada de um livro de xadrez (decisão 0006) |
 | Versão de conhecimento | `VersaoDeConhecimento` | O que a IA sabe numa etapa: v0, v1, ... |
 | Manifesto | `Manifesto` | A ficha de uma versão: o que entrou, as fontes e os hashes |

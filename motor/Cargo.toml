@@ -6,3 +6,8 @@ version.workspace = true
 
 [lints]
 workspace = true
+
+# O programa que o jogo cadastra como motor (`peao`) e que abre o painel (`peao painel`).
+[[bin]]
+name = "peao"
+path = "src/main.rs"

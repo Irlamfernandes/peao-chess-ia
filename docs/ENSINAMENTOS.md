@@ -10,9 +10,9 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v4 (desenvolver as peças). Medida: **1 vitória em 10 no nível 1** (a primeira do Peão), 0 em 10 no nível 2. Média no nível 1: **29,6 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6). Melhora real sobre a v0 (3,5 erros padrão); sobre a v3, pode ser sorte.
-- **Nível vencido até agora:** **1** (v4, 2026-10-31). O próximo marco é a primeira vitória no nível 2.
-- **Próximo ensinamento:** v5, o ataque duplo (*Táticas*, cap. 2, lido até a p. 34). Implementada, falta medir (`peao medir v5`). O usuário escolheu v4 e depois v5.
+- **Versão em jogo:** v5 (o ataque duplo, olhando 4 meios-lances). Medida: **3 vitórias em 10 no nível 1**; no nível 2, 0 vitórias e **3 empates** (os primeiros). Média no nível 1: **74,4 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6 · v5 74,4), melhora real sobre a v4 (4,3 erros padrão).
+- **Nível vencido até agora:** **1** (desde a v4). O próximo marco é a primeira vitória no nível 2.
+- **Próximo ensinamento:** a escolher pelo usuário. Candidatos vistos na medição da v5: converter a vantagem material em vitória (*Estratégias* cap. 2, "Como aproveitar uma vantagem material", p. 15–30, lido até a p. 17) e as outras táticas de *Táticas* (cravada, cap. 3; espeto, cap. 4).
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -273,8 +273,18 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - O horizonte deixa ela pessimista: se ele pode capturar uma peça defendida no 4º meio-lance, ela conta a peça como perdida, porque a recaptura viria no 5º (na partida de teste, depois de 1.e4, ela previu `Dama de f3 captura o peão em f7` com saldo −1). A v2 tinha o mesmo limite, um nível antes.
   - Continua sem roque de propósito e sem saber quais peças desenvolver primeiro.
 - **Hipótese:** menos peças perdidas por garfo e alguns garfos aplicados por ela. A média de lances deve subir no nível 1, com **mais de 1 vitória em 10**, e pode vir a primeira vitória no nível 2.
-- **Medição:** (depois da implementação)
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim", com o R6, a poda alfa-beta). Manifesto: `versoes/v5/manifesto.json`. Código: `motor/src/conhecimento/ataque_duplo.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:**
+  - 2026-10-31 (`peao medir v5`, commit `a84e540`, Stockfish 16, 10 partidas por nível, semente 13288302209770659075):
+    - **nível 1: 3 vitórias, 0 empates, 7 derrotas**, média de **74,4 lances** (de 25 a 119). Venceu de brancas (61 lances) e duas vezes de pretas (55 e 69): **a primeira vitória de pretas.**
+    - **nível 2: 0 vitórias, 3 empates, 7 derrotas**, média de **65,4 lances** (de 24 a 166). **Os primeiros empates do Peão:** dois pela regra dos 50 lances (129 e 166 lances) e um por repetição tripla (46).
+    - **Nível vencido: 1** (o mesmo da v4; o próximo marco continua sendo a primeira vitória no nível 2).
+  - **Comparação com a v4:**
+    - Duração no nível 1: **74,4 contra 29,6 lances, 4,3 erros padrão: melhora real**, a maior até agora. No nível 2: 65,4 contra 30,1, 2,4 erros padrão: também real.
+    - Vitórias no nível 1: 3 em 10 contra 1 em 10. **Ainda pode ser sorte** (teste exato de Fisher, unilateral: p ≈ 0,29); com N = 10, é preciso mais partidas para afirmar.
+    - Partidas com menos de 30 lances no nível 1: só 1 (a v4 teve 6).
+  - **Hipótese:** confirmada. "Mais de 1 vitória em 10 no nível 1": vieram 3. "Talvez a primeira vitória no nível 2": não veio, mas vieram os primeiros empates.
+  - Partidas muito longas (106, 115, 119 lances no nível 1; 129 e 166 no nível 2) sugerem que ela já segura o material, mas não sabe converter a vantagem em mate. O livro trata disso em *Estratégias* cap. 2 ("Como aproveitar uma vantagem material").
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "sim", com o R6, a poda alfa-beta). Manifesto: `versoes/v5/manifesto.json`. Código: `motor/src/conhecimento/ataque_duplo.rs`. É a versão que joga no PyChess.
 
 ## Livros
 
@@ -305,7 +315,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 | Capítulo | Lido | Ensinamentos tirados |
 |---|---|---|
 | 1. Definições | sim | tática = "manobras que aproveitam oportunidades imediatas"; sinais de que há combinação: rei fraco, rei sem lances, peças sem defesa, peças mal protegidas |
-| 2. O ataque duplo | até a p. 34 (ataques e xeques descobertos, xeques duplos, garfos de cada peça, garfos como combinação) | o ataque duplo: "o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido" (p. 19), v5 (proposta); "não deixe suas peças desprotegidas" (p. 24); "nunca dê o xeque apenas porque ele está disponível" (p. 33) |
+| 2. O ataque duplo | até a p. 34 (ataques e xeques descobertos, xeques duplos, garfos de cada peça, garfos como combinação) | o ataque duplo: "o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido" (p. 19), v5; "não deixe suas peças desprotegidas" (p. 24); "nunca dê o xeque apenas porque ele está disponível" (p. 33) |
 | 3. A cravada | não | |
 | 4. O espeto | não | |
 | 5. O Rei: táticas e combinações | não | |
@@ -330,6 +340,7 @@ Ainda não aberto. Fica por último na ordem sugerida.
 
 Só sugestões, tiradas do que já foi lido. O usuário escolhe o que entra e em que ordem.
 
-- O ataque duplo e o garfo (Táticas cap. 2): a v5, depois da medição da v4
+- Converter a vantagem material (Estratégias cap. 2): "quando estiver à frente em material, uma boa idéia é trocar peças do mesmo valor" (Táticas p. 23)
+- A cravada e o espeto (Táticas caps. 3 e 4)
 - Rei seguro, geralmente pelo roque (Estratégias p. 14)
 - Peças sem defesa ficam vulneráveis (Táticas cap. 1)

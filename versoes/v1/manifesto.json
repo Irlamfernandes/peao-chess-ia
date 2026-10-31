@@ -1,0 +1,21 @@
+{
+  "versao": "v1",
+  "anterior": "v0",
+  "data": "2026-10-31",
+  "nome": "Valor das peças e contar os pontos",
+  "livro": "Xadrez Vitorioso: Estratégias, Yasser Seirawan e Jeremy Silman (Artmed, 2006)",
+  "trechos": [
+    "cap. 1, p. 12: M número 3, contar os pontos (14 contra 16)",
+    "cap. 2, p. 15-16: os valores das peças e a comparação da pontuação total"
+  ],
+  "ensinamento": "Cada peça vale pontos (peão 1, cavalo 3, bispo 3, torre 5, dama 9); somando e comparando os pontos de cada lado, é melhor ficar com mais pontos que o adversário.",
+  "ficha": "docs/ENSINAMENTOS.md#v1--valor-das-peças-e-contar-os-pontos",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    }
+  ]
+}

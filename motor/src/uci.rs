@@ -48,14 +48,16 @@ const COMANDOS: [(&str, Tratador); 6] = [
     ("quit", encerrar),
 ];
 
-/// Como a IA se apresenta ao jogo (em ASCII, que todo jogo mostra direito).
-const APRESENTACAO: [&str; 3] = ["id name Peao v0", "id author Irlam Fernandes", "uciok"];
+/// O autor que a IA informa ao jogo.
+const AUTOR: &str = "Irlam Fernandes";
 
 /// O lance que o UCI usa para dizer "não tenho lance".
 const LANCE_NULO: &str = "0000";
 
 /// A conversa com o jogo: a partida atual, quem escolhe os lances e quem acompanha.
 pub struct Sessao {
+    /// A versão que está jogando (`v0`, `v1`...), mostrada no jogo como `Peao vN`.
+    versao: String,
     partida: Partida,
     /// O último lance do adversário, com a posição de antes dele, ainda não contado ao painel.
     lance_do_adversario: Option<(Posicao, Lance)>,
@@ -66,10 +68,11 @@ pub struct Sessao {
 }
 
 impl Sessao {
-    /// Uma sessão nova, na posição inicial.
+    /// Uma sessão nova, na posição inicial, com a versão que vai jogar.
     #[must_use]
-    pub fn nova(jogador: Box<dyn Jogador>, observador: Box<dyn Observador>) -> Self {
+    pub fn nova(versao: &str, jogador: Box<dyn Jogador>, observador: Box<dyn Observador>) -> Self {
         Self {
+            versao: versao.to_owned(),
             partida: Partida::nova(Posicao::inicial()),
             lance_do_adversario: None,
             em_partida: false,
@@ -110,8 +113,13 @@ impl Sessao {
     }
 }
 
-fn apresentar(_: &mut Sessao, _: &str) -> Resposta {
-    Resposta::Linhas(APRESENTACAO.iter().map(ToString::to_string).collect())
+/// O nome em ASCII (`Peao`, sem til), que todo jogo mostra direito.
+fn apresentar(sessao: &mut Sessao, _: &str) -> Resposta {
+    Resposta::Linhas(vec![
+        format!("id name Peao {}", sessao.versao),
+        format!("id author {AUTOR}"),
+        "uciok".to_owned(),
+    ])
 }
 
 fn confirmar_que_esta_pronta(_: &mut Sessao, _: &str) -> Resposta {
@@ -141,7 +149,10 @@ fn jogar(sessao: &mut Sessao, _: &str) -> Resposta {
         .map(|(antes, lance)| lance_contado(Autor::Adversario, &antes, lance));
     let escolhido = sessao.jogador.escolher(&posicao);
     let meu = escolhido.map(|lance| lance_contado(Autor::Eu, &posicao, lance));
-    sessao.contar(do_adversario.into_iter().chain(meu));
+    let comentario = escolhido
+        .and_then(|lance| sessao.jogador.comentar(&posicao.com_lance(lance)))
+        .map(Acontecimento::Comentario);
+    sessao.contar(do_adversario.into_iter().chain(meu).chain(comentario));
     let texto = escolhido.map_or_else(|| LANCE_NULO.to_owned(), |lance| lance.to_string());
     Resposta::Linhas(vec![format!("bestmove {texto}")])
 }
@@ -240,8 +251,21 @@ mod testes {
 
     fn sessao_com(jogador: impl Jogador + 'static) -> (Sessao, Gravador) {
         let gravador = Gravador::default();
-        let sessao = Sessao::nova(Box::new(jogador), Box::new(gravador.clone()));
+        let sessao = Sessao::nova("v0", Box::new(jogador), Box::new(gravador.clone()));
         (sessao, gravador)
+    }
+
+    /// Um jogador que joga e4 e comenta o lance.
+    struct Comentarista;
+
+    impl Jogador for Comentarista {
+        fn escolher(&mut self, _posicao: &Posicao) -> Option<Lance> {
+            Lance::de_texto("e2e4").ok()
+        }
+
+        fn comentar(&self, depois: &Posicao) -> Option<String> {
+            Some(format!("agora é a vez das {:?}", depois.vez))
+        }
     }
 
     fn linhas(texto: &[&str]) -> Resposta {
@@ -255,6 +279,33 @@ mod testes {
         assert_eq!(
             sessao.responder("uci"),
             linhas(&["id name Peao v0", "id author Irlam Fernandes", "uciok"])
+        );
+    }
+
+    #[test]
+    fn se_apresenta_com_o_nome_da_versao() {
+        let mut sessao = Sessao::nova("v1", Box::new(Fixo(None)), Box::new(Ninguem));
+
+        assert_eq!(
+            sessao.responder("uci"),
+            linhas(&["id name Peao v1", "id author Irlam Fernandes", "uciok"])
+        );
+    }
+
+    // v1 R6: o comentário do jogador vai para o painel logo depois do lance dele.
+    #[test]
+    fn conta_ao_painel_o_comentario_do_jogador() {
+        let (mut sessao, gravador) = sessao_com(Comentarista);
+
+        sessao.responder("position startpos");
+        sessao.responder("go");
+
+        assert_eq!(
+            gravador.recebidos(),
+            [
+                "Lance 1 · Eu (brancas): Peão de e2 para e4",
+                "  agora é a vez das Pretas",
+            ]
         );
     }
 
@@ -333,6 +384,7 @@ mod testes {
     fn o_lance_leva_o_tabuleiro_de_depois_dele() -> Resultado {
         let gravador = Gravador::default();
         let mut sessao = Sessao::nova(
+            "v0",
             Box::new(Fixo(Some(Lance::de_texto("e2e4")?))),
             Box::new(gravador.clone()),
         );
@@ -445,7 +497,7 @@ mod testes {
 
     #[test]
     fn conversa_ate_a_entrada_acabar() -> Resultado {
-        let mut sessao = Sessao::nova(Box::new(Fixo(None)), Box::new(Ninguem));
+        let mut sessao = Sessao::nova("v0", Box::new(Fixo(None)), Box::new(Ninguem));
         let mut saida = Vec::new();
 
         conversar(&mut sessao, "isready\n".as_bytes(), &mut saida)?;

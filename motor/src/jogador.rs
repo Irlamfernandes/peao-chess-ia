@@ -15,6 +15,13 @@ const BITS_DESCARTADOS: u32 = 33;
 pub trait Jogador {
     /// O lance escolhido, ou `None` se não houver lance legal (mate ou afogamento).
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance>;
+
+    /// O que o jogador tem a dizer da posição depois do lance dele, para o painel.
+    ///
+    /// Quem não sabe nada (a v0) não tem o que dizer.
+    fn comentar(&self, _depois: &Posicao) -> Option<String> {
+        None
+    }
 }
 
 /// A v0: não sabe nada além das regras, então sorteia um dos lances legais.
@@ -42,12 +49,16 @@ impl Aleatorio {
     fn sortear(&mut self, quantidade: usize) -> usize {
         usize::try_from(self.proximo() >> BITS_DESCARTADOS).unwrap_or_default() % quantidade.max(1)
     }
+
+    /// Um dos lances dados, sorteado; `None` se não houver nenhum.
+    pub fn sortear_entre(&mut self, lances: &[Lance]) -> Option<Lance> {
+        lances.get(self.sortear(lances.len())).copied()
+    }
 }
 
 impl Jogador for Aleatorio {
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
-        let lances = posicao.lances_legais();
-        lances.get(self.sortear(lances.len())).copied()
+        self.sortear_entre(&posicao.lances_legais())
     }
 }
 
@@ -69,6 +80,33 @@ mod testes {
             escolhas
                 .iter()
                 .all(|lance| lance.is_some_and(|lance| posicao.lances_legais().contains(&lance)))
+        );
+    }
+
+    #[test]
+    fn sorteia_so_entre_os_lances_dados() -> Resultado {
+        let candidatos = [Lance::de_texto("e2e4")?, Lance::de_texto("d2d4")?];
+        let mut sorteador = Aleatorio::com_semente(9);
+
+        let escolhidos: HashSet<_> = (0..30)
+            .map(|_| sorteador.sortear_entre(&candidatos))
+            .collect();
+
+        assert_eq!(escolhidos.len(), 2);
+        assert!(
+            escolhidos
+                .iter()
+                .all(|lance| lance.is_some_and(|lance| candidatos.contains(&lance)))
+        );
+        assert_eq!(sorteador.sortear_entre(&[]), None);
+        Ok(())
+    }
+
+    #[test]
+    fn a_v0_nao_tem_comentario() {
+        assert_eq!(
+            Aleatorio::com_semente(1).comentar(&Posicao::inicial()),
+            None
         );
     }
 

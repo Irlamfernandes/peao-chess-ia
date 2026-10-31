@@ -40,6 +40,8 @@ pub enum Acontecimento {
         /// Como ficou o tabuleiro depois do lance.
         tabuleiro: Tabuleiro,
     },
+    /// O que o jogador tem a dizer depois do lance dele (na v1, o saldo de material).
+    Comentario(String),
     /// O jogo encerrou a conversa (o UCI não conta o resultado nem o último lance do adversário).
     FimDaPartida,
 }
@@ -69,6 +71,7 @@ impl fmt::Display for Acontecimento {
         match self {
             Self::NovaPartida => write!(formatador, "══════════ Nova partida ══════════"),
             Self::FimDaPartida => write!(formatador, "══════════ Fim da partida ══════════"),
+            Self::Comentario(texto) => write!(formatador, "  {texto}"),
             Self::Lance {
                 autor,
                 numero,
@@ -144,6 +147,14 @@ mod testes {
             Acontecimento::FimDaPartida.to_string(),
             "══════════ Fim da partida ══════════"
         );
+    }
+
+    #[test]
+    fn o_comentario_aparece_recuado_abaixo_do_lance() {
+        let comentario = Acontecimento::Comentario("Material: eu 39 × 39 adversário".to_owned());
+
+        assert_eq!(comentario.to_string(), "  Material: eu 39 × 39 adversário");
+        assert_eq!(comentario.autor(), None);
     }
 
     #[test]

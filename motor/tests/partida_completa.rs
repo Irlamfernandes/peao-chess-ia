@@ -36,8 +36,13 @@ fn jogar(partida: &mut Partida, sessao: &mut Sessao) -> Resultado {
 }
 
 fn jogar_ate_o_fim(sementes: [u64; 2]) -> Result<Partida, Box<dyn std::error::Error>> {
-    let mut sessoes = sementes
-        .map(|semente| Sessao::nova(Box::new(Aleatorio::com_semente(semente)), Box::new(Ninguem)));
+    let mut sessoes = sementes.map(|semente| {
+        Sessao::nova(
+            "v0",
+            Box::new(Aleatorio::com_semente(semente)),
+            Box::new(Ninguem),
+        )
+    });
     (0..LIMITE_DE_MEIOS_LANCES)
         .try_fold(Partida::nova(Posicao::inicial()), |partida, meio_lance| {
             avancar(partida, &mut sessoes[meio_lance % 2])

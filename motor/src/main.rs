@@ -13,11 +13,10 @@ use std::process::{Command, Stdio};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use motor::jogador::Aleatorio;
 use motor::principal::{self, CABECALHO_DO_PAINEL, VARIAVEL_DO_PAINEL};
 use motor::regua::comando::{self, Ambiente, VARIAVEL_DO_ADVERSARIO};
 use motor::regua::motor_externo::MotorExterno;
-use motor::{painel, uci};
+use motor::{painel, uci, versoes};
 
 /// De quanto em quanto tempo o painel olha se o arquivo cresceu.
 const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
@@ -40,9 +39,11 @@ fn semente_sorteada() -> u64 {
 }
 
 fn conversar_com_o_jogo(_: &[String], caminho: &Path) -> io::Result<()> {
-    let semente = semente_sorteada();
+    // No jogo, joga sempre a versão mais recente do caderno.
+    let (versao, fabrica) = versoes::mais_recente();
     let mut sessao = uci::Sessao::nova(
-        Box::new(Aleatorio::com_semente(semente)),
+        versao,
+        fabrica(semente_sorteada()),
         principal::observador_do_painel(abrir(caminho)),
     );
     uci::conversar(&mut sessao, io::stdin().lock(), &mut io::stdout().lock())

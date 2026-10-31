@@ -6,7 +6,7 @@ use std::process::{Command, Stdio};
 type Resultado = Result<(), Box<dyn std::error::Error>>;
 
 #[test]
-fn joga_um_lance_legal_e_conta_ao_painel() -> Resultado {
+fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     let arquivo_do_painel =
         std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("painel-uci.txt");
     std::fs::write(&arquivo_do_painel, "")?;
@@ -28,7 +28,7 @@ fn joga_um_lance_legal_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v0",
+            "id name Peao v1",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"
@@ -39,6 +39,8 @@ fn joga_um_lance_legal_e_conta_ao_painel() -> Resultado {
     assert!(linhas_do_painel[0].contains("══════════ Nova partida ══════════"));
     assert!(linhas_do_painel[1].contains("Lance 1 · Adversário (brancas): Peão de e2 para e4"));
     assert!(linhas_do_painel[2].contains("Lance 1 · Eu (pretas): "));
+    // v1 R6: o saldo de material aparece no painel depois do lance da IA.
+    assert!(painel.contains("Material: eu 39 × 39 adversário (saldo 0)"));
     assert!(painel.contains("  a b c d e f g h"));
     assert!(
         linhas_do_painel

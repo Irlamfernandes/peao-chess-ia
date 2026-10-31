@@ -1,0 +1,7 @@
+//! O conhecimento da IA: só o que veio dos livros do usuário, uma versão por vez.
+//!
+//! Cada arquivo aqui tem uma ficha no caderno (`docs/ENSINAMENTOS.md`) e um manifesto
+//! em `versoes/` (decisões 0006, 0009 e 0013). Um hook bloqueia mudanças sem versão nova.
+
+pub mod contar_pontos;
+pub mod material;

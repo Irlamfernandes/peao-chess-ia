@@ -2,6 +2,7 @@
 //!
 //! Organização (portas e adaptadores):
 //! - `regras`: o domínio puro do xadrez (tabuleiro, peças, lances legais).
+//! - `conhecimento`: o que a IA aprendeu dos livros, uma versão por vez (`docs/ENSINAMENTOS.md`).
 //! - `jogador`: quem escolhe o lance; cada versão da IA é um jogador.
 //! - `narracao`: o lance contado em português, para o painel.
 //! - `acontecimento`: o que o motor publica e quem acompanha (Observer).
@@ -13,6 +14,7 @@
 //! - `versoes`: as versões da IA que podem ser medidas (v0, v1...).
 
 pub mod acontecimento;
+pub mod conhecimento;
 pub mod desenho;
 pub mod jogador;
 pub mod narracao;

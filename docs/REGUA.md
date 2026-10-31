@@ -4,7 +4,7 @@ Ficha da Fase 3 do roteiro. Ela segue o mesmo modelo das fichas de ensinamento
 (decisão 0013): requisitos numerados, cada um com origem, exemplo e como verificar.
 A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultados (decisão 0010).
 
-- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento (R1 a R7, R9 e R12 prontos; faltam R8 marcos, R10 PGN e R11 relatório).
+- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: R1 a R7, R9 e R12 prontos. **R8 (marcos), R10 (PGN) e R11 (relatório) adiados** em 2026-10-31 pelo usuário, que prefere assistir às partidas no próprio jogo ("seria bom gerar a partida pelo jogo mesmo") e quer ver primeiro a IA usar o que aprende no livro. Retomar quando os marcos começarem a aparecer.
 
 ## O objetivo, nas palavras do usuário
 

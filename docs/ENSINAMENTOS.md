@@ -12,8 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v0 (só as regras; sorteia um lance legal). Medida em 2026-10-31: nível 1 com 0 vitórias em 10, média de 18,2 lances por partida.
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Aprovada** em 2026-10-31; implementação depois da régua.
-- **Antes da v1:** terminar a régua (R8 marcos, R10 partidas em PGN, R11 relatório). A v0 já foi medida.
+- **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Implementada** em 2026-10-31; falta medir (`peao medir v1`) e assistir no PyChess.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -90,36 +89,36 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - R1: os valores são peão 1, cavalo 3, bispo 3, torre 5 e dama 9
     - De onde vem: p. 15
     - Exemplo: na posição inicial, cada lado tem 8 + 3 + 3 + 3 + 3 + 5 + 5 + 9 = 39 pontos
-    - Como verificar: teste do valor de cada tipo de peça (a criar)
+    - Como verificar: `motor/src/conhecimento/material.rs` → `cada_peca_vale_os_pontos_do_livro`, `na_posicao_inicial_cada_lado_tem_39_pontos` ✅
   - R2: o rei não entra na conta
     - De onde vem: o livro só dá valor às outras cinco peças (p. 15). O rei nunca sai do tabuleiro e cada lado tem sempre um, então contá-lo não muda a comparação.
     - Exemplo: só os dois reis no tabuleiro → 0 pontos para cada lado
-    - Como verificar: teste com uma posição só de reis (a criar)
+    - Como verificar: `motor/src/conhecimento/material.rs` → `o_rei_nao_entra_na_conta` ✅
   - R3: os pontos de um lado são a soma dos valores das peças dele
     - De onde vem: p. 12, o exemplo de 14 contra 16
     - Exemplo: `r1b3k1/ppppp3/2n5/8/8/8/PPPP4/R4R1K w - - 0 1` → brancas (2 torres e 4 peões) = 14; pretas (torre, bispo, cavalo e 5 peões) = 16
-    - Como verificar: teste com essa posição (a criar)
+    - Como verificar: `motor/src/conhecimento/material.rs` → `soma_os_pontos_do_exemplo_do_livro` ✅
   - R4: o saldo de material é "meus pontos menos os do adversário"
     - De onde vem: p. 12 ("o adversário, portanto, tem uma vantagem material de dois pontos") e p. 16 ("comparação da pontuação total")
     - Exemplo: na posição do R3, o saldo das brancas é 14 − 16 = −2 e o das pretas é +2
-    - Como verificar: teste com essa posição, do ponto de vista de cada lado (a criar)
+    - Como verificar: `motor/src/conhecimento/material.rs` → `o_saldo_e_os_meus_pontos_menos_os_do_adversario` ✅
   - R5: entre os lances legais, a IA escolhe um dos que deixam o saldo maior **logo depois do próprio lance**. Se houver vários, sorteia entre eles.
     - De onde vem: p. 15 ("a material é a mais poderosa" das vantagens) e p. 12 (contar os pontos para jogar melhor)
     - Exemplo 1: `4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1` → captura a torre (Dd2xd5): o saldo das brancas vai de +4 (dama 9 × torre 5) para +9. Qualquer outro lance deixa +4.
     - Exemplo 2: `4k3/8/8/1q1p4/2P5/8/8/4K3 w - - 0 1` → o saldo das brancas é −9 (peão 1 × dama e peão 10). O peão de c4 captura a dama (cxb5 → saldo 0), e não o peão (cxd5 → saldo −8).
     - Exemplo 3: na posição inicial, nenhum lance muda o saldo, então ela sorteia entre os 20, como a v0
-    - Como verificar: um teste por exemplo (a criar)
+    - Como verificar: `motor/src/conhecimento/contar_pontos.rs` → `captura_a_peca_que_esta_de_graca` (exemplo 1), `prefere_capturar_a_peca_que_vale_mais` (exemplo 2), `sem_nada_para_ganhar_sorteia_entre_todos` (exemplo 3), `promove_a_dama_porque_vale_mais`, `sem_lance_legal_nao_joga` ✅
   - R6: o painel mostra o saldo de material depois de cada lance da IA
     - De onde vem: o pedido do usuário de ver a evolução (decisão 0013)
     - Exemplo: `Material: eu 39 × 30 adversário (saldo +9)`
-    - Como verificar: teste da linha do painel (a criar)
+    - Como verificar: `motor/src/conhecimento/contar_pontos.rs` → `comenta_o_material_depois_do_lance`; `motor/src/uci.rs` → `conta_ao_painel_o_comentario_do_jogador`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel` ✅
 - **Limites:**
-  - Não olha a resposta do adversário. No exemplo `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1`, ela captura o peão de d5 com a dama (+1) sem ver que o peão de e6 recaptura a dama. Olhar à frente é a Fase 4 ("o pensar"), medida à parte.
+  - Não olha a resposta do adversário. No exemplo `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1`, ela captura o peão de d5 com a dama (+1) sem ver que o peão de e6 recaptura a dama. Olhar à frente é a Fase 4 ("o pensar"), medida à parte. O limite está documentado num teste: `contar_pontos.rs` → `limite_conhecido_nao_ve_a_resposta_do_adversario`.
   - Não protege as próprias peças: só pensa no que ganha, não no que deixa atacado.
   - Não conhece nenhum outro princípio (desenvolvimento, centro, rei seguro).
 - **Hipótese:** contra o Stockfish no nível mais baixo, ainda deve perder quase sempre, porque entrega peças defendidas. Mas deve aproveitar as peças que o adversário deixar de graça. Contra adversários bem fracos, que deixam peças soltas, deve ganhar mais que a v0.
 - **Medição:** pendente (precisa da régua, Fase 3)
-- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir")
+- **Situação:** implementada em 2026-10-31 (aprovada pelo usuário no mesmo dia: "vamos seguir"). Manifesto: `versoes/v1/manifesto.json`. Código: `motor/src/conhecimento/material.rs` (R1 a R4) e `contar_pontos.rs` (R5 e R6). É a versão que joga no PyChess (`peao` usa sempre a mais recente).
 
 ## Livros
 

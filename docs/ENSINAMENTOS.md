@@ -11,7 +11,7 @@ As páginas citadas são as **impressas no livro**.
 ## Onde estamos
 
 - **Versão em jogo:** v0 (só as regras; sorteia um lance legal)
-- **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Proposta**, aguardando o usuário aprovar os requisitos.
+- **Próximo ensinamento:** v1 · Valor das peças e contar os pontos. **Aprovada** em 2026-10-31; implementação depois da régua.
 - **Antes da v1:** a régua automática (Fase 3), para a v0 ganhar o número dela e a v1 sair medida contra ela.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
@@ -115,7 +115,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Não conhece nenhum outro princípio (desenvolvimento, centro, rei seguro).
 - **Hipótese:** contra o Stockfish no nível mais baixo, ainda deve perder quase sempre, porque entrega peças defendidas. Mas deve aproveitar as peças que o adversário deixar de graça. Contra adversários bem fracos, que deixam peças soltas, deve ganhar mais que a v0.
 - **Medição:** pendente (precisa da régua, Fase 3)
-- **Situação:** proposta, aguardando a aprovação do usuário
+- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir")
 
 ## Livros
 

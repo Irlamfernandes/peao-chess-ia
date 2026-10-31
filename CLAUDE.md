@@ -27,6 +27,7 @@ Visão completa: [docs/VISAO.md](docs/VISAO.md).
 | `docs/ROTEIRO.md` | Fases, critérios de pronto e **onde estamos agora** |
 | `docs/DIARIO.md` | O que foi feito em cada sessão e o próximo passo |
 | `docs/ENSINAMENTOS.md` | **Caderno de ensinamentos:** onde estamos, a ficha de cada versão e o que foi lido de cada livro |
+| `docs/REGUA.md` | A régua: como o nível da IA é medido (níveis, partidas, relatório) |
 | `docs/COMO-JOGAR.md` | Como cadastrar o Peão num jogo e abrir o painel |
 | `docs/decisoes/` | Uma ficha por decisão importante (imutáveis) |
 | `docs/GLOSSARIO.md` | Termos de xadrez e o nome de cada um no código |

@@ -12,7 +12,7 @@
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::descrever_material;
-use crate::conhecimento::resposta::{VALOR_DO_MATE, comentario_da_resposta};
+use crate::conhecimento::resposta::{Avaliacao, VALOR_DO_MATE, comentario_da_resposta};
 use crate::jogador::{Aleatorio, Jogador};
 use crate::narracao::descrever;
 use crate::regras::cor::Cor;
@@ -26,17 +26,37 @@ const MEIOS_LANCES_DEPOIS_DO_MEU: u8 = 3;
 /// Para quem tem a vez escolher pelo maior valor: `[ele (o menor para mim), eu]`.
 const SINAIS: [i32; 2] = [-1, 1];
 
-/// Sem lance, quanto perde quem tem a vez: `[afogado (empate), levou mate]` (como na v2).
-const PERDAS_SEM_LANCE: [i32; 2] = [0, VALOR_DO_MATE];
-
-/// Maior que qualquer valor possível (o maior é um mate, pouco acima de [`VALOR_DO_MATE`]).
-const INFINITO: i32 = 10 * VALOR_DO_MATE;
+/// Maior que qualquer valor possível, com folga para somar e subtrair sem estourar.
+const INFINITO: i32 = i32::MAX / 4;
 
 /// A janela que não corta nada: o valor sai sempre exato.
 const JANELA_TODA: Janela = Janela {
     alfa: -INFINITO,
     beta: INFINITO,
 };
+
+/// Como a busca dá valor ao fim da sequência (padrão Strategy): a avaliação da posição e quanto
+/// vale um mate, que precisa ficar acima de qualquer valor da avaliação.
+#[derive(Debug, Clone, Copy)]
+pub struct Criterio {
+    /// O valor da posição no fim da sequência, para quem pensa.
+    pub avaliacao: Avaliacao,
+    /// Quanto vale dar mate; o mate mais próximo vale um pouco mais.
+    pub valor_do_mate: i32,
+}
+
+/// O critério da v5: a avaliação da v3 (material, e levar mate pior que qualquer saldo).
+pub const CRITERIO_DA_V5: Criterio = Criterio {
+    avaliacao: material_ou_mate,
+    valor_do_mate: VALOR_DO_MATE,
+};
+
+/// Quem pensa e com que critério: o mesmo do começo ao fim da busca.
+#[derive(Debug, Clone, Copy)]
+struct Busca {
+    eu: Cor,
+    criterio: Criterio,
+}
 
 /// O intervalo que ainda interessa na poda alfa-beta, do ponto de vista dela (v5 R6).
 ///
@@ -48,11 +68,11 @@ struct Janela {
     beta: i32,
 }
 
-/// Uma etapa da busca: o valor da posição para `eu`, com tantos meios-lances ainda por olhar.
-type Etapa = fn(&Posicao, Cor, u8, Janela) -> i32;
+/// Uma etapa da busca: o valor da posição para quem pensa, com tantos meios-lances por olhar.
+type Etapa = fn(&Posicao, Busca, u8, Janela) -> i32;
 
 /// Quem tem a vez escolhe entre os lances: `[ele, eu]`.
-type Escolha = fn(&Posicao, &[Lance], Cor, u8, Janela) -> i32;
+type Escolha = fn(&Posicao, &[Lance], Busca, u8, Janela) -> i32;
 
 /// Continuar olhando ou cortar: `[continua, corta]`.
 const CORTES: [fn(i32) -> ControlFlow<i32, i32>; 2] = [ControlFlow::Continue, ControlFlow::Break];
@@ -77,32 +97,17 @@ impl Jogador for VeOAtaqueDuplo {
     /// Os lances de maior valor em 4 meios-lances; entre eles, os que mais desenvolvem (como a
     /// v4); o que ainda empatar é sorteado (v5 R2, R3 e R4).
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
+        let melhores = melhores_lances_com(posicao, CRITERIO_DA_V5);
         self.sorteio
-            .sortear_entre(&que_mais_desenvolvem(posicao, melhores_lances(posicao)))
+            .sortear_entre(&que_mais_desenvolvem(posicao, melhores))
     }
 
     /// `Espero: <resposta> · depois eu: <meu lance> · e ele: <resposta> · Material: ...` no fim
     /// da sequência, e as peças desenvolvidas depois do lance (v5 R5).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
-        let eu = depois.vez.oposta();
-        let sequencia = sequencia_prevista(depois, eu);
-        let previsao = sequencia.last().map_or_else(
-            || comentario_da_resposta(depois, material_ou_mate),
-            |(_, fim)| {
-                let lances: Vec<String> = ROTULOS_DA_SEQUENCIA
-                    .iter()
-                    .zip(&sequencia)
-                    .map(|(rotulo, (narrado, _))| format!("{rotulo}: {narrado}"))
-                    .collect();
-                format!(
-                    "{} · {}",
-                    lances.join(" · "),
-                    descrever_material(&fim.tabuleiro, eu)
-                )
-            },
-        );
         Some(format!(
-            "{previsao} · {}",
+            "{} · {}",
+            comentario_da_sequencia(depois, CRITERIO_DA_V5),
             descrever_desenvolvimento(depois)
         ))
     }
@@ -111,13 +116,36 @@ impl Jogador for VeOAtaqueDuplo {
 /// Como o painel apresenta cada meio-lance da sequência prevista (v5 R5).
 const ROTULOS_DA_SEQUENCIA: [&str; 3] = ["Espero", "depois eu", "e ele"];
 
+/// `Espero: <resposta> · depois eu: <meu lance> · e ele: <resposta> · Material: ...` no fim da
+/// sequência prevista pelo critério, ou por que não há resposta (v5 R5).
+#[must_use]
+pub fn comentario_da_sequencia(depois: &Posicao, criterio: Criterio) -> String {
+    let eu = depois.vez.oposta();
+    let sequencia = sequencia_prevista(depois, Busca { eu, criterio });
+    sequencia.last().map_or_else(
+        || comentario_da_resposta(depois, material_ou_mate),
+        |(_, fim)| {
+            let lances: Vec<String> = ROTULOS_DA_SEQUENCIA
+                .iter()
+                .zip(&sequencia)
+                .map(|(rotulo, (narrado, _))| format!("{rotulo}: {narrado}"))
+                .collect();
+            format!(
+                "{} · {}",
+                lances.join(" · "),
+                descrever_material(&fim.tabuleiro, eu)
+            )
+        },
+    )
+}
+
 /// A sequência que ela espera depois do próprio lance: cada lance narrado e a posição depois
 /// dele. Acaba antes se alguém ficar sem lance (v5 R5).
-fn sequencia_prevista(depois: &Posicao, eu: Cor) -> Vec<(String, Posicao)> {
+fn sequencia_prevista(depois: &Posicao, busca: Busca) -> Vec<(String, Posicao)> {
     (1..=MEIOS_LANCES_DEPOIS_DO_MEU)
         .rev()
         .scan(*depois, |posicao, restantes| {
-            let lance = melhor_para_quem_joga(posicao, eu, restantes)?;
+            let lance = melhor_para_quem_joga(posicao, busca, restantes)?;
             let narrado = descrever(posicao, lance);
             *posicao = posicao.com_lance(lance);
             Some((narrado, *posicao))
@@ -127,68 +155,80 @@ fn sequencia_prevista(depois: &Posicao, eu: Cor) -> Vec<(String, Posicao)> {
 
 /// O lance que quem tem a vez escolheria: eu o de maior valor, ele o de menor (o primeiro, nos
 /// empates).
-fn melhor_para_quem_joga(posicao: &Posicao, eu: Cor, restantes: u8) -> Option<Lance> {
-    let sinal = SINAIS[usize::from(posicao.vez == eu)];
+fn melhor_para_quem_joga(posicao: &Posicao, busca: Busca, restantes: u8) -> Option<Lance> {
+    let sinal = SINAIS[usize::from(posicao.vez == busca.eu)];
     posicao.lances_legais().into_iter().min_by_key(|&lance| {
-        -sinal * valor(&posicao.com_lance(lance), eu, restantes - 1, JANELA_TODA)
+        -sinal * valor(&posicao.com_lance(lance), busca, restantes - 1, JANELA_TODA)
     })
 }
 
-/// Os lances de maior valor em 4 meios-lances; vazio se não há lance legal.
+/// Os lances de maior valor em 4 meios-lances pelo critério; vazio se não há lance legal.
 ///
 /// Primeiro acha o melhor valor; depois, todos os lances que o alcançam. A janela começa logo
 /// abaixo do melhor, para a poda não esconder os empates (v5 R6).
-fn melhores_lances(posicao: &Posicao) -> Vec<Lance> {
+#[must_use]
+pub fn melhores_lances_com(posicao: &Posicao, criterio: Criterio) -> Vec<Lance> {
     let lances = posicao.lances_legais();
     let melhor = lances.iter().fold(-INFINITO, |melhor, &lance| {
-        melhor.max(valor_acima_de(posicao, lance, melhor))
+        melhor.max(valor_acima_de(posicao, lance, melhor, criterio))
     });
     lances
         .into_iter()
-        .filter(|&lance| valor_acima_de(posicao, lance, melhor - 1) >= melhor)
+        .filter(|&lance| valor_acima_de(posicao, lance, melhor - 1, criterio) >= melhor)
         .collect()
 }
 
 /// Quanto vale o lance para quem o joga, olhando 4 meios-lances (v5 R1).
 #[must_use]
 pub fn valor_do_lance(posicao: &Posicao, lance: Lance) -> i32 {
-    valor_acima_de(posicao, lance, -INFINITO)
+    valor_do_lance_com(posicao, lance, CRITERIO_DA_V5)
+}
+
+/// Como [`valor_do_lance`], com outro critério.
+#[must_use]
+pub fn valor_do_lance_com(posicao: &Posicao, lance: Lance, criterio: Criterio) -> i32 {
+    valor_acima_de(posicao, lance, -INFINITO, criterio)
 }
 
 /// O valor do lance, exato se passar de `alfa`; senão, no máximo `alfa` (v5 R6).
-fn valor_acima_de(posicao: &Posicao, lance: Lance, alfa: i32) -> i32 {
+fn valor_acima_de(posicao: &Posicao, lance: Lance, alfa: i32, criterio: Criterio) -> i32 {
+    let busca = Busca {
+        eu: posicao.vez,
+        criterio,
+    };
     let janela = Janela {
         alfa,
         beta: INFINITO,
     };
     valor(
         &posicao.com_lance(lance),
-        posicao.vez,
+        busca,
         MEIOS_LANCES_DEPOIS_DO_MEU,
         janela,
     )
 }
 
-/// O valor da posição para `eu`: no fim, a avaliação da v3; antes, o melhor para quem joga.
-fn valor(posicao: &Posicao, eu: Cor, restantes: u8, janela: Janela) -> i32 {
+/// O valor da posição para quem pensa: no fim, a avaliação do critério; antes, o melhor para
+/// quem joga.
+fn valor(posicao: &Posicao, busca: Busca, restantes: u8, janela: Janela) -> i32 {
     const ETAPAS: [Etapa; 2] = [valor_pelos_lances, valor_no_fim];
-    ETAPAS[usize::from(restantes == 0)](posicao, eu, restantes, janela)
+    ETAPAS[usize::from(restantes == 0)](posicao, busca, restantes, janela)
 }
 
-/// No fim da sequência, avalia como a v3: o material, e levar mate pior que qualquer saldo.
-fn valor_no_fim(posicao: &Posicao, eu: Cor, _restantes: u8, _janela: Janela) -> i32 {
-    material_ou_mate(posicao, eu)
+/// No fim da sequência, avalia pelo critério (na v5, como a v3).
+fn valor_no_fim(posicao: &Posicao, busca: Busca, _restantes: u8, _janela: Janela) -> i32 {
+    (busca.criterio.avaliacao)(posicao, busca.eu)
 }
 
 /// Quem tem a vez escolhe o melhor para si: eu o maior valor, ele o menor (v5 R1).
-fn valor_pelos_lances(posicao: &Posicao, eu: Cor, restantes: u8, janela: Janela) -> i32 {
+fn valor_pelos_lances(posicao: &Posicao, busca: Busca, restantes: u8, janela: Janela) -> i32 {
     const ESCOLHAS: [Escolha; 2] = [escolha_dele, escolha_minha];
-    let escolha = ESCOLHAS[usize::from(posicao.vez == eu)];
+    let minha_vez = usize::from(posicao.vez == busca.eu);
     Some(posicao.lances_legais())
         .filter(|lances| !lances.is_empty())
         .map_or_else(
-            || SINAIS[usize::from(posicao.vez == eu)] * sem_lance(posicao, restantes),
-            |lances| escolha(posicao, &lances, eu, restantes, janela),
+            || SINAIS[minha_vez] * sem_lance(posicao, restantes, busca.criterio.valor_do_mate),
+            |lances| ESCOLHAS[minha_vez](posicao, &lances, busca, restantes, janela),
         )
 }
 
@@ -196,14 +236,14 @@ fn valor_pelos_lances(posicao: &Posicao, eu: Cor, restantes: u8, janela: Janela)
 fn escolha_minha(
     posicao: &Posicao,
     lances: &[Lance],
-    eu: Cor,
+    busca: Busca,
     restantes: u8,
     janela: Janela,
 ) -> i32 {
     resultado(lances.iter().try_fold(janela.alfa, |alfa, &lance| {
         let filho = valor(
             &posicao.com_lance(lance),
-            eu,
+            busca,
             restantes - 1,
             Janela { alfa, ..janela },
         );
@@ -216,14 +256,14 @@ fn escolha_minha(
 fn escolha_dele(
     posicao: &Posicao,
     lances: &[Lance],
-    eu: Cor,
+    busca: Busca,
     restantes: u8,
     janela: Janela,
 ) -> i32 {
     resultado(lances.iter().try_fold(janela.beta, |beta, &lance| {
         let filho = valor(
             &posicao.com_lance(lance),
-            eu,
+            busca,
             restantes - 1,
             Janela { beta, ..janela },
         );
@@ -238,13 +278,14 @@ fn resultado(fluxo: ControlFlow<i32, i32>) -> i32 {
     valor
 }
 
-/// Quem tem a vez e não tem lance: levou mate, se está em xeque; senão, está afogado.
+/// Quem tem a vez e não tem lance: levou mate, se está em xeque; senão, está afogado (vale 0,
+/// como na v2).
 ///
 /// O mate mais próximo pesa mais (sobram mais meios-lances): sem isso, um mate agora e um mate
 /// daqui a dois lances valeriam o mesmo, e ela poderia adiar o mate para sempre (v5 R4).
-fn sem_lance(posicao: &Posicao, restantes: u8) -> i32 {
+fn sem_lance(posicao: &Posicao, restantes: u8, valor_do_mate: i32) -> i32 {
     let em_xeque = usize::from(posicao.em_xeque());
-    -(PERDAS_SEM_LANCE[em_xeque] + [0, i32::from(restantes)][em_xeque])
+    -[0, valor_do_mate + i32::from(restantes)][em_xeque]
 }
 
 #[cfg(test)]
@@ -356,7 +397,7 @@ mod testes {
             .map(|lance| sinal * valor_completo(&posicao.com_lance(lance), eu, restantes - 1))
             .max()
             .map_or_else(
-                || sinal * sem_lance(posicao, restantes),
+                || sinal * sem_lance(posicao, restantes, VALOR_DO_MATE),
                 |melhor| sinal * melhor,
             )
     }
@@ -399,7 +440,11 @@ mod testes {
                 .collect();
 
             assert_eq!(podados, completos, "{fen}");
-            assert_eq!(melhores_lances(&posicao), melhores_completos, "{fen}");
+            assert_eq!(
+                melhores_lances_com(&posicao, CRITERIO_DA_V5),
+                melhores_completos,
+                "{fen}"
+            );
         }
         Ok(())
     }

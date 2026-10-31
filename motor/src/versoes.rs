@@ -7,19 +7,21 @@ use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::resposta::PensaNaResposta;
+use crate::conhecimento::trocas::TrocaPecas;
 use crate::jogador::{Aleatorio, Jogador};
 
 /// Cria o jogador de uma versão, com a semente da partida.
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 6] = [
+const VERSOES: [(&str, Fabrica); 7] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
     ("v3", v3),
     ("v4", v4),
     ("v5", v5),
+    ("v6", v6),
 ];
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
@@ -50,6 +52,11 @@ fn v4(semente: u64) -> Box<dyn Jogador> {
 /// A v5: o ataque duplo, olhando 4 meios-lances (ficha no caderno).
 fn v5(semente: u64) -> Box<dyn Jogador> {
     Box::new(VeOAtaqueDuplo::com_semente(semente))
+}
+
+/// A v6: à frente em material, trocar peças (ficha no caderno).
+fn v6(semente: u64) -> Box<dyn Jogador> {
+    Box::new(TrocaPecas::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -113,7 +120,7 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5, v6");
     }
 
     #[test]
@@ -166,9 +173,20 @@ mod testes {
     }
 
     #[test]
+    fn a_v6_troca_pecas_quando_esta_a_frente() -> Result<(), crate::regras::fen::ErroDeFen> {
+        // As brancas, com um peão a mais, acabaram de jogar.
+        let a_frente = Posicao::de_fen("4k3/8/8/8/8/8/P7/4K3 b - - 0 1")?;
+
+        let comentario = fabrica_da_versao("v6").and_then(|criar| criar(3).comentar(&a_frente));
+
+        assert!(comentario.is_some_and(|texto| texto.ends_with("À frente: busco trocas")));
+        Ok(())
+    }
+
+    #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v5");
+        assert_eq!(nome, "v6");
     }
 }

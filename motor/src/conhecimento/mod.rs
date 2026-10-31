@@ -9,3 +9,4 @@ pub mod desenvolvimento;
 pub mod mate;
 pub mod material;
 pub mod resposta;
+pub mod trocas;

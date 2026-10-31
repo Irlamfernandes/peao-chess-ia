@@ -1,0 +1,27 @@
+{
+  "versao": "v6",
+  "anterior": "v5",
+  "data": "2026-10-31",
+  "nome": "À frente em material, trocar peças",
+  "livro": "Xadrez Vitorioso: Estratégias, Yasser Seirawan e Jeremy Silman (Artmed, 2006); Xadrez Vitorioso: Táticas, Yasser Seirawan e Jeremy Silman",
+  "trechos": [
+    "Estratégias, cap. 2, p. 26: quando estiver numa posição de superioridade material, troque, troque!",
+    "Estratégias, cap. 2, p. 27: Diagrama 6, assim que as Damas saem do tabuleiro, as ameaças deixam de existir",
+    "Táticas, cap. 2, p. 23: quando estiver à frente em material, uma boa idéia é trocar peças do mesmo valor"
+  ],
+  "ensinamento": "Quem está à frente em material quer menos peças no tabuleiro: entre caminhos com o mesmo saldo, prefere o que troca peças.",
+  "ficha": "docs/ENSINAMENTOS.md#v6--à-frente-em-material-trocar-peças",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    },
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    }
+  ]
+}

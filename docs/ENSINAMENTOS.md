@@ -12,7 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v5 (o ataque duplo, olhando 4 meios-lances). Medida: **3 vitórias em 10 no nível 1**; no nível 2, 0 vitórias e **3 empates** (os primeiros). Média no nível 1: **74,4 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6 · v5 74,4), melhora real sobre a v4 (4,3 erros padrão).
 - **Nível vencido até agora:** **1** (desde a v4). O próximo marco é a primeira vitória no nível 2.
-- **Próximo ensinamento:** v6, à frente em material, trocar peças (*Estratégias* p. 26). Ficha proposta, à espera da aprovação.
+- **Próximo ensinamento:** v6, à frente em material, trocar peças (*Estratégias* p. 26). Implementada, falta medir (`peao medir v6`).
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 29 (fim do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -299,28 +299,30 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - R1: o material continua vindo primeiro. Só entre caminhos com o **mesmo saldo**, quando ela está **à frente** (saldo maior que 0) no fim da sequência prevista, vale mais o que deixa **menos material no tabuleiro** (somando os dois lados)
     - De onde vem: *Estratégias* p. 26 ("troque, troque!") e *Táticas* p. 23 ("trocar peças do mesmo valor")
     - Exemplo: com saldo +1 para ela, um fim com 20 pontos no tabuleiro vale mais que um fim com 35; um fim com saldo +2 vale mais que qualquer fim com saldo +1
-    - Como verificar: `motor/src/conhecimento/trocas.rs` → `a_frente_menos_material_vale_mais`, `o_saldo_continua_vindo_primeiro`
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `a_frente_menos_material_vale_mais`, `o_saldo_continua_vindo_primeiro` ✅
   - R2: quando ela **não** está à frente (saldo 0 ou negativo), nada muda: a avaliação é a da v5
     - De onde vem: a regra do livro é para quem tem "superioridade material"
-    - Como verificar: `motor/src/conhecimento/trocas.rs` → `sem_vantagem_nada_muda`
-  - R3: com vantagem, ela troca as damas quando pode
-    - De onde vem: *Estratégias* p. 27 (Diagrama 6: "assim que as Damas saem do tabuleiro, as ameaças às brancas deixam de existir")
-    - Exemplo: `3r2k1/5ppp/8/8/3q4/8/P2Q1PPP/4R1K1 w - - 0 1` → as brancas têm um peão a mais (18 × 17). As damas se atacam, e a dama preta está defendida pela torre de d8. A v5 tanto troca (Dxd4 Txd4) quanto recua a dama, porque as duas coisas deixam o saldo em +1. A v6 troca sempre.
-    - Como verificar: `motor/src/conhecimento/trocas.rs` → `com_vantagem_troca_as_damas` (10 sementes)
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `sem_vantagem_nada_muda` ✅
+  - R3: com vantagem, ela troca peças quando pode
+    - De onde vem: *Estratégias* p. 26 ("troque, troque!")
+    - Exemplo: `4k3/3nr3/8/8/8/8/P2NR3/4K3 w - - 0 1` → as brancas têm um peão a mais (9 × 8), e as torres se olham na coluna e, cada uma defendida pelo seu rei. Para a v5, a troca das torres (Txe7+ Rxe7) empata com outros 11 lances, porque o saldo fica em +1 em todos. A v6 troca sempre.
+    - **Correção feita na implementação (2026-10-31):** o exemplo aprovado era a troca das damas em `3r2k1/5ppp/8/8/3q4/8/P2Q1PPP/4R1K1 w - - 0 1`, com a frase "a v5 tanto troca quanto recua a dama". O teste mostrou que isso estava errado: a v5 já trocava sempre ali, porque todo recuo deixa a dama preta capturar um peão no 4º meio-lance. O exemplo não mostrava diferença entre as versões, e foi trocado por este, que mostra.
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `com_vantagem_troca_pecas` (confere os 12 lances da v5, o único da v6 e 10 sementes) ✅
   - R4: todo o resto da v5 continua valendo (4 meios-lances com a poda alfa-beta, garfos, o mate mais próximo, desenvolvimento como desempate, nunca permite o mate imediato)
     - De onde vem: as versões são cumulativas
-    - Como verificar: `motor/src/conhecimento/trocas.rs` → `continua_sabendo_o_que_a_v5_sabia`, `a_poda_nao_muda_a_escolha`
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `continua_sabendo_o_que_a_v5_sabia`, `a_poda_nao_muda_a_escolha` (a busca da v5 passou a receber o critério de avaliação, padrão Strategy, sem mudar a v5) ✅
   - R5: quando ela está à frente em material, o painel avisa: `· À frente: busco trocas`
     - De onde vem: o pedido do usuário de ver a evolução (decisão 0013)
-    - Como verificar: `motor/src/conhecimento/trocas.rs` → `avisa_quando_busca_trocas`; `motor/src/versoes.rs` → `a_v6_troca_pecas_quando_esta_a_frente`
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `avisa_quando_busca_trocas`; `motor/src/versoes.rs` → `a_v6_troca_pecas_quando_esta_a_frente` ✅
 - **Limites:**
   - Não sabe dar o mate no final (rei e dama contra rei, por exemplo): isso pede um plano de muitos lances, além dos 4 meios-lances. Trocando tudo, ela pode chegar a finais ganhos e mesmo assim empatar pela regra dos 50 lances.
   - Não sabe promover peões de propósito: só promove se a promoção aparecer nos 4 meios-lances.
   - Quando está atrás, não evita as trocas (o livro só diz o que faz quem está à frente).
   - Não distingue troca boa de troca ruim além do material (ex.: trocar a peça ativa dela pela passiva dele).
+  - No Diagrama 6 do livro (p. 26–27: `5r1k/pp5p/6p1/1N2q3/2P1P1n1/1P6/P2Q2PP/3R2K1 w - - 0 1`), o livro troca as damas com 1.Dd4. A v6 joga g3, como a v5: pelo horizonte, ela vê outros perigos antes de ver o ganho da troca.
 - **Hipótese:** nas partidas em que fica à frente, o tabuleiro deve esvaziar mais cedo, com menos derrotas por "golpes baratos" depois de ganhar material. Pode vir a primeira vitória no nível 2. Mas, como ela não sabe dar mate no final, os empates pela regra dos 50 lances podem **aumentar**.
 - **Medição:** (depois da implementação)
-- **Situação:** proposta em 2026-10-31
+- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim"; o exemplo do R3 foi corrigido na implementação, veja acima). Manifesto: `versoes/v6/manifesto.json`. Código: `motor/src/conhecimento/trocas.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

@@ -2,80 +2,92 @@
 
 Ficha da Fase 3 do roteiro. Ela segue o mesmo modelo das fichas de ensinamento
 (decisão 0013): requisitos numerados, cada um com origem, exemplo e como verificar.
-A régua **não ensina nada** à IA. Ela só joga contra ela e conta os pontos (decisão 0010).
+A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultados (decisão 0010).
 
 - **Situação:** proposta, aguardando a aprovação do usuário
 
-## Por quê
+## O objetivo, nas palavras do usuário
 
-Hoje, para saber se a IA melhorou, é preciso assistir a uma partida. A régua joga sozinha
-dezenas de partidas contra adversários cada vez mais fortes e diz até onde a IA chega.
-Assim, cada ensinamento do caderno vira um número: "a v0 chegou ao nível X, a v1 ao nível Y".
+> "nosso objetivo é ir colocando informação até ganhar 1 vez e assim aumentar o nível e ver se
+> ganha no nível 2 e assim vai, até ver o quanto de informação e o que de informação precisamos
+> para ganhar o Stockfish pelo menos 1 vez, e assim vai até jogar no nível máximo, que é 20, e
+> assim vamos começar a medir em tantas partidas, tantas vitórias etc."
 
-## A escada de níveis (proposta)
+Ou seja, **o marco é a primeira vitória em cada nível**. A pergunta que a régua responde é:
+"com quais ensinamentos a IA ganhou pela primeira vez no nível N?". A estatística mais fina
+(muitas partidas, porcentagens, margem de erro) vem depois, quando ela já estiver ganhando.
 
-| Nível | Adversário | Como joga |
-|---|---|---|
-| 0 | **Aleatório** (a v0, congelada) | sorteia um lance legal |
-| 1 a 5 | Stockfish 16, Skill Level 0 | pensa só 1, 2, 3, 4 ou 5 lances à frente (`go depth N`) |
-| 6 a 25 | Stockfish 16, Skill Level 1 a 20 | 100 ms por lance (`go movetime 100`) |
+## A escada: os níveis 1 a 20 do Stockfish, iguais aos do PyChess
 
-- **Nível 0:** é o "quem só sabe mover". Ele é interno, mas não ensina nada: só dá à escada um primeiro degrau que as primeiras versões conseguem subir. Sem ele, a v1 e as seguintes provavelmente dariam 0% em tudo, e a evolução não apareceria.
-- **Níveis 1 a 5:** o Stockfish mais fraco que existe, e ainda limitado na profundidade.
-- **Níveis 6 a 25:** os 20 níveis do Stockfish. O 25 é o Stockfish no máximo.
+O adversário é o **Stockfish 16** (`/usr/games/stockfish`), configurado do mesmo jeito que o
+PyChess configura o "nível N" (conferido em `pychess/Players/UCIEngine.py`, função `setOptionStrength`):
+
+| Nível | Skill Level | Força limitada (`UCI_Elo`) | Como pensa |
+|---|---|---|---|
+| 1 a 3 | N | 1320 + N × 93,5 (≈ 1413 a 1600) | só N lances à frente (`go depth N`) |
+| 4 a 18 | N | 1320 + N × 93,5 (≈ 1694 a 3003) | 100 ms por lance (`go movetime 100`) |
+| 19 | 19 | sem limite de Elo | 100 ms por lance |
+| 20 | 20 | sem limite (força máxima) | 100 ms por lance |
+
+Assim, "ganhou no nível 3 da régua" quer dizer o mesmo que "ganhou do Stockfish nível 3 no PyChess".
+A única diferença: o PyChess, nos níveis 4 a 20, divide o tempo do relógio da partida, e a régua
+usa um tempo fixo por lance, para todas as medições terem as mesmas condições.
 
 ## Requisitos
 
-- R1: cada partida é arbitrada pelas nossas regras (a `Partida` do motor). Um lance ilegal de qualquer lado é registrado como derrota de quem o fez.
+- R1: cada partida é arbitrada pelas nossas regras (a `Partida` do motor). Um lance ilegal de qualquer lado é derrota de quem o fez.
   - De onde vem: decisão 0010 (o resultado precisa ser confiável)
-  - Exemplo: se o adversário mandar `e2e5` na posição inicial, a partida acaba com vitória da IA e o motivo "lance ilegal do adversário"
+  - Exemplo: se o adversário mandar `e2e5` na posição inicial, a IA vence com o motivo "lance ilegal do adversário"
   - Como verificar: teste com um adversário falso que joga um lance ilegal
 - R2: a partida termina em xeque-mate, afogamento, regra dos 50 lances, repetição tripla, material insuficiente ou **no limite de 300 lances**, que conta como empate
   - De onde vem: as regras (Fase 1). O limite existe para nenhuma partida ficar infinita.
   - Exemplo: duas v0 jogando entre si sempre terminam
   - Como verificar: testes com adversários falsos e posições de fim conhecidas
-- R3: em cada nível, a IA joga **N = 20 partidas**, 10 de brancas e 10 de pretas
+- R3: o adversário de cada nível é configurado como na tabela acima (Skill Level, `UCI_LimitStrength`, `UCI_Elo` e o jeito de pensar)
+  - De onde vem: o pedido do usuário de usar os níveis do Stockfish de 1 a 20, os mesmos do PyChess
+  - Exemplo: nível 2 → `setoption name Skill Level value 2`, `setoption name UCI_LimitStrength value true`, `setoption name UCI_Elo value 1507`, `go depth 2`
+  - Como verificar: teste com os comandos enviados a um adversário falso, nível por nível
+- R4: em cada nível, a IA joga **N = 10 partidas**, 5 de brancas e 5 de pretas, alternando
   - De onde vem: decisão 0010 ("alternando as cores")
-  - Exemplo: no nível 3, as partidas 1, 3, 5... com a IA de brancas e as 2, 4, 6... de pretas
-  - Como verificar: teste que conta as cores das partidas de um nível
-- R4: pontos: vitória = 1, empate = ½, derrota = 0. A **pontuação do nível** é pontos ÷ partidas.
-  - De onde vem: decisão 0010
-  - Exemplo: 8 vitórias, 4 empates e 8 derrotas = 10 pontos = 50%
-  - Como verificar: teste da conta
-- R5: a régua sobe os níveis em ordem, a partir do 0, e **para depois de 2 níveis seguidos com 0%** (acima disso não há chance de pontuar, e não vale gastar tempo)
-  - De onde vem: economia de tempo, sem mudar o resultado
-  - Exemplo: 100%, 60%, 10%, 0%, 0% → para no nível 4
+  - Exemplo: partidas 1, 3, 5, 7, 9 com a IA de brancas
+  - Como verificar: teste que conta as cores
+- R5: o placar de cada nível: **vitórias, empates e derrotas**, e quantos lances a IA durou em média
+  - De onde vem: "tantas partidas, tantas vitórias" (o usuário). A duração mostra a evolução **antes** da primeira vitória: perder em 40 lances é melhor que perder em 15.
+  - Exemplo: nível 1: 0 V, 1 E, 9 D, média de 23 lances
+  - Como verificar: teste com partidas falsas de resultado conhecido
+- R6: a régua começa no nível 1 e **sobe enquanto a IA tiver pelo menos uma vitória** no nível. Para no primeiro nível sem vitória.
+  - De onde vem: o objetivo do usuário (ganhar uma vez para subir de nível)
+  - Exemplo: nível 1 com 2 vitórias, nível 2 com 1, nível 3 com 0 → mede os níveis 1, 2 e 3 e para
   - Como verificar: teste com resultados falsos
-- R6: **nível alcançado** = o maior nível com pontuação de pelo menos 50%. Se nem o nível 0 chegar a 50%, o nível alcançado é "nenhum".
-  - De onde vem: decisão 0010
-  - Exemplo: 100%, 60%, 10%, 0%, 0% → nível alcançado = 1
+- R7: **nível vencido** = o maior nível com pelo menos uma vitória. Se não houver nenhuma vitória no nível 1, é "nenhum ainda".
+  - De onde vem: o objetivo do usuário
+  - Exemplo: o exemplo do R6 → nível vencido = 2
   - Como verificar: teste com resultados falsos
-- R7: cada pontuação vem com a **margem de erro** (intervalo de 95%), e o relatório diz "pode ser sorte" quando a diferença entre duas versões cabe dentro dela
-  - De onde vem: a regra dos "relatórios honestos" (`.claude/rules/conhecimento.md`)
-  - Exemplo: 11 de 20 = 55%, com margem de cerca de ±21 pontos percentuais
-  - Como verificar: teste da conta da margem com valores conhecidos
-- R8: toda medição registra **as condições**: versão, commit do motor, data, adversário e versão dele, a escada usada, N, o tempo por lance, a semente da IA e o resultado de cada nível. O registro é **acrescentado** em `relatorios/historico.jsonl`, que é imutável (o hook bloqueia mudar o que já está lá).
+- R8: **marcos:** a primeira vez que alguma versão vence num nível fica registrada como marco: versão, data e a partida (PGN). O caderno mostra os marcos em "Onde estamos".
+  - De onde vem: "ver o quanto de informação e o que de informação precisamos para ganhar"
+  - Exemplo: "Primeira vitória no nível 1: v4 (2026-11-20), partida 7"
+  - Como verificar: teste que detecta um marco novo no histórico
+- R9: toda medição registra **as condições**: versão, commit do motor, data, adversário e versão dele, N, tempo por lance, a semente da IA e o placar de cada nível. O registro é **acrescentado** em `relatorios/historico.jsonl`, que é imutável (o hook bloqueia mudar o que já está lá).
   - De onde vem: decisão 0010 (experimento controlado)
   - Exemplo: uma linha JSON por medição
   - Como verificar: teste do formato da linha
-- R9: as partidas de cada medição ficam salvas em PGN em `dados/partidas/` (fora do git), para poderem ser revistas e reproduzidas no PyChess
+- R10: as partidas ficam salvas em PGN em `dados/partidas/` (fora do git), para rever no PyChess, inclusive a da primeira vitória
   - De onde vem: o desejo de ver a evolução
   - Como verificar: teste do PGN de uma partida curta conhecida
-- R10: um **relatório** com gráfico (pontuação por nível, uma linha por versão) e a tabela de níveis alcançados, gerado a partir do histórico
+- R11: um **relatório** gerado a partir do histórico: o nível vencido de cada versão, os marcos e o gráfico da duração média das partidas por versão
   - De onde vem: a visão do projeto ("relatórios, gráficos etc.")
   - Como verificar: teste de que o relatório contém as versões e os números do histórico
-- R11: a régua roda com um comando só: `peao medir v0`
+- R12: a régua roda com um comando só: `peao medir v0`
   - Como verificar: teste de ponta a ponta com um adversário falso e N pequeno
 
 ## Limites
 
-- O Stockfish com Skill Level abaixo de 20 tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar números um pouco diferentes. A margem de erro (R7) existe por isso.
-- A ordem de força da escada (o nível 5 mais fraco que o 6, por exemplo) é suposta, não medida. Se a curva mostrar um degrau fora de ordem, a escada será revista numa decisão nova.
+- O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.
+- Com 10 partidas, **uma vitória pode ser sorte**. Por isso, quando a IA começar a vencer, a próxima etapa é aumentar N e medir porcentagens com margem de erro ("começar a medir em tantas partidas"), numa ficha nova.
 
 ## Hipótese
 
-- v0: cerca de 50% no nível 0 (é ela contra ela mesma) e 0% a partir do nível 1. Nível alcançado: 0.
-- v1: perto de 100% no nível 0, e ainda perto de 0% a partir do nível 1.
+- v0 e v1: **nenhuma vitória no nível 1** (10 derrotas). A v1 deve durar mais lances que a v0, porque não entrega peças de graça e aproveita as que o adversário deixa soltas.
 
 ## Decisão técnica que acompanha esta ficha
 

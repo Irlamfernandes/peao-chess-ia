@@ -43,8 +43,12 @@ sudo apt install pychess stockfish
 ```
 
 No PyChess: **Editar → Motores → Novo** e escolher `target/release/peao`. Depois, **Jogo → Novo jogo**
-com **Peao v0** de um lado e **stockfish** do outro. Escale o Peão desde o começo: o painel só
-conta os lances a partir de quando ele entra na partida.
+com **Peao v0** de um lado e **stockfish** do outro.
+
+**Desligue o livro de aberturas do PyChess** (Preferências → profundidade máxima do livro = 0, ou
+`book_depth_max = 0` em `~/.config/pychess/config`, com o PyChess fechado). Sem isso, o PyChess joga
+os 13 primeiros meios-lances **no lugar dos motores**: o Peão só entra no lance 7, depois de um
+começo que ele não sabe fazer. Isso seria informação de fora (regra 6) e inflaria a medição.
 
 ## O que esperar da v0
 

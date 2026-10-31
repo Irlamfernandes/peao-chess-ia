@@ -10,10 +10,9 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v2 (pensar na resposta do adversário). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
+- **Versão em jogo:** v2 (pensar na resposta do adversário). Medida: 0 vitórias em 10 no nível 1, média de **21,9 lances** (a melhor até agora; v1 fez 14,9 e v0, 18,2). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Última medida:** v1 (valor das peças): nível 1 com 0 vitórias em 10, média de **14,9 lances**, menos que a v0 (18,2). Ela conta os pontos, mas não vê a resposta do adversário.
-- **Próximo ensinamento:** v2 · Pensar na resposta do adversário (mandamento nº 5, *Estratégias* p. 12). **Implementada** em 2026-10-31; falta medir (`peao medir v2`) e assistir no PyChess.
+- **Próximo ensinamento:** v3 · Nenhum material vale o mate (*Estratégias* p. 14). **Proposta**, aguardando aprovação.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -156,8 +155,38 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Não percebe quando a resposta do adversário dá mate nela: o rei não vale pontos, então só o material conta.
   - Continua sem nenhum princípio de estratégia (desenvolvimento, centro, rei seguro).
 - **Hipótese:** deve parar de entregar peças de graça, e por isso durar mais que a v1 (14,9) e que a v0 (18,2). Ainda deve perder no nível 1, mas com alguma chance de empate.
+- **Medição:**
+  - 2026-10-31 (`peao medir v2`, commit `da0d979`, Stockfish 16, 10 partidas por nível): **nível 1: 0 vitórias, 0 empates, 10 derrotas**, todas por xeque-mate, com média de **21,9 lances** (de 9 a 35). **Nível vencido: nenhum ainda.**
+  - **Comparação:** +7,0 lances sobre a v1 (14,9), **2,0 erros padrão: melhora real**. +3,7 sobre a v0 (18,2), 1,1 erro padrão: pode ser sorte.
+  - **Hipótese confirmada em parte:** durou mais que a v1, sem dúvida. As partidas se dividem em dois grupos: umas longas (31, 31, 34, 35 lances), em que ela segura o material, e outras curtas (9, 11, 15, 16), em que leva mate cedo. O limite "não percebe quando a resposta do adversário dá mate nela" explica as curtas.
+  - Partida assistida no PyChess (2026-10-31, contra o Stockfish nível 1): material empatado até o lance 15 (a v1 estava com −2 no lance 6). Acertou a resposta prevista nos lances 14 (exd4) e 22 (Dxh2). Perdeu material com dois garfos de cavalo (lances 16 a 21), que ela não vê porque olha uma resposta só. Nos lances calmos, a resposta prevista é arbitrária (a primeira da lista, já que todas empatam).
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "pode seguir", com o R3, que vem das regras e não do livro). Manifesto: `versoes/v2/manifesto.json`. Código: `motor/src/conhecimento/resposta.rs`. É a versão que joga no PyChess.
+
+### v3 · Nenhum material vale o mate
+
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman, cap. 1 p. 14
+- **Citação:** p. 14: "Outro exemplo, você ganha uma peça e adquire vantagem material, mas nesse processo enfraquece as defesas do Rei. O que há de bom em ter uma peça a mais quando tudo que você pode fazer é assistir de forma passiva ao xeque-mate imposto pelo adversário? Nesse caso, você superavaliou a vantagem de ter uma peça a mais e, para resumir, perdeu a partida." Na mesma página, entre as vantagens estáticas: "segurança na posição do Rei".
+- **Ensinamento:** o mate decide a partida. Um lance que deixa o adversário dar xeque-mate é o pior possível, seja qual for o material.
+- **Por quê:** a v2 conta só pontos, e o rei não vale pontos. Por isso, ela não vê quando a resposta do adversário é mate. Na medição, 4 das 10 partidas acabaram cedo (9, 11, 15 e 16 lances).
+- **Requisitos:**
+  - R1: no pior caso de um lance, a resposta do adversário que dá xeque-mate nela vale **menos que qualquer saldo**
+    - De onde vem: p. 14 ("o que há de bom em ter uma peça a mais quando [...] o xeque-mate")
+    - Exemplo: o mate do louco. Depois de 1.f3 e5 (`rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2`), o lance 2.g4 deixa a dama preta dar mate em h4. O pior caso de g4 fica abaixo de qualquer saldo.
+    - Como verificar: teste com essa posição (a criar)
+  - R2: ela nunca escolhe um lance que permite mate imediato quando existe algum que não permite
+    - De onde vem: p. 14
+    - Exemplo: na posição do R1, ela não joga g4
+    - Exemplo 2: entre ganhar uma dama e permitir mate, ela não ganha a dama (posição a criar no teste, com a dama "de graça" guardando uma armadilha de mate)
+    - Como verificar: um teste por exemplo (a criar)
+  - R3: todo o resto da v2 continua valendo (pior caso pelo material, o próprio mate como melhor lance, afogamento 0, sorteio nos empates, resposta prevista no painel)
+    - De onde vem: as versões são cumulativas
+    - Como verificar: os testes da v2 rodando também na v3 (a criar)
+- **Limites:**
+  - Vê só o mate **imediato** do adversário (no lance seguinte). Ameaças de mate em dois lances continuam invisíveis.
+  - Continua sem ver os garfos (ataque duplo) e as trocas longas.
+- **Hipótese:** as partidas curtas (mate cedo) devem sumir ou diminuir, e a média deve subir acima dos 21,9 lances da v2. Ainda deve perder no nível 1.
 - **Medição:** pendente
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode seguir", com o R3, que vem das regras e não do livro). Manifesto: `versoes/v2/manifesto.json`. Código: `motor/src/conhecimento/resposta.rs`. É a versão que joga no PyChess.
+- **Situação:** proposta, aguardando a aprovação do usuário
 
 ## Livros
 
@@ -168,7 +197,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 | Capítulo | Páginas | Lido | Ensinamentos tirados |
 |---|---|---|---|
 | Introdução | 9–10 | sim | os quatro elementos: força (material), tempo, espaço e estrutura de peões |
-| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2, proposta); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
+| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2); nenhum material vale o mate, p. 14 (v3, proposta); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
 | 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); "seja paciente e desenvolva suas forças" (p. 16), candidato |
 | 3. Como barrar o contrajogo inimigo | 31–40 | não | |
 | 4. Para onde levar as peças? | 41–78 | não | |

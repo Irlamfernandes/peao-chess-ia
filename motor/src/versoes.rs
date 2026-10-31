@@ -3,13 +3,14 @@
 //! Cada versão nova do caderno (`docs/ENSINAMENTOS.md`) entra aqui quando é implementada.
 
 use crate::conhecimento::contar_pontos::ContadorDePontos;
+use crate::conhecimento::resposta::PensaNaResposta;
 use crate::jogador::{Aleatorio, Jogador};
 
 /// Cria o jogador de uma versão, com a semente da partida.
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 2] = [("v0", v0), ("v1", v1)];
+const VERSOES: [(&str, Fabrica); 3] = [("v0", v0), ("v1", v1), ("v2", v2)];
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
 fn v0(semente: u64) -> Box<dyn Jogador> {
@@ -19,6 +20,11 @@ fn v0(semente: u64) -> Box<dyn Jogador> {
 /// A v1: valor das peças e contar os pontos (ficha no caderno).
 fn v1(semente: u64) -> Box<dyn Jogador> {
     Box::new(ContadorDePontos::com_semente(semente))
+}
+
+/// A v2: pensar na resposta do adversário (ficha no caderno).
+fn v2(semente: u64) -> Box<dyn Jogador> {
+    Box::new(PensaNaResposta::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -82,14 +88,22 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2");
+    }
+
+    #[test]
+    fn a_v2_pensa_na_resposta_do_adversario() {
+        let fabrica = fabrica_da_versao("v2");
+
+        let comentario = fabrica.and_then(|criar| criar(3).comentar(&Posicao::inicial()));
+
+        assert!(comentario.is_some_and(|texto| texto.starts_with("Espero: ")));
     }
 
     #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
-        let (nome, fabrica) = mais_recente();
+        let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v1");
-        assert!(fabrica(1).comentar(&Posicao::inicial()).is_some());
+        assert_eq!(nome, "v2");
     }
 }

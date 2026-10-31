@@ -1,0 +1,21 @@
+{
+  "versao": "v2",
+  "anterior": "v1",
+  "data": "2026-10-31",
+  "nome": "Pensar na resposta do adversário",
+  "livro": "Xadrez Vitorioso: Estratégias, Yasser Seirawan e Jeremy Silman (Artmed, 2006)",
+  "trechos": [
+    "cap. 1, p. 12: M número 5, a Dama atacada (se não for movida, será capturada; se recuar, será salva)"
+  ],
+  "ensinamento": "Antes de jogar, pense no que o adversário pode fazer em resposta: a melhor escolha é a que continua segura depois da resposta dele.",
+  "acrescimo_das_regras": "R3: o lance que dá xeque-mate é sempre o melhor; o afogamento vale saldo 0 (aprovado pelo usuário).",
+  "ficha": "docs/ENSINAMENTOS.md#v2--pensar-na-resposta-do-adversário",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    }
+  ]
+}

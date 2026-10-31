@@ -5,7 +5,7 @@
 //!
 //! Limite conhecido: olha só o próprio lance, sem ver a resposta do adversário.
 
-use crate::conhecimento::material::{pontos, saldo};
+use crate::conhecimento::material::{descrever_material, saldo};
 use crate::jogador::{Aleatorio, Jogador};
 use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
@@ -43,14 +43,7 @@ impl Jogador for ContadorDePontos {
 
     /// `Material: eu 39 × 30 adversário (saldo +9)`, do ponto de vista de quem jogou (v1 R6).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
-        let eu = depois.vez.oposta();
-        let saldo = saldo(&depois.tabuleiro, eu);
-        let saldo_escrito = [format!("{saldo:+}"), "0".to_owned()][usize::from(saldo == 0)].clone();
-        Some(format!(
-            "Material: eu {} × {} adversário (saldo {saldo_escrito})",
-            pontos(&depois.tabuleiro, eu),
-            pontos(&depois.tabuleiro, depois.vez),
-        ))
+        Some(descrever_material(&depois.tabuleiro, depois.vez.oposta()))
     }
 }
 

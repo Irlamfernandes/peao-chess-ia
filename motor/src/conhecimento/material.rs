@@ -38,6 +38,18 @@ pub fn saldo(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     i32::try_from(meus - dele).unwrap_or_default()
 }
 
+/// `Material: eu 39 × 30 adversário (saldo +9)`, do ponto de vista da cor (v1 R6).
+#[must_use]
+pub fn descrever_material(tabuleiro: &Tabuleiro, eu: Cor) -> String {
+    let saldo = saldo(tabuleiro, eu);
+    let saldo_escrito = [format!("{saldo:+}"), "0".to_owned()][usize::from(saldo == 0)].clone();
+    format!(
+        "Material: eu {} × {} adversário (saldo {saldo_escrito})",
+        pontos(tabuleiro, eu),
+        pontos(tabuleiro, eu.oposta()),
+    )
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -80,6 +92,26 @@ mod testes {
 
         assert_eq!(pontos(&exemplo, Cor::Brancas), 14);
         assert_eq!(pontos(&exemplo, Cor::Pretas), 16);
+        Ok(())
+    }
+
+    // v1 R6: a frase do painel, do ponto de vista de uma cor.
+    #[test]
+    fn descreve_o_material_de_quem_jogou() -> Result<(), ErroDeFen> {
+        let exemplo = Tabuleiro::de_fen("r1b3k1/ppppp3/2n5/8/8/8/PPPP4/R4R1K")?;
+
+        assert_eq!(
+            descrever_material(&exemplo, Cor::Pretas),
+            "Material: eu 16 × 14 adversário (saldo +2)"
+        );
+        assert_eq!(
+            descrever_material(&exemplo, Cor::Brancas),
+            "Material: eu 14 × 16 adversário (saldo -2)"
+        );
+        assert_eq!(
+            descrever_material(&Tabuleiro::inicial(), Cor::Brancas),
+            "Material: eu 39 × 39 adversário (saldo 0)"
+        );
         Ok(())
     }
 

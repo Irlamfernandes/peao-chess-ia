@@ -10,10 +10,10 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v1 (valor das peças). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
+- **Versão em jogo:** v2 (pensar na resposta do adversário). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
 - **Última medida:** v1 (valor das peças): nível 1 com 0 vitórias em 10, média de **14,9 lances**, menos que a v0 (18,2). Ela conta os pontos, mas não vê a resposta do adversário.
-- **Próximo ensinamento:** v2 · Pensar na resposta do adversário (mandamento nº 5, *Estratégias* p. 12). **Proposta**, aguardando aprovação.
+- **Próximo ensinamento:** v2 · Pensar na resposta do adversário (mandamento nº 5, *Estratégias* p. 12). **Implementada** em 2026-10-31; falta medir (`peao medir v2`) e assistir no PyChess.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -134,29 +134,30 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Requisitos:**
   - R1: para cada lance possível, a IA considera **todas as respostas legais** do adversário e supõe que ele escolhe a que for **pior para ela** em pontos (o adversário também sabe contar).
     - De onde vem: p. 12 ("se não for movida, será capturada": a resposta do adversário decide o valor do lance)
-    - Exemplo: `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1` → capturar o peão de d5 com a dama (+1) vale, na verdade, −8, porque o peão de e6 recaptura a dama
-    - Como verificar: teste com essa posição (a criar)
+    - Exemplo: `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1` → o saldo das brancas é +7 (dama × dois peões). Capturar o peão de d5 com a dama leva a +8 na hora, mas a **−1** depois da resposta, porque o peão de e6 recaptura a dama. Já um lance tranquilo, como Dd3, continua em +7.
+    - Como verificar: `motor/src/conhecimento/resposta.rs` → `o_pior_caso_considera_a_resposta_do_adversario` ✅
   - R2: ela joga um dos lances cujo pior caso é o melhor; se houver vários, sorteia entre eles
     - De onde vem: p. 12 (escolher a jogada que "ainda assim ficará em segurança")
     - Exemplo 1: na mesma posição, ela **não** captura o peão defendido
     - Exemplo 2 (a dama atacada, como no livro): `4k3/2p5/3p4/2p5/3Q4/8/8/4K3 w - - 0 1` → a dama em d4 está atacada pelo peão de c5. As duas capturas são armadilhas: Dxc5 é recapturada pelo peão de d6, e Dxd6 pelo de c7. A v1 capturaria e perderia a dama; a v2 **recua a dama para uma casa segura** ("se recuar, será salva").
     - Exemplo 3: `4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1` → continua capturando a torre que está de graça (ninguém recaptura)
-    - Como verificar: um teste por exemplo (a criar)
+    - Como verificar: `motor/src/conhecimento/resposta.rs` → `nao_captura_a_peca_defendida` (exemplo 1), `a_dama_atacada_recua_para_uma_casa_segura` (exemplo 2), `continua_capturando_a_peca_de_graca` (exemplo 3), `sem_lance_legal_nao_joga` ✅
   - R3: o lance que dá xeque-mate é sempre o melhor, e o que deixa o adversário sem lance sem ser mate (afogamento) vale como saldo 0
     - De onde vem: as regras do jogo (o objetivo é o mate). Sem isso, contar só pontos ignoraria o mate, porque o rei não vale pontos.
     - Exemplo: `7k/8/6K1/8/8/8/8/Q7 w - - 0 1` → Da8 é mate
-    - Como verificar: teste com essa posição (a criar)
+    - Como verificar: `motor/src/conhecimento/resposta.rs` → `o_xeque_mate_e_sempre_o_melhor`, `nao_afoga_o_adversario_quando_esta_ganhando` ✅
   - R4: o painel mostra a **resposta prevista**: o lance do adversário que ela considerou o pior para ela
     - De onde vem: a visão do projeto ("diz qual jogada pensou em fazer e por quê", "confere se acertou") e o glossário (resposta prevista)
-    - Exemplo: `Espero: Peão de e6 captura a dama em d5 · material depois: eu 30 × 30 adversário (saldo 0)`
-    - Como verificar: teste da linha do comentário (a criar)
+    - Exemplo: `Espero: Peão de e6 captura a dama em d5 · Material: eu 0 × 1 adversário (saldo -1)`
+    - Como verificar: `motor/src/conhecimento/resposta.rs` → `comenta_a_resposta_prevista`, `sem_resposta_o_comentario_diz_por_que`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel` ✅
 - **Limites:**
   - Olha só uma resposta: não vê que, depois da resposta dele, ela poderia recapturar (trocas de várias peças).
   - Supõe que o adversário sempre faz a captura mais forte; não pensa em ameaças que demoram mais de um lance.
+  - Não percebe quando a resposta do adversário dá mate nela: o rei não vale pontos, então só o material conta.
   - Continua sem nenhum princípio de estratégia (desenvolvimento, centro, rei seguro).
 - **Hipótese:** deve parar de entregar peças de graça, e por isso durar mais que a v1 (14,9) e que a v0 (18,2). Ainda deve perder no nível 1, mas com alguma chance de empate.
 - **Medição:** pendente
-- **Situação:** proposta, aguardando a aprovação do usuário
+- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode seguir", com o R3, que vem das regras e não do livro). Manifesto: `versoes/v2/manifesto.json`. Código: `motor/src/conhecimento/resposta.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

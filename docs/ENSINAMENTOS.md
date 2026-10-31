@@ -321,7 +321,15 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Não distingue troca boa de troca ruim além do material (ex.: trocar a peça ativa dela pela passiva dele).
   - No Diagrama 6 do livro (p. 26–27: `5r1k/pp5p/6p1/1N2q3/2P1P1n1/1P6/P2Q2PP/3R2K1 w - - 0 1`), o livro troca as damas com 1.Dd4. A v6 joga g3, como a v5: pelo horizonte, ela vê outros perigos antes de ver o ganho da troca.
 - **Hipótese:** nas partidas em que fica à frente, o tabuleiro deve esvaziar mais cedo, com menos derrotas por "golpes baratos" depois de ganhar material. Pode vir a primeira vitória no nível 2. Mas, como ela não sabe dar mate no final, os empates pela regra dos 50 lances podem **aumentar**.
-- **Medição:** (depois da implementação)
+- **Medição:**
+  - (a régua ainda não foi rodada: `peao medir v6`)
+  - Partida assistida no PyChess (2026-10-31, de brancas, contra o Stockfish nível 1): **derrota por xeque-mate no lance 38**.
+    - Aberturas sem plano: Ca3, Tg1, Dc2, Da4+, e a torre indo e voltando entre a1 e b1 (lances 9, 17, 19). Como a dama e as torres contam como desenvolvidas (v4 R1, como no livro), mexer nelas empata com tirar cavalos e bispos.
+    - **O horizonte a deixou pessimista desde o início:** em quase todo lance, a sequência prevista terminava com o cavalo preto capturando um peão (h2, f2) no 4º meio-lance, muitas vezes um peão defendido. Com todos os lances "perdendo um peão", ela não distingue os bons dos ruins.
+    - Ganhou material no meio do jogo (lances 15 a 22, chegou a +1 e +2) e o painel avisou "À frente: busco trocas".
+    - **O lance decisivo foi o 23 (d3):** a dama preta capturou em a2 e depois a torre desprotegida em b1. Ela previu a sequência inteira (Dxa2, Bxe4, Dxb1), mas pelo horizonte as outras opções pareciam ainda piores. É o "não deixe suas peças desprotegidas" de *Táticas* p. 24.
+    - Nunca fez o roque; o rei saiu andando pelo centro (lances 25, 31, 33, 34, 36) e levou mate.
+    - O aviso "À frente: busco trocas" usa o material **no momento** do lance; nos lances 24 e 27 ele apareceu no meio de uma troca, com a sequência prevista terminando atrás (−3 e −4).
 - **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim"; o exemplo do R3 foi corrigido na implementação, veja acima). Manifesto: `versoes/v6/manifesto.json`. Código: `motor/src/conhecimento/trocas.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros

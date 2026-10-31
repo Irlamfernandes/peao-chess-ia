@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v2 (pensar na resposta do adversário). Medida: 0 vitórias em 10 no nível 1, média de **21,9 lances** (a melhor até agora; v1 fez 14,9 e v0, 18,2). A v0 (só as regras) fez 0 vitórias em 10 no nível 1, com média de 18,2 lances.
+- **Versão em jogo:** v2 (pensar na resposta do adversário). Medida: 0 vitórias em 10 no nível 1, média de **21,9 lances** (a melhor até agora; v1 fez 14,9 e v0, 18,2).
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
 - **Próximo ensinamento:** v3 · Nenhum material vale o mate (*Estratégias* p. 14). **Proposta**, aguardando aprovação.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).

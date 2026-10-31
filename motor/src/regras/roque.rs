@@ -112,6 +112,60 @@ impl DireitosDeRoque {
     }
 }
 
+/// A coluna onde o rei começa (e), de onde sai todo roque.
+pub(crate) const COLUNA_DO_REI: u8 = 4;
+
+/// A fileira do rei e das torres no começo, por índice da cor: 1 para as brancas, 8 para as pretas.
+pub(crate) const FILEIRA_DO_REI: [u8; 2] = [0, 7];
+
+/// A geometria de um roque: quanto o rei anda, de onde para onde vai a torre, e que casas importam.
+pub(crate) struct Roque {
+    /// Que lado é.
+    pub(crate) lado: LadoDoRoque,
+    /// Quantas colunas o rei anda (+2 para o lado do rei, -2 para o lado da dama).
+    pub(crate) salto_do_rei: i8,
+    /// Coluna onde a torre começa.
+    pub(crate) coluna_da_torre: u8,
+    /// Coluna para onde a torre vai (do outro lado do rei).
+    pub(crate) coluna_nova_da_torre: u8,
+    /// Colunas que precisam estar vazias entre o rei e a torre.
+    pub(crate) colunas_livres: &'static [u8],
+    /// Colunas por onde o rei passa (inclusive onde está e onde chega), que não podem estar atacadas.
+    pub(crate) colunas_seguras: &'static [u8],
+}
+
+/// Os dois roques: pequeno (e→g, torre h→f) e grande (e→c, torre a→d).
+pub(crate) const ROQUES: [Roque; 2] = [
+    Roque {
+        lado: LadoDoRoque::Pequeno,
+        salto_do_rei: 2,
+        coluna_da_torre: 7,
+        coluna_nova_da_torre: 5,
+        colunas_livres: &[5, 6],
+        colunas_seguras: &[4, 5, 6],
+    },
+    Roque {
+        lado: LadoDoRoque::Grande,
+        salto_do_rei: -2,
+        coluna_da_torre: 0,
+        coluna_nova_da_torre: 3,
+        colunas_livres: &[1, 2, 3],
+        colunas_seguras: &[4, 3, 2],
+    },
+];
+
+/// Casas (pelo índice, a1 = 0) cujo rei ou torre, ao sair ou ser capturado, tira um direito de roque.
+pub(crate) const CASAS_QUE_TIRAM_ROQUE: [(usize, Cor, LadoDoRoque); 8] = [
+    (4, Cor::Brancas, LadoDoRoque::Pequeno),
+    (4, Cor::Brancas, LadoDoRoque::Grande),
+    (7, Cor::Brancas, LadoDoRoque::Pequeno),
+    (0, Cor::Brancas, LadoDoRoque::Grande),
+    (60, Cor::Pretas, LadoDoRoque::Pequeno),
+    (60, Cor::Pretas, LadoDoRoque::Grande),
+    (63, Cor::Pretas, LadoDoRoque::Pequeno),
+    (56, Cor::Pretas, LadoDoRoque::Grande),
+];
+
 #[cfg(test)]
 mod testes {
     use super::*;

@@ -5,16 +5,17 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 ## Agora
 
-- **Fase atual:** 1. Regras do xadrez (motor em Rust)
-- **Feito até aqui:** `Cor`, `Casa`, `Peca`, `Tabuleiro`, `DireitosDeRoque` e `Posicao`, com leitura e escrita do FEN completo (35 testes, 100% de cobertura)
-- **Próximo passo:** geração de lances: `Lance` e os movimentos de cada peça (tabela de despacho por tipo), começando pelo cavalo e pelo rei
+- **Fase atual:** 2. Protocolo UCI e v0
+- **Feito até aqui:** Fase 1 concluída: regras completas, perft batendo nas 6 posições clássicas (inicial até a profundidade 5), 106 testes, 100% de cobertura
+- **Próximo passo:** o protocolo UCI (`uci`, `isready`, `position`, `go`, `quit`) e a v0 jogando um lance legal aleatório
+- **Pendência pequena:** o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª)
 - **Bloqueios:** nenhum
 
 ## Fases
 
 - [x] **0. Harness**: regras, skills, hooks, subagente revisor, docs de memória.
   - Pronto quando: os hooks bloqueiam código sem teste, protegem arquivos imutáveis, medem a complexidade e exigem testes verdes ao parar e ao commitar, tudo com testes.
-- [ ] **1. Regras do xadrez** (Rust): tabuleiro, leitura e escrita de FEN, geração de lances legais (roque, en passant, promoção), xeque, mate, afogamento e empates.
+- [x] **1. Regras do xadrez** (Rust): tabuleiro, leitura e escrita de FEN, geração de lances legais (roque, en passant, promoção), xeque, mate, afogamento e empates.
   - Pronto quando: o *perft* da posição inicial bate com os valores conhecidos até a profundidade 5 (20, 400, 8.902, 197.281, 4.865.609) e as posições de teste clássicas também batem.
 - [ ] **2. Protocolo UCI e v0**: o motor conversa com interfaces de xadrez e joga lances legais aleatórios.
   - Pronto quando: joga uma partida completa numa interface gráfica sem lance ilegal.

@@ -2,8 +2,15 @@
 
 pub mod casa;
 pub mod cor;
+pub mod estado;
 pub mod fen;
+pub mod geracao;
+pub mod jogada;
+pub mod lance;
+pub mod movimento;
+pub mod partida;
 pub mod peca;
+pub mod perft;
 pub mod posicao;
 pub mod roque;
 pub mod tabuleiro;

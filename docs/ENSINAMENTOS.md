@@ -10,10 +10,10 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v5 (o ataque duplo, olhando 4 meios-lances). Medida: **3 vitórias em 10 no nível 1**; no nível 2, 0 vitórias e **3 empates** (os primeiros). Média no nível 1: **74,4 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6 · v5 74,4), melhora real sobre a v4 (4,3 erros padrão).
-- **Nível vencido até agora:** **1** (desde a v4). O próximo marco é a primeira vitória no nível 2.
-- **Próximo ensinamento:** v6, à frente em material, trocar peças (*Estratégias* p. 26). Implementada, falta medir (`peao medir v6`).
-- **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 29 (fim do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
+- **Versão em jogo:** v6 (à frente em material, trocar peças). Medida: vitórias nos níveis 1 (1), **2 (4)**, **3 (2)** e **4 (1)**; 10 derrotas no nível 5.
+- **Nível vencido até agora:** **4** (v6, 2026-10-31). O próximo marco é a primeira vitória no nível 5.
+- **Próximo ensinamento:** v7, um **pacote** com os três livros (decisão 0015, pedido do usuário). Em leitura: *Táticas* lido nas partes que viram regra; *Estratégias* (cap. 3 a 11) e *Aberturas* em OCR.
+- **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
 
@@ -322,7 +322,15 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - No Diagrama 6 do livro (p. 26–27: `5r1k/pp5p/6p1/1N2q3/2P1P1n1/1P6/P2Q2PP/3R2K1 w - - 0 1`), o livro troca as damas com 1.Dd4. A v6 joga g3, como a v5: pelo horizonte, ela vê outros perigos antes de ver o ganho da troca.
 - **Hipótese:** nas partidas em que fica à frente, o tabuleiro deve esvaziar mais cedo, com menos derrotas por "golpes baratos" depois de ganhar material. Pode vir a primeira vitória no nível 2. Mas, como ela não sabe dar mate no final, os empates pela regra dos 50 lances podem **aumentar**.
 - **Medição:**
-  - (a régua ainda não foi rodada: `peao medir v6`)
+  - 2026-10-31 (`peao medir v6`, commit `7b1aade`, Stockfish 16, 10 partidas por nível):
+    - nível 1: 1 vitória, 2 empates, 7 derrotas (média 57,9 lances)
+    - **nível 2: 4 vitórias**, 2 empates, 4 derrotas (média 90,1)
+    - **nível 3: 2 vitórias**, 1 empate, 7 derrotas (média 107,1)
+    - **nível 4: 1 vitória**, 9 derrotas (média 41,7)
+    - nível 5: 10 derrotas (média 41,0)
+    - **Nível vencido: 4** (a v5 parou no 1). Marcos: as primeiras vitórias nos níveis 2, 3 e 4.
+  - **Comparação com a v5:** no nível 2, 4 vitórias contra 0 (teste exato de Fisher, unilateral: p ≈ 0,04): **provavelmente real**. No nível 1, 1 vitória contra 3 e 57,9 contra 74,4 lances (−1,2 erro padrão): **pode ser sorte**; o nível 1 do Stockfish erra de um jeito diferente do nível 2, e N = 10 é pouco.
+  - **Hipótese:** confirmada quanto à vitória no nível 2 (vieram 4, e mais vitórias nos níveis 3 e 4). Os empates pela regra dos 50 lances apareceram (3 no total), mas não aumentaram muito em relação à v5 (2).
   - Partida assistida no PyChess (2026-10-31, de brancas, contra o Stockfish nível 1): **derrota por xeque-mate no lance 38**.
     - Aberturas sem plano: Ca3, Tg1, Dc2, Da4+, e a torre indo e voltando entre a1 e b1 (lances 9, 17, 19). Como a dama e as torres contam como desenvolvidas (v4 R1, como no livro), mexer nelas empata com tirar cavalos e bispos.
     - **O horizonte a deixou pessimista desde o início:** em quase todo lance, a sequência prevista terminava com o cavalo preto capturando um peão (h2, f2) no 4º meio-lance, muitas vezes um peão defendido. Com todos os lances "perdendo um peão", ela não distingue os bons dos ruins.
@@ -330,7 +338,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - **O lance decisivo foi o 23 (d3):** a dama preta capturou em a2 e depois a torre desprotegida em b1. Ela previu a sequência inteira (Dxa2, Bxe4, Dxb1), mas pelo horizonte as outras opções pareciam ainda piores. É o "não deixe suas peças desprotegidas" de *Táticas* p. 24.
     - Nunca fez o roque; o rei saiu andando pelo centro (lances 25, 31, 33, 34, 36) e levou mate.
     - O aviso "À frente: busco trocas" usa o material **no momento** do lance; nos lances 24 e 27 ele apareceu no meio de uma troca, com a sequência prevista terminando atrás (−3 e −4).
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim"; o exemplo do R3 foi corrigido na implementação, veja acima). Manifesto: `versoes/v6/manifesto.json`. Código: `motor/src/conhecimento/trocas.rs`. É a versão que joga no PyChess. Falta medir.
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "sim"; o exemplo do R3 foi corrigido na implementação, veja acima). Manifesto: `versoes/v6/manifesto.json`. Código: `motor/src/conhecimento/trocas.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

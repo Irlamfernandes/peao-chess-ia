@@ -12,8 +12,8 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v5 (o ataque duplo, olhando 4 meios-lances). Medida: **3 vitórias em 10 no nível 1**; no nível 2, 0 vitórias e **3 empates** (os primeiros). Média no nível 1: **74,4 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6 · v5 74,4), melhora real sobre a v4 (4,3 erros padrão).
 - **Nível vencido até agora:** **1** (desde a v4). O próximo marco é a primeira vitória no nível 2.
-- **Próximo ensinamento:** a escolher pelo usuário. Candidatos vistos na medição da v5: converter a vantagem material em vitória (*Estratégias* cap. 2, "Como aproveitar uma vantagem material", p. 15–30, lido até a p. 17) e as outras táticas de *Táticas* (cravada, cap. 3; espeto, cap. 4).
-- **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
+- **Próximo ensinamento:** v6, à frente em material, trocar peças (*Estratégias* p. 26). Ficha proposta, à espera da aprovação.
+- **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 29 (fim do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
 
@@ -286,6 +286,42 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Partidas muito longas (106, 115, 119 lances no nível 1; 129 e 166 no nível 2) sugerem que ela já segura o material, mas não sabe converter a vantagem em mate. O livro trata disso em *Estratégias* cap. 2 ("Como aproveitar uma vantagem material").
 - **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "sim", com o R6, a poda alfa-beta). Manifesto: `versoes/v5/manifesto.json`. Código: `motor/src/conhecimento/ataque_duplo.rs`. É a versão que joga no PyChess.
 
+### v6 · À frente em material, trocar peças
+
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman, cap. 2 p. 26–27 (com *Táticas* cap. 2 p. 23)
+- **Citação:**
+  - *Estratégias* p. 26: "quando a superioridade material é nossa, tentamos eliminar a possibilidade de truques numa posição. Trocar peças num momento de vantagem material é um ótimo modo de evitar golpes baratos. A estratégia é a seguinte: Quando estiver numa posição de superioridade material, troque, troque!"
+  - *Estratégias* p. 26: "O conceito de trocar peças é particularmente útil quando podemos chegar ao final com a vantagem de um peão ou mais. Nesse caso, o pobre adversário, reduzido a uma peça ou duas, não terá condições de se defender bem e muito menos de atacar."
+  - *Táticas* p. 23: "Quando estiver à frente em material, uma boa idéia é trocar peças do mesmo valor. Por quê? Porque à medida que o número de peças no tabuleiro diminui, aumenta a importância relativa da vantagem material, mesmo quando essa vantagem é de apenas um peão."
+- **Ensinamento:** quem está à frente em material quer menos peças no tabuleiro. Entre caminhos que deixam o mesmo saldo, prefira o que troca peças.
+- **Por quê:** na medição da v5, várias partidas passaram de 100 lances e dois empates vieram pela regra dos 50 lances. Ela segura o material, mas, com o saldo igual, trocar ou não trocar vale o mesmo para ela, e as peças do adversário continuam no tabuleiro para os "golpes baratos".
+- **Requisitos:**
+  - R1: o material continua vindo primeiro. Só entre caminhos com o **mesmo saldo**, quando ela está **à frente** (saldo maior que 0) no fim da sequência prevista, vale mais o que deixa **menos material no tabuleiro** (somando os dois lados)
+    - De onde vem: *Estratégias* p. 26 ("troque, troque!") e *Táticas* p. 23 ("trocar peças do mesmo valor")
+    - Exemplo: com saldo +1 para ela, um fim com 20 pontos no tabuleiro vale mais que um fim com 35; um fim com saldo +2 vale mais que qualquer fim com saldo +1
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `a_frente_menos_material_vale_mais`, `o_saldo_continua_vindo_primeiro`
+  - R2: quando ela **não** está à frente (saldo 0 ou negativo), nada muda: a avaliação é a da v5
+    - De onde vem: a regra do livro é para quem tem "superioridade material"
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `sem_vantagem_nada_muda`
+  - R3: com vantagem, ela troca as damas quando pode
+    - De onde vem: *Estratégias* p. 27 (Diagrama 6: "assim que as Damas saem do tabuleiro, as ameaças às brancas deixam de existir")
+    - Exemplo: `3r2k1/5ppp/8/8/3q4/8/P2Q1PPP/4R1K1 w - - 0 1` → as brancas têm um peão a mais (18 × 17). As damas se atacam, e a dama preta está defendida pela torre de d8. A v5 tanto troca (Dxd4 Txd4) quanto recua a dama, porque as duas coisas deixam o saldo em +1. A v6 troca sempre.
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `com_vantagem_troca_as_damas` (10 sementes)
+  - R4: todo o resto da v5 continua valendo (4 meios-lances com a poda alfa-beta, garfos, o mate mais próximo, desenvolvimento como desempate, nunca permite o mate imediato)
+    - De onde vem: as versões são cumulativas
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `continua_sabendo_o_que_a_v5_sabia`, `a_poda_nao_muda_a_escolha`
+  - R5: quando ela está à frente em material, o painel avisa: `· À frente: busco trocas`
+    - De onde vem: o pedido do usuário de ver a evolução (decisão 0013)
+    - Como verificar: `motor/src/conhecimento/trocas.rs` → `avisa_quando_busca_trocas`; `motor/src/versoes.rs` → `a_v6_troca_pecas_quando_esta_a_frente`
+- **Limites:**
+  - Não sabe dar o mate no final (rei e dama contra rei, por exemplo): isso pede um plano de muitos lances, além dos 4 meios-lances. Trocando tudo, ela pode chegar a finais ganhos e mesmo assim empatar pela regra dos 50 lances.
+  - Não sabe promover peões de propósito: só promove se a promoção aparecer nos 4 meios-lances.
+  - Quando está atrás, não evita as trocas (o livro só diz o que faz quem está à frente).
+  - Não distingue troca boa de troca ruim além do material (ex.: trocar a peça ativa dela pela passiva dele).
+- **Hipótese:** nas partidas em que fica à frente, o tabuleiro deve esvaziar mais cedo, com menos derrotas por "golpes baratos" depois de ganhar material. Pode vir a primeira vitória no nível 2. Mas, como ela não sabe dar mate no final, os empates pela regra dos 50 lances podem **aumentar**.
+- **Medição:** (depois da implementação)
+- **Situação:** proposta em 2026-10-31
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -296,7 +332,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 |---|---|---|---|
 | Introdução | 9–10 | sim | os quatro elementos: força (material), tempo, espaço e estrutura de peões |
 | 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2); nenhum material vale o mate, p. 14 (v3); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
-| 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); a definição de desenvolvimento e "seja paciente e desenvolva suas forças" (p. 16, v4) |
+| 2. Como aproveitar uma vantagem material | 15–30 | sim (p. 15–29) | valores das peças (v1); a definição de desenvolvimento e "seja paciente e desenvolva suas forças" (p. 16, v4); "troque, troque!" (p. 26, v6 proposta); depois de ganhar material, consolidar, desenvolver e proteger o rei (p. 19); escolher um alvo e um plano (p. 20); quem está por cima deve recusar sacrifícios e cuidar do desenvolvimento (p. 25); ganhar material só vale se a mobilização acompanhar (p. 29) |
 | 3. Como barrar o contrajogo inimigo | 31–40 | não | |
 | 4. Para onde levar as peças? | 41–78 | não | |
 | 5. Peças menores superiores | 79–94 | não | |
@@ -340,7 +376,8 @@ Ainda não aberto. Fica por último na ordem sugerida.
 
 Só sugestões, tiradas do que já foi lido. O usuário escolhe o que entra e em que ordem.
 
-- Converter a vantagem material (Estratégias cap. 2): "quando estiver à frente em material, uma boa idéia é trocar peças do mesmo valor" (Táticas p. 23)
+- Escolher um alvo e um plano (Estratégias p. 20)
+- Promover peões e dar o mate no final
 - A cravada e o espeto (Táticas caps. 3 e 4)
 - Rei seguro, geralmente pelo roque (Estratégias p. 14)
 - Peças sem defesa ficam vulneráveis (Táticas cap. 1)

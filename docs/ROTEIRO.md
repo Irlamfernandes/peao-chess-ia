@@ -5,10 +5,12 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 ## Agora
 
-- **Fase atual:** 2. Protocolo UCI e v0
-- **Feito até aqui:** Fase 1 concluída. Na Fase 2: protocolo UCI, v0 sorteando lances legais e o painel contando o lance do adversário e o nosso (decisão 0012). Três partidas inteiras v0 contra v0 nos testes, sem nenhum lance ilegal.
-- **Próximo passo:** o usuário instalar um jogo com motor externo UCI, cadastrar o Peão (`docs/COMO-JOGAR.md`) e jogar uma partida completa, para fechar a Fase 2
-- **Pendência pequena:** o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª)
+- **Fase atual:** 3. Laboratório de medição
+- **Feito até aqui:** Fases 1 e 2 concluídas. Em 2026-10-31 a v0 jogou uma partida inteira contra o Stockfish no PyChess (Ubuntu 24.04), sem nenhum lance ilegal, com o painel contando os lances ao lado.
+- **Próximo passo:** escolher o adversário de medição e a forma de rodar partidas automáticas (candidatos: Stockfish com níveis + cutechess-cli, ou os motores fracos de algum jogo, para a curva não ficar no zero no começo)
+- **Pendências pequenas:**
+  - o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª);
+  - o painel não mostra o lance final do adversário nem o resultado, porque o UCI não avisa o motor do fim da partida.
 - **Bloqueios:** nenhum
 
 ## Fases
@@ -17,7 +19,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   - Pronto quando: os hooks bloqueiam código sem teste, protegem arquivos imutáveis, medem a complexidade e exigem testes verdes ao parar e ao commitar, tudo com testes.
 - [x] **1. Regras do xadrez** (Rust): tabuleiro, leitura e escrita de FEN, geração de lances legais (roque, en passant, promoção), xeque, mate, afogamento e empates.
   - Pronto quando: o *perft* da posição inicial bate com os valores conhecidos até a profundidade 5 (20, 400, 8.902, 197.281, 4.865.609) e as posições de teste clássicas também batem.
-- [ ] **2. Protocolo UCI e v0**: o motor conversa com interfaces de xadrez e joga lances legais aleatórios.
+- [x] **2. Protocolo UCI e v0**: o motor conversa com interfaces de xadrez e joga lances legais aleatórios.
   - Pronto quando: joga uma partida completa numa interface gráfica sem lance ilegal.
 - [ ] **3. Laboratório de medição**: versões de conhecimento com manifesto, partidas automáticas contra um adversário externo com níveis (decisão 0010), nível alcançado, curva por nível, histórico e relatórios com gráficos.
   - Pronto quando: medir a v0 gera um relatório com o nível alcançado e a curva por nível.

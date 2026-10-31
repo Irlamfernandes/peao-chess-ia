@@ -5,7 +5,9 @@
 //! número de peças no tabuleiro diminui, aumenta a importância relativa da vantagem material".
 //! Ficha: `docs/ENSINAMENTOS.md`, v6.
 
-use crate::conhecimento::ataque_duplo::{Criterio, comentario_da_sequencia, melhores_lances_com};
+use crate::conhecimento::ataque_duplo::{
+    Criterio, avaliar_parado, comentario_da_sequencia, melhores_lances_com,
+};
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::{pontos, saldo};
@@ -36,6 +38,7 @@ pub fn material_com_trocas(posicao: &Posicao, eu: Cor) -> i32 {
 pub const CRITERIO_DA_V6: Criterio = Criterio {
     avaliacao: material_com_trocas,
     valor_do_mate: VALOR_DO_MATE * ESCALA,
+    fim: avaliar_parado,
 };
 
 /// O aviso do painel, por ela estar ou não à frente em material: `[nada, aviso]` (v6 R5).
@@ -69,15 +72,20 @@ impl Jogador for TrocaPecas {
     /// O comentário da v5 e, se ela estiver à frente em material, `· À frente: busco trocas`
     /// (v6 R5).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
-        let eu = depois.vez.oposta();
-        let a_frente = usize::from(saldo(&depois.tabuleiro, eu) > 0);
         Some(format!(
             "{} · {}{}",
             comentario_da_sequencia(depois, CRITERIO_DA_V6),
             descrever_desenvolvimento(depois),
-            AVISOS_DE_TROCA[a_frente]
+            aviso_de_trocas(depois)
         ))
     }
+}
+
+/// `· À frente: busco trocas`, se quem acabou de jogar está à frente em material (v6 R5).
+#[must_use]
+pub fn aviso_de_trocas(depois: &Posicao) -> &'static str {
+    let eu = depois.vez.oposta();
+    AVISOS_DE_TROCA[usize::from(saldo(&depois.tabuleiro, eu) > 0)]
 }
 
 /// Os pontos dos dois lados juntos.

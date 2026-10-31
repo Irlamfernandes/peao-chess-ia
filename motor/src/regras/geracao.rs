@@ -40,6 +40,25 @@ impl Posicao {
             .collect()
     }
 
+    /// Os lances legais que passam no filtro. O filtro vem antes de conferir o xeque, então
+    /// só os lances escolhidos pagam essa conferência (as capturas da busca, por exemplo).
+    #[must_use]
+    pub fn lances_legais_que(&self, filtro: impl Fn(Lance) -> bool) -> Vec<Lance> {
+        self.lances_pseudolegais()
+            .into_iter()
+            .filter(|&lance| filtro(lance))
+            .filter(|lance| !self.com_lance(*lance).rei_atacado(self.vez))
+            .collect()
+    }
+
+    /// Existe algum lance legal? Para no primeiro, sem gerar todos (mate e afogamento).
+    #[must_use]
+    pub fn tem_lance_legal(&self) -> bool {
+        self.lances_pseudolegais()
+            .into_iter()
+            .any(|lance| !self.com_lance(lance).rei_atacado(self.vez))
+    }
+
     /// O rei de quem tem a vez está atacado?
     #[must_use]
     pub fn em_xeque(&self) -> bool {
@@ -258,6 +277,33 @@ mod testes {
     fn en_passant_que_deixa_o_rei_em_xeque_e_proibido() -> Resultado {
         assert!(!tem_lance("8/8/8/K2pP2r/8/8/8/7k w - d6 0 1", "e5d6")?);
         assert!(tem_lance("8/8/8/K2pP3/8/8/8/7k w - d6 0 1", "e5d6")?);
+        Ok(())
+    }
+
+    #[test]
+    fn sabe_se_ha_algum_lance_legal() -> Resultado {
+        let mate = Posicao::de_fen("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1")?;
+        let afogado = Posicao::de_fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")?;
+
+        assert!(Posicao::inicial().tem_lance_legal());
+        assert!(!mate.tem_lance_legal());
+        assert!(!afogado.tem_lance_legal());
+        Ok(())
+    }
+
+    // O bispo de e2 está cravado pela torre de e7: não pode capturar a dama em d1, o rei pode.
+    #[test]
+    fn escolhe_entre_os_lances_legais_sem_gerar_todos() -> Resultado {
+        let posicao = Posicao::de_fen("4k3/4r3/8/8/8/8/4B3/3qK3 w - - 0 1")?;
+        let d1 = crate::regras::casa::Casa::de_texto("d1")?;
+
+        let em_d1: Vec<String> = posicao
+            .lances_legais_que(|lance| lance.destino == d1)
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+
+        assert_eq!(em_d1, ["e1d1"]);
         Ok(())
     }
 }

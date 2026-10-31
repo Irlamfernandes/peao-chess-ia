@@ -28,7 +28,7 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v6",
+            "id name Peao v7",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"
@@ -48,6 +48,8 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     // v5 R5: a sequência prevista (a resposta dele, o lance seguinte dela e a resposta seguinte).
     assert!(painel.contains(" · depois eu: "));
     assert!(painel.contains(" · e ele: "));
+    // v7 R15: a nota da posição no fim da sequência prevista.
+    assert!(painel.contains(" · Nota: "));
     assert!(painel.contains("  a b c d e f g h"));
     assert!(
         linhas_do_painel

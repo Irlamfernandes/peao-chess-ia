@@ -1,0 +1,36 @@
+{
+  "versao": "v7",
+  "anterior": "v6",
+  "data": "2026-10-31",
+  "nome": "Pacote dos três livros",
+  "livro": "Xadrez Vitorioso: Estratégias, Táticas e Aberturas (Yasser Seirawan; Jeremy Silman em Estratégias e Táticas)",
+  "trechos": [
+    "Aberturas p. 37-38: peões e peças menores primeiro; segurança do Rei; controlar o centro (e4, d4, d5, e5 e o centro de 16 casas)",
+    "Aberturas p. 78-79: rocar é um privilégio; Torres em colunas abertas",
+    "Estratégias p. 43, 52-53, 59, 65, 69, 72: Cavalos fora das duas primeiras filas; Bispo em diagonal desobstruída e Bispo ruim; Torres em colunas abertas e na sétima; Rei ativo no final; a Dama avança por último",
+    "Estratégias p. 114 e 119: ilhas de peões; peão isolado, duplo ou atrasado é fraco",
+    "Estratégias p. 20: atacado de três formas, defende-se apenas de duas (contar as trocas até o fim)",
+    "Táticas p. 18, 24, 59, 75, 80, 85-86, 208: peças sem defesa; rei protegido atrás dos peões; sétima fileira; diagonais abertas; peão passado; par de Bispos"
+  ],
+  "ensinamento": "Dar nota à posição inteira (centro, peças bem colocadas, dama guardada, rei seguro e ativo no final, estrutura de peões e peões passados) e deixar as capturas chegarem ao fim antes de avaliar.",
+  "ficha": "docs/ENSINAMENTOS.md#v7--pacote-dos-três-livros-decisão-0015",
+  "decisao": "docs/decisoes/0015-v7-pacote-com-os-tres-livros.md",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    },
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    },
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Aberturas - Xadrez Vitorioso - Aberturas - Yasser Seirawan.pdf",
+      "sha256": "dbcccaab425201cd5ea3d6596c6ce4dec8fc1a1b77b88d44cc28be9060c35089",
+      "bytes": 35197673
+    }
+  ]
+}

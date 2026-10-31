@@ -9,6 +9,7 @@
 //!
 //! Limite conhecido: o que acontece depois do 4º meio-lance fica invisível (o horizonte).
 
+use crate::conhecimento::capturas::em_ordem;
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::descrever_material;
@@ -24,13 +25,13 @@ use std::ops::ControlFlow;
 const MEIOS_LANCES_DEPOIS_DO_MEU: u8 = 3;
 
 /// Para quem tem a vez escolher pelo maior valor: `[ele (o menor para mim), eu]`.
-const SINAIS: [i32; 2] = [-1, 1];
+pub(crate) const SINAIS: [i32; 2] = [-1, 1];
 
 /// Maior que qualquer valor possível, com folga para somar e subtrair sem estourar.
-const INFINITO: i32 = i32::MAX / 4;
+pub(crate) const INFINITO: i32 = i32::MAX / 4;
 
 /// A janela que não corta nada: o valor sai sempre exato.
-const JANELA_TODA: Janela = Janela {
+pub const JANELA_TODA: Janela = Janela {
     alfa: -INFINITO,
     beta: INFINITO,
 };
@@ -43,19 +44,34 @@ pub struct Criterio {
     pub avaliacao: Avaliacao,
     /// Quanto vale dar mate; o mate mais próximo vale um pouco mais.
     pub valor_do_mate: i32,
+    /// O que fazer quando os meios-lances acabam: avaliar parado (até a v6) ou deixar as
+    /// capturas chegarem ao fim (a v7).
+    pub fim: Fim,
+}
+
+/// O valor da posição quando os meios-lances da busca acabam.
+pub type Fim = fn(&Posicao, Busca, Janela) -> i32;
+
+/// O fim da busca até a v6: avalia a posição como está.
+#[must_use]
+pub fn avaliar_parado(posicao: &Posicao, busca: Busca, _janela: Janela) -> i32 {
+    (busca.criterio.avaliacao)(posicao, busca.eu)
 }
 
 /// O critério da v5: a avaliação da v3 (material, e levar mate pior que qualquer saldo).
 pub const CRITERIO_DA_V5: Criterio = Criterio {
     avaliacao: material_ou_mate,
     valor_do_mate: VALOR_DO_MATE,
+    fim: avaliar_parado,
 };
 
 /// Quem pensa e com que critério: o mesmo do começo ao fim da busca.
 #[derive(Debug, Clone, Copy)]
-struct Busca {
-    eu: Cor,
-    criterio: Criterio,
+pub struct Busca {
+    /// A cor de quem pensa: os valores são sempre do ponto de vista dela.
+    pub eu: Cor,
+    /// Como dar valor ao fim da sequência.
+    pub criterio: Criterio,
 }
 
 /// O intervalo que ainda interessa na poda alfa-beta, do ponto de vista dela (v5 R6).
@@ -63,9 +79,11 @@ struct Busca {
 /// `alfa` é o que ela já garantiu por outro caminho; `beta`, o que ele já garantiu. Um valor
 /// fora do intervalo não muda a escolha, então a busca para de olhar por ali.
 #[derive(Debug, Clone, Copy)]
-struct Janela {
-    alfa: i32,
-    beta: i32,
+pub struct Janela {
+    /// O que ela já garantiu por outro caminho.
+    pub alfa: i32,
+    /// O que ele já garantiu por outro caminho.
+    pub beta: i32,
 }
 
 /// Uma etapa da busca: o valor da posição para quem pensa, com tantos meios-lances por olhar.
@@ -75,7 +93,8 @@ type Etapa = fn(&Posicao, Busca, u8, Janela) -> i32;
 type Escolha = fn(&Posicao, &[Lance], Busca, u8, Janela) -> i32;
 
 /// Continuar olhando ou cortar: `[continua, corta]`.
-const CORTES: [fn(i32) -> ControlFlow<i32, i32>; 2] = [ControlFlow::Continue, ControlFlow::Break];
+pub(crate) const CORTES: [fn(i32) -> ControlFlow<i32, i32>; 2] =
+    [ControlFlow::Continue, ControlFlow::Break];
 
 /// A v5: olha 4 meios-lances, para ver os garfos que dá e os que sofre.
 #[derive(Debug, Clone)]
@@ -155,33 +174,110 @@ fn sequencia_prevista(depois: &Posicao, busca: Busca) -> Vec<(String, Posicao)> 
 
 /// O lance que quem tem a vez escolheria: eu o de maior valor, ele o de menor (o primeiro, nos
 /// empates).
+///
+/// Com poda: cada lance só precisa mostrar se é melhor que o melhor até agora.
 fn melhor_para_quem_joga(posicao: &Posicao, busca: Busca, restantes: u8) -> Option<Lance> {
-    let sinal = SINAIS[usize::from(posicao.vez == busca.eu)];
-    posicao.lances_legais().into_iter().min_by_key(|&lance| {
-        -sinal * valor(&posicao.com_lance(lance), busca, restantes - 1, JANELA_TODA)
+    const PREFERENCIAS: [Preferencia; 2] = [preferido_dele, preferido_meu];
+    let preferido = PREFERENCIAS[usize::from(posicao.vez == busca.eu)];
+    posicao
+        .lances_legais()
+        .into_iter()
+        .fold(
+            preferido(None, posicao, busca, restantes),
+            |escolhido, lance| preferido(Some((escolhido, lance)), posicao, busca, restantes),
+        )
+        .1
+}
+
+/// O melhor até agora (valor e lance) diante de mais um lance; sem lance, o ponto de partida.
+type Preferencia =
+    fn(Option<((i32, Option<Lance>), Lance)>, &Posicao, Busca, u8) -> (i32, Option<Lance>);
+
+/// Para ela: o maior valor; nos empates, fica o primeiro.
+fn preferido_meu(
+    comparacao: Option<((i32, Option<Lance>), Lance)>,
+    posicao: &Posicao,
+    busca: Busca,
+    restantes: u8,
+) -> (i32, Option<Lance>) {
+    comparacao.map_or((-INFINITO, None), |((melhor, escolhido), lance)| {
+        let janela = Janela {
+            alfa: melhor,
+            beta: INFINITO,
+        };
+        let valor = valor(&posicao.com_lance(lance), busca, restantes - 1, janela);
+        [(melhor, escolhido), (valor, Some(lance))][usize::from(valor > melhor)]
+    })
+}
+
+/// Para ele: o menor valor (o pior para ela); nos empates, fica o primeiro.
+fn preferido_dele(
+    comparacao: Option<((i32, Option<Lance>), Lance)>,
+    posicao: &Posicao,
+    busca: Busca,
+    restantes: u8,
+) -> (i32, Option<Lance>) {
+    comparacao.map_or((INFINITO, None), |((pior, escolhido), lance)| {
+        let janela = Janela {
+            alfa: -INFINITO,
+            beta: pior,
+        };
+        let valor = valor(&posicao.com_lance(lance), busca, restantes - 1, janela);
+        [(pior, escolhido), (valor, Some(lance))][usize::from(valor < pior)]
     })
 }
 
 /// Os lances de maior valor em 4 meios-lances pelo critério; vazio se não há lance legal.
 ///
-/// Primeiro acha o melhor valor; depois, todos os lances que o alcançam. A janela começa logo
-/// abaixo do melhor, para a poda não esconder os empates (v5 R6).
+/// Uma passada só, na ordem dos lances legais: cada lance é olhado com a janela logo abaixo do
+/// melhor até agora, para a poda não esconder os empates (v5 R6).
 #[must_use]
 pub fn melhores_lances_com(posicao: &Posicao, criterio: Criterio) -> Vec<Lance> {
-    let lances = posicao.lances_legais();
-    let melhor = lances.iter().fold(-INFINITO, |melhor, &lance| {
-        melhor.max(valor_acima_de(posicao, lance, melhor, criterio))
-    });
-    lances
+    const ACUMULAR: [Acumular; 3] = [manter, juntar, recomecar];
+    posicao
+        .lances_legais()
         .into_iter()
-        .filter(|&lance| valor_acima_de(posicao, lance, melhor - 1, criterio) >= melhor)
-        .collect()
+        .fold((-INFINITO, Vec::new()), |(melhor, melhores), lance| {
+            let valor = valor_acima_de(posicao, lance, melhor - 1, criterio);
+            let comparacao = usize::try_from(valor.cmp(&melhor) as i8 + 1).unwrap_or_default();
+            ACUMULAR[comparacao](melhor, melhores, valor, lance)
+        })
+        .1
+}
+
+/// Junta mais um lance aos melhores, pelo valor dele: `[pior, igual, melhor]`.
+type Acumular = fn(i32, Vec<Lance>, i32, Lance) -> (i32, Vec<Lance>);
+
+/// Pior que o melhor: fica tudo como está.
+fn manter(melhor: i32, melhores: Vec<Lance>, _valor: i32, _lance: Lance) -> (i32, Vec<Lance>) {
+    (melhor, melhores)
+}
+
+/// Igual ao melhor: entra na lista.
+fn juntar(melhor: i32, mut melhores: Vec<Lance>, _valor: i32, lance: Lance) -> (i32, Vec<Lance>) {
+    melhores.push(lance);
+    (melhor, melhores)
+}
+
+/// Melhor que todos: a lista recomeça com ele.
+fn recomecar(_melhor: i32, _melhores: Vec<Lance>, valor: i32, lance: Lance) -> (i32, Vec<Lance>) {
+    (valor, vec![lance])
 }
 
 /// Quanto vale o lance para quem o joga, olhando 4 meios-lances (v5 R1).
 #[must_use]
 pub fn valor_do_lance(posicao: &Posicao, lance: Lance) -> i32 {
     valor_do_lance_com(posicao, lance, CRITERIO_DA_V5)
+}
+
+/// O valor, para quem acabou de jogar, da sequência prevista depois do lance dele (v7 R15).
+#[must_use]
+pub fn valor_da_sequencia(depois: &Posicao, criterio: Criterio) -> i32 {
+    let busca = Busca {
+        eu: depois.vez.oposta(),
+        criterio,
+    };
+    valor(depois, busca, MEIOS_LANCES_DEPOIS_DO_MEU, JANELA_TODA)
 }
 
 /// Como [`valor_do_lance`], com outro critério.
@@ -215,9 +311,9 @@ fn valor(posicao: &Posicao, busca: Busca, restantes: u8, janela: Janela) -> i32 
     ETAPAS[usize::from(restantes == 0)](posicao, busca, restantes, janela)
 }
 
-/// No fim da sequência, avalia pelo critério (na v5, como a v3).
-fn valor_no_fim(posicao: &Posicao, busca: Busca, _restantes: u8, _janela: Janela) -> i32 {
-    (busca.criterio.avaliacao)(posicao, busca.eu)
+/// No fim da sequência, o fim do critério (até a v6, avaliar parado).
+fn valor_no_fim(posicao: &Posicao, busca: Busca, _restantes: u8, janela: Janela) -> i32 {
+    (busca.criterio.fim)(posicao, busca, janela)
 }
 
 /// Quem tem a vez escolhe o melhor para si: eu o maior valor, ele o menor (v5 R1).
@@ -228,7 +324,15 @@ fn valor_pelos_lances(posicao: &Posicao, busca: Busca, restantes: u8, janela: Ja
         .filter(|lances| !lances.is_empty())
         .map_or_else(
             || SINAIS[minha_vez] * sem_lance(posicao, restantes, busca.criterio.valor_do_mate),
-            |lances| ESCOLHAS[minha_vez](posicao, &lances, busca, restantes, janela),
+            |lances| {
+                ESCOLHAS[minha_vez](
+                    posicao,
+                    &em_ordem(posicao, lances),
+                    busca,
+                    restantes,
+                    janela,
+                )
+            },
         )
 }
 
@@ -273,7 +377,7 @@ fn escolha_dele(
 }
 
 /// O valor ao fim da escolha, tenha ela cortado ou não.
-fn resultado(fluxo: ControlFlow<i32, i32>) -> i32 {
+pub(crate) fn resultado(fluxo: ControlFlow<i32, i32>) -> i32 {
     let (ControlFlow::Continue(valor) | ControlFlow::Break(valor)) = fluxo;
     valor
 }
@@ -283,7 +387,7 @@ fn resultado(fluxo: ControlFlow<i32, i32>) -> i32 {
 ///
 /// O mate mais próximo pesa mais (sobram mais meios-lances): sem isso, um mate agora e um mate
 /// daqui a dois lances valeriam o mesmo, e ela poderia adiar o mate para sempre (v5 R4).
-fn sem_lance(posicao: &Posicao, restantes: u8, valor_do_mate: i32) -> i32 {
+pub(crate) fn sem_lance(posicao: &Posicao, restantes: u8, valor_do_mate: i32) -> i32 {
     let em_xeque = usize::from(posicao.em_xeque());
     -[0, valor_do_mate + i32::from(restantes)][em_xeque]
 }

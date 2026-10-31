@@ -33,4 +33,4 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 - **Qual será o adversário de medição?** Um programa de xadrez com níveis de dificuldade (decisão 0010), que **precisa** aceitar motor externo UCI (decisão 0012). De preferência com muitos níveis.
 - **Quantas partidas por nível (N)** e **quanto tempo por lance?** Definir na Fase 3, com o jogo em mãos.
-- **Primeiros livros:** quais livros ou ensinamentos entram primeiro (Fase 5)?
+- **Livros escolhidos pelo usuário (2026-10-31):** a série *Xadrez Vitorioso*, de Yasser Seirawan: *Estratégias*, *Táticas* e *Aberturas*. Ordem sugerida: Estratégias → Táticas → Aberturas (a decidir pelo usuário).

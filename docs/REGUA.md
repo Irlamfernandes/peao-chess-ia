@@ -4,7 +4,7 @@ Ficha da Fase 3 do roteiro. Ela segue o mesmo modelo das fichas de ensinamento
 (decisão 0013): requisitos numerados, cada um com origem, exemplo e como verificar.
 A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultados (decisão 0010).
 
-- **Situação:** proposta, aguardando a aprovação do usuário
+- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento.
 
 ## O objetivo, nas palavras do usuário
 

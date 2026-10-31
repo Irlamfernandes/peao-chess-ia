@@ -10,9 +10,9 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v2 (pensar na resposta do adversário). Medida: 0 vitórias em 10 no nível 1, média de **21,9 lances** (a melhor até agora; v1 fez 14,9 e v0, 18,2).
+- **Versão em jogo:** v3 (nenhum material vale o mate). Medida: 0 vitórias em 10 no nível 1, média de **27,7 lances**, a melhor até agora (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7). Melhora real sobre a v0 (2,8 erros padrão).
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** v3 · Nenhum material vale o mate (*Estratégias* p. 14). **Implementada** em 2026-10-31; falta medir (`peao medir v3`).
+- **Próximo ensinamento:** a escolher pelo usuário. Os dois candidatos vistos nas partidas: o ataque duplo (*Táticas*, cap. 2) e o desenvolvimento das peças (*Estratégias*, p. 16).
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -185,8 +185,12 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Vê só o mate **imediato** do adversário (no lance seguinte). Ameaças de mate em dois lances continuam invisíveis.
   - Continua sem ver os garfos (ataque duplo) e as trocas longas.
 - **Hipótese:** as partidas curtas (mate cedo) devem sumir ou diminuir, e a média deve subir acima dos 21,9 lances da v2. Ainda deve perder no nível 1.
-- **Medição:** pendente
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim"). Manifesto: `versoes/v3/manifesto.json`. Código: `motor/src/conhecimento/mate.rs`. É a versão que joga no PyChess.
+- **Medição:**
+  - 2026-10-31 (`peao medir v3`, commit `7c89432`, Stockfish 16, 10 partidas por nível): **nível 1: 0 vitórias, 0 empates, 10 derrotas**, todas por xeque-mate, com média de **27,7 lances** (de 9 a 41). **Nível vencido: nenhum ainda.**
+  - **Comparação:** +5,8 lances sobre a v2 (21,9), 1,3 erro padrão: pode ser sorte. +9,5 sobre a v0 (18,2), **2,8 erros padrão: melhora real** desde o começo.
+  - **Hipótese confirmada em parte:** as partidas curtas (menos de 20 lances) caíram de 6 (v2) para 3, e a média subiu. A diferença para a v2 ainda pode ser sorte com N = 10.
+  - Partida assistida no PyChess (2026-10-31, contra o Stockfish nível 1): no lance 25 ela previu "Cavalo de d1 para e3 (xeque-mate)": viu o mate chegando, e só jogou porque todos os lances levavam a ele. Acertou a resposta prevista nos lances 4 e 9. Perdeu a dama no lance 8 por um garfo de cavalo com xeque (Cc2+), o ataque duplo que ela ainda não vê. Começou sem plano (g4, g5, gxh6): não tem princípios de abertura.
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada: "sim"). Manifesto: `versoes/v3/manifesto.json`. Código: `motor/src/conhecimento/mate.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

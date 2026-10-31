@@ -1,0 +1,20 @@
+{
+  "versao": "v3",
+  "anterior": "v2",
+  "data": "2026-10-31",
+  "nome": "Nenhum material vale o mate",
+  "livro": "Xadrez Vitorioso: Estratégias, Yasser Seirawan e Jeremy Silman (Artmed, 2006)",
+  "trechos": [
+    "cap. 1, p. 14: o que há de bom em ter uma peça a mais quando tudo que você pode fazer é assistir ao xeque-mate; segurança na posição do Rei"
+  ],
+  "ensinamento": "O mate decide a partida: um lance que deixa o adversário dar xeque-mate é o pior possível, seja qual for o material.",
+  "ficha": "docs/ENSINAMENTOS.md#v3--nenhum-material-vale-o-mate",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    }
+  ]
+}

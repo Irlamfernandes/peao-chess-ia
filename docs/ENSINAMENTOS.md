@@ -12,7 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v2 (pensar na resposta do adversário). Medida: 0 vitórias em 10 no nível 1, média de **21,9 lances** (a melhor até agora; v1 fez 14,9 e v0, 18,2).
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** v3 · Nenhum material vale o mate (*Estratégias* p. 14). **Proposta**, aguardando aprovação.
+- **Próximo ensinamento:** v3 · Nenhum material vale o mate (*Estratégias* p. 14). **Implementada** em 2026-10-31; falta medir (`peao medir v3`).
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -172,21 +172,21 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - R1: no pior caso de um lance, a resposta do adversário que dá xeque-mate nela vale **menos que qualquer saldo**
     - De onde vem: p. 14 ("o que há de bom em ter uma peça a mais quando [...] o xeque-mate")
     - Exemplo: o mate do louco. Depois de 1.f3 e5 (`rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2`), o lance 2.g4 deixa a dama preta dar mate em h4. O pior caso de g4 fica abaixo de qualquer saldo.
-    - Como verificar: teste com essa posição (a criar)
+    - Como verificar: `motor/src/conhecimento/mate.rs` → `levar_mate_vale_menos_que_qualquer_saldo`, `sem_mate_a_avaliacao_e_o_material` ✅
   - R2: ela nunca escolhe um lance que permite mate imediato quando existe algum que não permite
     - De onde vem: p. 14
     - Exemplo: na posição do R1, ela não joga g4
-    - Exemplo 2: entre ganhar uma dama e permitir mate, ela não ganha a dama (posição a criar no teste, com a dama "de graça" guardando uma armadilha de mate)
-    - Como verificar: um teste por exemplo (a criar)
+    - Exemplo 2 (a dama envenenada): `r6k/6pp/8/8/4q3/8/3N1PPP/6K1 w - - 0 1` → a dama preta em e4 está de graça para o cavalo de d2, mas é o cavalo que guarda a primeira fileira. Se ele capturar, a torre preta dá mate em a1. A v2 captura; a v3 recusa.
+    - Como verificar: `motor/src/conhecimento/mate.rs` → `nunca_permite_o_mate_do_louco` (40 sementes), `recusa_a_dama_que_custaria_o_mate`; `motor/src/versoes.rs` → `a_v3_nao_deixa_levar_mate` ✅
   - R3: todo o resto da v2 continua valendo (pior caso pelo material, o próprio mate como melhor lance, afogamento 0, sorteio nos empates, resposta prevista no painel)
     - De onde vem: as versões são cumulativas
-    - Como verificar: os testes da v2 rodando também na v3 (a criar)
+    - Como verificar: `motor/src/conhecimento/mate.rs` → `continua_sabendo_o_que_a_v2_sabia`. A v3 usa o mesmo código da v2 (`resposta.rs`), trocando só a avaliação (padrão Strategy), e os testes da v2 continuam passando ✅
 - **Limites:**
   - Vê só o mate **imediato** do adversário (no lance seguinte). Ameaças de mate em dois lances continuam invisíveis.
   - Continua sem ver os garfos (ataque duplo) e as trocas longas.
 - **Hipótese:** as partidas curtas (mate cedo) devem sumir ou diminuir, e a média deve subir acima dos 21,9 lances da v2. Ainda deve perder no nível 1.
 - **Medição:** pendente
-- **Situação:** proposta, aguardando a aprovação do usuário
+- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim"). Manifesto: `versoes/v3/manifesto.json`. Código: `motor/src/conhecimento/mate.rs`. É a versão que joga no PyChess.
 
 ## Livros
 
@@ -197,7 +197,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 | Capítulo | Páginas | Lido | Ensinamentos tirados |
 |---|---|---|---|
 | Introdução | 9–10 | sim | os quatro elementos: força (material), tempo, espaço e estrutura de peões |
-| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2); nenhum material vale o mate, p. 14 (v3, proposta); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
+| 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2); nenhum material vale o mate, p. 14 (v3); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
 | 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); "seja paciente e desenvolva suas forças" (p. 16), candidato |
 | 3. Como barrar o contrajogo inimigo | 31–40 | não | |
 | 4. Para onde levar as peças? | 41–78 | não | |

@@ -9,27 +9,47 @@
 use crate::conhecimento::material::{descrever_material, saldo};
 use crate::jogador::{Aleatorio, Jogador};
 use crate::narracao::descrever;
+use crate::regras::cor::Cor;
 use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
+
+/// Quanto vale, para `eu`, a posição depois da resposta do adversário (padrão Strategy).
+///
+/// A v2 conta só o material; as versões seguintes trocam a avaliação, mantendo o resto.
+pub type Avaliacao = fn(&Posicao, Cor) -> i32;
+
+/// A avaliação da v2: o saldo de material de `eu`.
+#[must_use]
+pub fn saldo_de_material(depois_da_resposta: &Posicao, eu: Cor) -> i32 {
+    saldo(&depois_da_resposta.tabuleiro, eu)
+}
 
 /// A v2: joga o lance cujo pior caso, depois da resposta do adversário, é o melhor.
 #[derive(Debug, Clone)]
 pub struct PensaNaResposta {
     sorteio: Aleatorio,
+    avaliacao: Avaliacao,
 }
 
 impl PensaNaResposta {
-    /// O jogador, com a semente do sorteio entre lances igualmente bons.
+    /// A v2: o jogador que avalia pelo material, com a semente do sorteio entre lances iguais.
     #[must_use]
     pub const fn com_semente(semente: u64) -> Self {
+        Self::com_avaliacao(semente, saldo_de_material)
+    }
+
+    /// O mesmo jeito de pensar na resposta, com outra avaliação (para as versões seguintes).
+    #[must_use]
+    pub const fn com_avaliacao(semente: u64, avaliacao: Avaliacao) -> Self {
         Self {
             sorteio: Aleatorio::com_semente(semente),
+            avaliacao,
         }
     }
 }
 
 /// Quanto vale dar mate: mais que qualquer saldo possível (no máximo 103 pontos de cada lado).
-const VALOR_DO_MATE: i32 = 1_000;
+pub const VALOR_DO_MATE: i32 = 1_000;
 
 /// O afogamento é empate: vale saldo 0 (v2 R3).
 const VALOR_DO_AFOGAMENTO: i32 = 0;
@@ -46,23 +66,29 @@ const COMENTARIOS_SEM_RESPOSTA: [&str; 2] = [
 /// O saldo de quem joga o lance depois da pior resposta do adversário (v2 R1 e R3).
 #[must_use]
 pub fn pior_caso(posicao: &Posicao, lance: Lance) -> i32 {
+    pior_caso_com(posicao, lance, saldo_de_material)
+}
+
+/// Como [`pior_caso`], com outra avaliação da posição depois da resposta.
+#[must_use]
+pub fn pior_caso_com(posicao: &Posicao, lance: Lance, avaliacao: Avaliacao) -> i32 {
     let depois = posicao.com_lance(lance);
-    pior_resposta(&depois).map_or_else(
+    pior_resposta(&depois, avaliacao).map_or_else(
         || VALORES_SEM_RESPOSTA[usize::from(depois.em_xeque())],
-        |(saldo, _)| saldo,
+        |(valor, _)| valor,
     )
 }
 
-/// A resposta do adversário que deixa pior quem acabou de jogar, com o saldo depois dela.
+/// A resposta do adversário que deixa pior quem acabou de jogar, com o valor depois dela.
 ///
-/// O adversário também sabe contar: entre as respostas igualmente ruins, vale a primeira.
-fn pior_resposta(depois: &Posicao) -> Option<(i32, Lance)> {
+/// O adversário também sabe avaliar: entre as respostas igualmente ruins, vale a primeira.
+fn pior_resposta(depois: &Posicao, avaliacao: Avaliacao) -> Option<(i32, Lance)> {
     let eu = depois.vez.oposta();
     depois
         .lances_legais()
         .into_iter()
-        .map(|resposta| (saldo(&depois.com_lance(resposta).tabuleiro, eu), resposta))
-        .min_by_key(|&(saldo, _)| saldo)
+        .map(|resposta| (avaliacao(&depois.com_lance(resposta), eu), resposta))
+        .min_by_key(|&(valor, _)| valor)
 }
 
 impl Jogador for PensaNaResposta {
@@ -71,7 +97,7 @@ impl Jogador for PensaNaResposta {
         let avaliados: Vec<(i32, Lance)> = posicao
             .lances_legais()
             .into_iter()
-            .map(|lance| (pior_caso(posicao, lance), lance))
+            .map(|lance| (pior_caso_com(posicao, lance, self.avaliacao), lance))
             .collect();
         let melhor = avaliados.iter().map(|&(valor, _)| valor).max()?;
         let melhores: Vec<Lance> = avaliados
@@ -85,7 +111,7 @@ impl Jogador for PensaNaResposta {
     /// `Espero: <a resposta prevista> · Material: ...` depois dela (v2 R4).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
         let eu = depois.vez.oposta();
-        Some(pior_resposta(depois).map_or_else(
+        Some(pior_resposta(depois, self.avaliacao).map_or_else(
             || COMENTARIOS_SEM_RESPOSTA[usize::from(depois.em_xeque())].to_owned(),
             |(_, resposta)| {
                 format!(

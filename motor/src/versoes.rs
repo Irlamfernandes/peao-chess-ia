@@ -3,6 +3,7 @@
 //! Cada versão nova do caderno (`docs/ENSINAMENTOS.md`) entra aqui quando é implementada.
 
 use crate::conhecimento::contar_pontos::ContadorDePontos;
+use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::jogador::{Aleatorio, Jogador};
 
@@ -10,7 +11,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 3] = [("v0", v0), ("v1", v1), ("v2", v2)];
+const VERSOES: [(&str, Fabrica); 4] = [("v0", v0), ("v1", v1), ("v2", v2), ("v3", v3)];
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
 fn v0(semente: u64) -> Box<dyn Jogador> {
@@ -25,6 +26,11 @@ fn v1(semente: u64) -> Box<dyn Jogador> {
 /// A v2: pensar na resposta do adversário (ficha no caderno).
 fn v2(semente: u64) -> Box<dyn Jogador> {
     Box::new(PensaNaResposta::com_semente(semente))
+}
+
+/// A v3: nenhum material vale o mate (ficha no caderno).
+fn v3(semente: u64) -> Box<dyn Jogador> {
+    Box::new(nao_deixa_levar_mate(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -88,7 +94,7 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3");
     }
 
     #[test]
@@ -101,9 +107,26 @@ mod testes {
     }
 
     #[test]
+    fn a_v3_nao_deixa_levar_mate() -> Result<(), crate::regras::fen::ErroDeFen> {
+        // Depois de 1.f3 e5, g4 permitiria o mate do louco.
+        let posicao =
+            Posicao::de_fen("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2")?;
+        let g4 = crate::regras::lance::Lance::de_texto("g2g4").ok();
+
+        let escolhas: Vec<_> = (0..20)
+            .filter_map(|semente| fabrica_da_versao("v3").map(|criar| criar(semente)))
+            .map(|mut jogador| jogador.escolher(&posicao))
+            .collect();
+
+        assert_eq!(escolhas.len(), 20);
+        assert!(escolhas.iter().all(|escolha| *escolha != g4));
+        Ok(())
+    }
+
+    #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v2");
+        assert_eq!(nome, "v3");
     }
 }

@@ -11,6 +11,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 - **Pendências pequenas:**
   - o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª);
   - o painel não mostra o lance final do adversário nem o resultado, porque o UCI não avisa o motor do fim da partida.
+- **Caderno de ensinamentos:** `docs/ENSINAMENTOS.md` (onde estamos, ficha de cada versão, o que foi lido de cada livro)
 - **Bloqueios:** nenhum
 
 ## Fases

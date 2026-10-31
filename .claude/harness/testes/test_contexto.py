@@ -19,6 +19,17 @@ class TestMontarContexto(TesteComProjeto):
         self.assertIn("recente", texto)
         self.assertNotIn("antiga", texto)
 
+    def test_inclui_onde_estamos_no_caderno_de_ensinamentos(self):
+        self.criar(
+            "docs/ENSINAMENTOS.md",
+            "# Caderno\n\n## Onde estamos\n\nv1: valor das peças\n\n## Livros\n\ndetalhe longo\n",
+        )
+
+        texto = montar_contexto(self.raiz)
+
+        self.assertIn("v1: valor das peças", texto)
+        self.assertNotIn("detalhe longo", texto)
+
     def test_avisa_quando_um_arquivo_de_memoria_nao_existe(self):
         self.assertIn("arquivo não encontrado: docs/ROTEIRO.md", montar_contexto(self.raiz))
 

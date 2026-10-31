@@ -24,6 +24,7 @@ from guardiao.complexidade import META, Medida, acima_da_meta, medir_python
 from guardiao.complexidade_rust import medir_rust
 from guardiao.contexto import montar_contexto
 from guardiao.evento import Evento
+from guardiao.guarda_caderno import verificar_caderno
 from guardiao.guarda_conhecimento import verificar_conhecimento
 from guardiao.guarda_dependencias import verificar_dependencias, verificar_instalacao
 from guardiao.guarda_imutavel import verificar_imutavel
@@ -40,6 +41,7 @@ GUARDAS_DE_EDICAO: tuple[Guarda, ...] = (
     verificar_imutavel,
     verificar_tdd,
     verificar_conhecimento,
+    verificar_caderno,
     verificar_testes,
     verificar_dependencias,
 )

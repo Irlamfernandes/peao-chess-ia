@@ -17,6 +17,7 @@ Visão completa: [docs/VISAO.md](docs/VISAO.md).
 6. **A IA só aprende com livros e ensinamentos que o usuário fornece**, um por versão, sempre medido contra um adversário externo com níveis de dificuldade (decisão 0010). Nunca adicione conhecimento por conta própria. Todo conhecimento vive em `motor/src/conhecimento/`, e um hook só libera mudanças ali com versão nova.
 7. **A história não se reescreve:** versões, avaliações e decisões já registradas são imutáveis (o hook bloqueia). Muda-se criando uma nova.
 8. **Só termina com teste verde.** Os hooks rodam os testes ao parar e antes de cada commit.
+9. **Passo a passo, documentado e com requisitos.** Todo ensinamento tem ficha no caderno (`docs/ENSINAMENTOS.md`): fonte com página, requisitos numerados (R1, R2...) aprovados pelo usuário e o teste de cada um, **antes** do código. Um ensinamento por vez, devagar, para a evolução ficar visível (decisão 0013). O hook bloqueia o conhecimento sem ficha.
 
 ## Onde está cada coisa
 
@@ -25,6 +26,7 @@ Visão completa: [docs/VISAO.md](docs/VISAO.md).
 | `docs/VISAO.md` | A ideia do projeto, nas palavras do usuário |
 | `docs/ROTEIRO.md` | Fases, critérios de pronto e **onde estamos agora** |
 | `docs/DIARIO.md` | O que foi feito em cada sessão e o próximo passo |
+| `docs/ENSINAMENTOS.md` | **Caderno de ensinamentos:** onde estamos, a ficha de cada versão e o que foi lido de cada livro |
 | `docs/COMO-JOGAR.md` | Como cadastrar o Peão num jogo e abrir o painel |
 | `docs/decisoes/` | Uma ficha por decisão importante (imutáveis) |
 | `docs/GLOSSARIO.md` | Termos de xadrez e o nome de cada um no código |
@@ -37,7 +39,7 @@ Visão completa: [docs/VISAO.md](docs/VISAO.md).
 ## Fluxo de trabalho
 
 1. Leia o contexto do início de sessão (roteiro, diário, git) e confirme a tarefa da fase atual.
-2. Para cada comportamento, siga `/tdd`.
+2. Para cada comportamento, siga `/tdd`. Para cada ensinamento, primeiro a ficha no caderno, depois a aprovação do usuário e só então `/tdd`.
 3. Decisão de arquitetura ou de rumo → `/nova-decisao`.
 4. Ao encerrar → `/fechar-sessao` (diário, roteiro e commit).
 

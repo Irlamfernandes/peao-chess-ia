@@ -8,6 +8,8 @@ melhora acontece sem registro, nem mesmo por iniciativa do Claude.
 
 from __future__ import annotations
 
+from pathlib import PurePosixPath
+
 from guardiao.achado import Achado, negar_se
 from guardiao.arquivos import casa_algum
 from guardiao.evento import Evento
@@ -33,10 +35,20 @@ def verificar_conhecimento(evento: Evento) -> list[Achado]:
 
 def ha_versao_pendente(evento: Evento) -> bool:
     """Verdadeiro se existe um manifesto de versão novo, ainda fora de commit."""
+    return bool(versoes_pendentes(evento))
+
+
+def versoes_pendentes(evento: Evento) -> list[str]:
+    """Os nomes (`v1`, `v2`...) das versões com manifesto novo, ainda fora de commit."""
     comando = ("git", "status", "--porcelain", "--untracked-files=all", "--", "versoes")
     linhas = rodar(comando, evento.raiz).stdout.splitlines()
-    return any(map(_e_manifesto_novo, linhas))
+    return list(map(_nome_da_versao, filter(_e_manifesto_novo, linhas)))
 
 
 def _e_manifesto_novo(linha: str) -> bool:
     return linha[:2] in SITUACOES_DE_ARQUIVO_NOVO and linha.endswith("manifesto.json")
+
+
+def _nome_da_versao(linha: str) -> str:
+    """`?? versoes/v1/manifesto.json` → `v1`."""
+    return PurePosixPath(linha[3:]).parent.name

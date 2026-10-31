@@ -12,6 +12,9 @@ paths:
 - **A fonte são livros e ensinamentos de xadrez** fornecidos pelo usuário (decisão 0006). Cada versão registra o livro, o capítulo ou trecho e o ensinamento.
 - **Nada de informação de fora:** a IA não consulta bases, motores ou a internet. Sem autojogo para aprender (decisão 0003).
 - **Uma informação por versão**, para que o ganho de nível possa ser atribuído a ela.
+- **Caderno primeiro** (decisão 0013): antes de qualquer código, a versão ganha ficha em `docs/ENSINAMENTOS.md`, com fonte (livro, capítulo, página), o ensinamento em uma frase e **requisitos numerados** (`R1:`, `R2:` ...), cada um verificável por teste. O usuário aprova os requisitos. Um hook bloqueia `motor/src/conhecimento/` sem essa ficha.
+- **Ao ler um livro**, marque no caderno o que foi lido (capítulo e páginas) e o que saiu dele, mesmo que ainda não vire versão.
+- Cada teste de conhecimento cita o requisito que cobre (ex.: `// v1 R2`), e a ficha cita o teste.
 - Todo conhecimento vive em **`motor/src/conhecimento/`**, e um hook bloqueia mudanças ali sem versão nova (decisão 0009). Nenhum conhecimento estratégico fora dessa pasta.
 - Toda versão tem **manifesto** e é **medida** antes da próxima (`/nova-versao-conhecimento`).
 - **Experimento controlado** (decisão 0010): mesmo motor, mesmo adversário, mesmo tempo por lance e mesmo N de partidas. Se o motor mudar, meça de novo as versões antigas antes de comparar.

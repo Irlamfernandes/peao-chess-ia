@@ -71,6 +71,9 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Avaliação | `avaliacao` | Nota de uma posição, em centipeões, do ponto de vista de quem joga |
 | Centipeão | `centipeoes` | 1/100 de peão (100 = um peão de vantagem) |
 | Variante principal | `variante_principal` | A sequência de lances que a busca considera a melhor |
+| Ataque duplo / garfo | `ataque_duplo` | Atacar duas peças de uma vez, para que o adversário só salve uma; o garfo é feito por uma peça só (v5) |
+| Meio-lance | `meio_lance` | O lance de um lado só; um lance completo tem dois meios-lances (brancas e pretas) |
+| Poda alfa-beta | `alfa`, `beta` | Deixar de olhar respostas que já não podem mudar a escolha; dá o mesmo lance que olhar tudo, mais rápido |
 | Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
 | Valor da peça | `valor` | Os pontos de cada peça no livro: peão 1, cavalo 3, bispo 3, torre 5, dama 9 (v1) |
 | Pontos / saldo de material | `pontos`, `saldo` | A soma dos valores de um lado; os meus pontos menos os do adversário (v1) |

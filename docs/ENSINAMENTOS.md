@@ -453,6 +453,11 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - **Acertou a resposta prevista 4 vezes em 22** (lances 5, 9, 16 e 18). O adversário jogou lances fracos que ela não esperava (a6, b5, h5-h4).
     - Pontos fracos: 16.bxa6 deixou o peão de b2 cair (16...Dxb2); depois de 18...Bxf2+ e 19.Rxf2, o rei saiu do roque e andou até f3, sob xeques da dama.
     - **Inconsistência no painel:** o "Material" mostra o fim da sequência de 4 meios-lances, **sem** as capturas até o fim, mas a "Nota" conta essas capturas. No lance 12, o material dizia saldo −2 (logo depois de Cxf3+), e a nota +2,37 (já com a recaptura Dxf3). O código do comentário fica em `conhecimento/`, então a correção pede uma versão nova.
+  - Segunda partida assistida, um teste do usuário contra o Stockfish **nível 20** (2026-10-31, de brancas): **derrota por xeque-mate no lance 25**.
+    - Até o lance 12, a partida foi equilibrada (nota entre −0,08 e +0,37): Cc3, d4, Cf3, Bg5 e o roque grande no lance 8.
+    - A dama andou demais (Dd3, Db5, Dxb7, Db4: quatro lances), para ganhar um peão. O peso "dama cedo" só pune com dois ou mais menores em casa, e aqui só faltava um.
+    - **O lance perdedor foi o 13 (Cb5), além do horizonte:** 13...Bxb5 14.Bxb5 a6, e o bispo cravado na coluna b caiu (16...axb5). Ela esperava 13...Db6 e deu nota +0,07. A perda vinha com um lance calmo (o peão atacando o bispo), e as capturas até o fim só olham capturas. No lance 14, ela já via a perda (−2,39).
+    - Depois, 19.bxc3 abriu o rei (19...Dxc3+), e o final de torres com material a menos terminou em mate na coluna a. No lance 23, ela já via o mate chegando ("Nota: mate contra").
 - **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode ser o que achar melhor", com os pesos da tabela; o R14 foi ajustado na implementação, veja acima). Manifesto: `versoes/v7/manifesto.json`. Código: `motor/src/conhecimento/posicional.rs`, `capturas.rs` e `pacote.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros

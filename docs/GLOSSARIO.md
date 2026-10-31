@@ -94,5 +94,12 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Ensinamento | `Ensinamento` | Uma lição tirada de um livro de xadrez (decisão 0006) |
 | Versão de conhecimento | `VersaoDeConhecimento` | O que a IA sabe numa etapa: v0, v1, ... |
 | Manifesto | `Manifesto` | A ficha de uma versão: o que entrou, as fontes e os hashes |
+| Régua | `regua` | O programa que mede a IA contra o Stockfish, nível por nível (`docs/REGUA.md`) |
+| Nível | `Nivel` | Um degrau da escada: o Stockfish de 1 a 20, configurado como no PyChess |
+| Árbitro | `arbitro` | Quem conduz uma partida da régua e decide o desfecho, pelas nossas regras |
+| Desfecho | `Desfecho` | Como a partida acabou para a IA: vitória, empate ou derrota, e o motivo |
+| Placar | `Placar` | Vitórias, empates e derrotas da IA num nível, e quantos lances ela durou |
+| Nível vencido | `nivel_vencido` | O maior nível com pelo menos uma vitória (decisão 0014) |
+| Marco | `Marco` | A primeira vez que alguma versão vence num nível |
 | Nível alcançado | `nivel_alcancado` | Maior nível do adversário de medição com ≥ 50% dos pontos (decisão 0010) |
 | Medição | `Medicao` | Uma série de partidas de uma versão contra os níveis do adversário |

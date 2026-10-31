@@ -4,7 +4,7 @@ Ficha da Fase 3 do roteiro. Ela segue o mesmo modelo das fichas de ensinamento
 (decisão 0013): requisitos numerados, cada um com origem, exemplo e como verificar.
 A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultados (decisão 0010).
 
-- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento.
+- **Situação:** aprovada pelo usuário em 2026-10-31 ("vamos seguir"). Implementação: em andamento (R1 a R7 prontos).
 
 ## O objetivo, nas palavras do usuário
 
@@ -38,31 +38,31 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
 - R1: cada partida é arbitrada pelas nossas regras (a `Partida` do motor). Um lance ilegal de qualquer lado é derrota de quem o fez.
   - De onde vem: decisão 0010 (o resultado precisa ser confiável)
   - Exemplo: se o adversário mandar `e2e5` na posição inicial, a IA vence com o motivo "lance ilegal do adversário"
-  - Como verificar: teste com um adversário falso que joga um lance ilegal
+  - Como verificar: `motor/src/regua/arbitro.rs` → `o_lance_ilegal_do_adversario_e_derrota_dele`, `um_texto_que_nao_e_lance_e_derrota_do_adversario`, `o_lance_ilegal_da_ia_e_derrota_dela`, `a_falha_do_adversario_nao_vira_resultado` ✅
 - R2: a partida termina em xeque-mate, afogamento, regra dos 50 lances, repetição tripla, material insuficiente ou **no limite de 300 lances**, que conta como empate
   - De onde vem: as regras (Fase 1). O limite existe para nenhuma partida ficar infinita.
   - Exemplo: duas v0 jogando entre si sempre terminam
-  - Como verificar: testes com adversários falsos e posições de fim conhecidas
+  - Como verificar: `motor/src/regua/arbitro.rs` → `a_ia_que_leva_mate_perde`, `a_ia_que_da_mate_vence`, `a_repeticao_tripla_e_empate`, `no_limite_de_lances_e_empate`, `o_mate_no_ultimo_lance_vale_mais_que_o_limite`, `toda_partida_termina` ✅
 - R3: o adversário de cada nível é configurado como na tabela acima (Skill Level, `UCI_LimitStrength`, `UCI_Elo` e o jeito de pensar)
   - De onde vem: o pedido do usuário de usar os níveis do Stockfish de 1 a 20, os mesmos do PyChess
   - Exemplo: nível 2 → `setoption name Skill Level value 2`, `setoption name UCI_LimitStrength value true`, `setoption name UCI_Elo value 1507`, `go depth 2`
-  - Como verificar: teste com os comandos enviados a um adversário falso, nível por nível
+  - Como verificar: `motor/src/regua/nivel.rs` → `o_nivel_2_configura_o_stockfish_como_o_pychess`, `o_elo_de_cada_nivel_segue_a_conta_do_pychess`, `nos_niveis_19_e_20_a_forca_nao_e_limitada`, `a_partir_do_nivel_4_pensa_por_tempo_fixo` ✅ (falta conferir os comandos chegando ao Stockfish de verdade, junto com o R12)
 - R4: em cada nível, a IA joga **N = 10 partidas**, 5 de brancas e 5 de pretas, alternando
   - De onde vem: decisão 0010 ("alternando as cores")
   - Exemplo: partidas 1, 3, 5, 7, 9 com a IA de brancas
-  - Como verificar: teste que conta as cores
+  - Como verificar: `motor/src/regua/placar.rs` → `a_ia_alterna_as_cores_comecando_de_brancas` ✅
 - R5: o placar de cada nível: **vitórias, empates e derrotas**, e quantos lances a IA durou em média
   - De onde vem: "tantas partidas, tantas vitórias" (o usuário). A duração mostra a evolução **antes** da primeira vitória: perder em 40 lances é melhor que perder em 15.
   - Exemplo: nível 1: 0 V, 1 E, 9 D, média de 23 lances
-  - Como verificar: teste com partidas falsas de resultado conhecido
+  - Como verificar: `motor/src/regua/placar.rs` → `o_placar_conta_os_resultados_e_os_lances`, `sem_partidas_a_media_e_zero` ✅
 - R6: a régua começa no nível 1 e **sobe enquanto a IA tiver pelo menos uma vitória** no nível. Para no primeiro nível sem vitória.
   - De onde vem: o objetivo do usuário (ganhar uma vez para subir de nível)
   - Exemplo: nível 1 com 2 vitórias, nível 2 com 1, nível 3 com 0 → mede os níveis 1, 2 e 3 e para
-  - Como verificar: teste com resultados falsos
+  - Como verificar: `motor/src/regua/placar.rs` → `sobe_enquanto_vence_e_para_no_primeiro_nivel_sem_vitoria`, `vencendo_sempre_chega_ao_nivel_20`, `a_falha_do_adversario_interrompe_a_escada` ✅
 - R7: **nível vencido** = o maior nível com pelo menos uma vitória. Se não houver nenhuma vitória no nível 1, é "nenhum ainda".
   - De onde vem: o objetivo do usuário
   - Exemplo: o exemplo do R6 → nível vencido = 2
-  - Como verificar: teste com resultados falsos
+  - Como verificar: `motor/src/regua/placar.rs` → `o_nivel_vencido_e_o_maior_com_alguma_vitoria` ✅
 - R8: **marcos:** a primeira vez que alguma versão vence num nível fica registrada como marco: versão, data e a partida (PGN). O caderno mostra os marcos em "Onde estamos".
   - De onde vem: "ver o quanto de informação e o que de informação precisamos para ganhar"
   - Exemplo: "Primeira vitória no nível 1: v4 (2026-11-20), partida 7"

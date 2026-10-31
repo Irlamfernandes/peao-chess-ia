@@ -9,6 +9,7 @@
 //! - `painel`: a tela à parte onde a IA conta a partida.
 //! - `uci`: a conversa com o jogo (adaptador do protocolo UCI).
 //! - `principal`: as escolhas do ponto de entrada (modo UCI ou painel).
+//! - `regua`: mede a IA contra o Stockfish, nível por nível.
 
 pub mod acontecimento;
 pub mod desenho;
@@ -17,4 +18,5 @@ pub mod narracao;
 pub mod painel;
 pub mod principal;
 pub mod regras;
+pub mod regua;
 pub mod uci;

@@ -445,6 +445,14 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Não dá para saber qual parte do pacote fez diferença (decisão 0015).
 - **Hipótese:** um salto grande, porque o pacote ataca os dois defeitos vistos na v6 (falta de plano e o horizonte). Esperamos vencer pelo menos uma vez nos níveis 5 e 6, mantendo as vitórias nos níveis 2 a 4. Os empates pela regra dos 50 lances devem cair, pelo rei ativo e os peões passados.
 - **Medição:** (depois da implementação)
+  - Partida assistida no PyChess (2026-10-31, de brancas, nível do adversário não informado): **vitória por xeque-mate no lance 23** (Tb8#), a primeira partida assistida que ela ganha.
+    - Abertura com plano: Cc3, d4, e4, Cf3, Bd3 e o **roque no lance 7**, como o plano já previa no lance 6. Nenhum lance sem plano como os da v6 (Ca3, Tg1).
+    - Trocou o bispo pelo cavalo em f6 (lance 9) e dobrou os peões das pretas; a nota subiu de +0,70 para +1,60.
+    - Ganhou peões com a dama (lances 14 e 15: Dxf6, Dxh4) e chegou a +3 em material; o painel avisou "À frente: busco trocas".
+    - **Viu o mate em dois:** 22.Txa6, e depois de 22...Txa6 veio 23.Tb8#. A nota do lance 22 era +7,95, e não "mate a favor", porque ela supõe que o adversário escolhe o melhor (22...Tc8 em vez de capturar a torre).
+    - **Acertou a resposta prevista 4 vezes em 22** (lances 5, 9, 16 e 18). O adversário jogou lances fracos que ela não esperava (a6, b5, h5-h4).
+    - Pontos fracos: 16.bxa6 deixou o peão de b2 cair (16...Dxb2); depois de 18...Bxf2+ e 19.Rxf2, o rei saiu do roque e andou até f3, sob xeques da dama.
+    - **Inconsistência no painel:** o "Material" mostra o fim da sequência de 4 meios-lances, **sem** as capturas até o fim, mas a "Nota" conta essas capturas. No lance 12, o material dizia saldo −2 (logo depois de Cxf3+), e a nota +2,37 (já com a recaptura Dxf3). O código do comentário fica em `conhecimento/`, então a correção pede uma versão nova.
 - **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode ser o que achar melhor", com os pesos da tabela; o R14 foi ajustado na implementação, veja acima). Manifesto: `versoes/v7/manifesto.json`. Código: `motor/src/conhecimento/posicional.rs`, `capturas.rs` e `pacote.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros

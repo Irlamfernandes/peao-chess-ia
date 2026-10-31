@@ -13,8 +13,16 @@ FICHA_COMPLETA = """# Caderno
 ### v1 · Valor das peças
 
 - **Fonte:** Estratégias, cap. 2, p. 15
+- **Citação:** "peão – 1 ponto"
+- **Ensinamento:** cada peça vale pontos
+- **Por quê:** para não entregar peças de graça
 - **Requisitos:**
   - R1: o peão vale 1 ponto
+    - Como verificar: teste `valor_do_peao`
+- **Limites:** não olha a resposta do adversário
+- **Hipótese:** ganha mais partidas que a v0
+- **Medição:** pendente
+- **Situação:** proposta
 
 ### v2 · Outra
 """
@@ -53,6 +61,21 @@ class TestGuardaCaderno(TesteComProjeto):
         achados = verificar_caderno(self.edicao(ARQUIVO_DE_CONHECIMENTO))
 
         self.assertIn("Requisitos", achados[0].motivo)
+
+    def test_a_ficha_incompleta_diz_que_campos_faltam(self):
+        sem_limites = FICHA_COMPLETA.replace("- **Limites:** não olha a resposta do adversário\n", "")
+        self.criar(CADERNO, sem_limites.replace("- **Hipótese:** ganha mais partidas que a v0\n", ""))
+
+        achados = verificar_caderno(self.edicao(ARQUIVO_DE_CONHECIMENTO))
+
+        self.assertIn("Limites", achados[0].motivo)
+        self.assertIn("Hipótese", achados[0].motivo)
+        self.assertNotIn("Citação", achados[0].motivo)
+
+    def test_requisito_sem_como_verificar_nao_libera(self):
+        self.criar(CADERNO, FICHA_COMPLETA.replace("    - Como verificar: teste `valor_do_peao`\n", ""))
+
+        self.assertNotEqual(verificar_caderno(self.edicao(ARQUIVO_DE_CONHECIMENTO)), [])
 
     def test_a_ficha_de_outra_versao_parecida_nao_conta(self):
         self.criar(CADERNO, FICHA_COMPLETA.replace("### v1 ", "### v10 "))

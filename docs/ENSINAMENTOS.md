@@ -18,37 +18,104 @@ As páginas citadas são as **impressas no livro**.
 ## Como um ensinamento entra (sempre nesta ordem)
 
 1. **Leitura:** o trecho do livro é lido, e o que foi lido é marcado em "Livros" abaixo.
-2. **Ficha proposta:** fonte (livro, capítulo, página), o ensinamento em uma frase e **requisitos numerados** (R1, R2...), cada um verificável por teste. Situação: *proposta*.
+2. **Ficha proposta:** segue o modelo abaixo, com todos os campos. Situação: *proposta*.
 3. **Aprovação:** o usuário aprova (ou muda) os requisitos. Situação: *aprovada*. Nada entra sem isso.
-4. **Código com TDD:** cada requisito ganha pelo menos um teste, que a ficha cita. O hook só libera `motor/src/conhecimento/` com a ficha registrada e com requisitos.
-5. **Medição:** mesmas condições da versão anterior. O resultado entra na ficha. Situação: *medida*.
+4. **Código com TDD:** cada requisito ganha pelo menos um teste, que cita o requisito (`// v1 R2`) e é citado na ficha. O hook só libera `motor/src/conhecimento/` com a ficha completa.
+5. **Medição:** mesmas condições da versão anterior. O resultado entra na ficha, e a hipótese é conferida. Situação: *medida*.
 6. **Uma versão por vez.** A próxima só começa depois da medição da anterior.
+
+## Modelo de ficha
+
+O hook confere se a ficha de cada versão nova tem todos estes campos.
+
+```markdown
+### vN · Nome curto do ensinamento
+
+- **Fonte:** livro, capítulo e página(s) impressas
+- **Citação:** o trecho do livro, entre aspas, com a página
+- **Ensinamento:** a ideia em uma ou duas frases, com as nossas palavras
+- **Por quê:** o que a IA ganha com isso; que erro da versão anterior isso corrige
+- **Requisitos:**
+  - R1: o que precisa ser verdade, de forma verificável
+    - De onde vem: a página ou o trecho que justifica
+    - Exemplo: uma posição (FEN) ou situação concreta
+    - Como verificar: o teste (nome e arquivo) que prova o requisito
+  - R2: ...
+- **Limites:** o que a IA ainda NÃO faz com esta versão (para ninguém esperar demais)
+- **Hipótese:** o que esperamos que aconteça na medição, antes de medir
+- **Medição:** data, adversário, níveis, N partidas, tempo por lance, resultado e se a hipótese se confirmou
+- **Situação:** proposta | aprovada | implementada | medida
+```
 
 ## Versões
 
 ### v0 · Só as regras
 
-- **Fonte:** nenhuma (as regras do xadrez)
+- **Fonte:** nenhuma (só as regras do xadrez, Fase 1 do roteiro)
+- **Citação:** nenhuma
 - **Ensinamento:** nenhum. A IA conhece os lances legais e sorteia um deles.
+- **Por quê:** é o ponto de partida. Mostra o nível de quem não sabe nada além de mover as peças, e toda versão é comparada com ele.
 - **Requisitos:**
-  - R1: joga sempre um lance legal. Teste: `jogador::sempre_escolhe_um_lance_legal`, `tests/partida_completa.rs`.
-  - R2: sem lance legal, não joga nada (mate ou afogamento). Teste: `jogador::sem_lance_legal_nao_escolhe_nada`.
-- **Medição:** ainda não há régua. Em 2026-10-31 perdeu uma partida para o Stockfish (nível 1 do PyChess).
-- **Situação:** em jogo.
+  - R1: joga sempre um lance legal
+    - De onde vem: as regras do xadrez
+    - Exemplo: na posição inicial, sorteia um dos 20 lances
+    - Como verificar: `motor/src/jogador.rs` → `sempre_escolhe_um_lance_legal`; `motor/tests/partida_completa.rs` (3 partidas inteiras v0 × v0)
+  - R2: sem lance legal (mate ou afogamento), não joga nada
+    - De onde vem: as regras do xadrez
+    - Exemplo: `7k/6Q1/6K1/8/8/8/8/8 b - - 0 1` (as pretas levaram mate)
+    - Como verificar: `motor/src/jogador.rs` → `sem_lance_legal_nao_escolhe_nada`
+  - R3: a mesma semente repete as mesmas escolhas (para as medições poderem ser repetidas)
+    - De onde vem: decisão 0010 (experimento controlado)
+    - Exemplo: duas IAs com a semente 42 escolhem os mesmos 20 lances
+    - Como verificar: `motor/src/jogador.rs` → `a_mesma_semente_repete_as_mesmas_escolhas`
+- **Limites:** não sabe o valor de nada: entrega a dama, ignora capturas, não protege o rei.
+- **Hipótese:** perde para qualquer adversário que saiba capturar peças.
+- **Medição:** ainda não há régua. Em 2026-10-31 perdeu duas partidas para o Stockfish (nível 1 do PyChess), assistidas no painel. Na segunda, entregou a dama no lance 7 (Dd2-c3, capturada por um peão).
+- **Situação:** em jogo
 
 ### v1 · Valor das peças e contar os pontos
 
-- **Fonte:** *Xadrez Vitorioso: Estratégias*, cap. 1 p. 12 ("M número 3: para jogar melhor, é preciso saber contar os pontos") e cap. 2 p. 15 (os valores das peças).
-- **Ensinamento:** cada peça vale pontos (peão 1, cavalo 3, bispo 3, torre 5, dama 9). Somando os pontos de cada lado, sabe-se quem está ganhando em material, e é melhor ficar com mais pontos.
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman, cap. 1 p. 12 e cap. 2 p. 15–16
+- **Citação:**
+  - p. 12: "M número 3: para jogar melhor, é preciso saber contar os pontos. [...] chega um momento em que ele tem duas Torres e quatro peões, o que soma 14 (5+5+4), e seu adversário tem uma Torre, um Bispo, um Cavalo e cinco peões, ou seja, 16 (5+3+3+5). O adversário, portanto, tem uma vantagem material de dois pontos. Simples, não é? É só usar a aritmética."
+  - p. 15: "De todas as possíveis vantagens, a material é a mais poderosa e de mais fácil compreensão."
+  - p. 15–16: "[...] os valores atribuídos às peças (peão – 1 ponto; Cavalo – 3 pontos; Bispo – 3 pontos; Torre – 5 pontos; e Dama – 9 pontos) e que seja capaz de deduzir quando está ganhando ou perdendo, de acordo com a soma dos valores das peças e a comparação da pontuação total dos jogadores."
+- **Ensinamento:** cada peça vale pontos. Somando os pontos de cada lado e comparando, sabe-se quem está ganhando em material, e é melhor ficar com mais pontos que o adversário.
+- **Por quê:** a v0 não distingue uma dama de um peão. Ela ignora capturas de graça e não tem motivo para preferir nada. Com os pontos, a IA passa a ter o primeiro critério para escolher um lance.
 - **Requisitos:**
-  - R1: os valores são peão 1, cavalo 3, bispo 3, torre 5 e dama 9 (p. 15). O rei não entra na conta, porque nunca sai do tabuleiro.
-  - R2: os pontos de um lado são a soma dos valores das peças dele. No exemplo do livro, duas torres e quatro peões somam 14, e torre, bispo, cavalo e cinco peões somam 16 (p. 12).
-  - R3: o saldo de material é "meus pontos menos os do adversário". No exemplo da p. 12, quem tem 14 está com saldo de −2.
-  - R4: entre os lances legais, a IA escolhe um dos que deixam o saldo maior **logo depois do próprio lance**. Se houver vários, sorteia entre eles.
-  - R5: o painel mostra o saldo de material depois de cada lance da IA.
-- **Limite conhecido:** ela ainda não olha a resposta do adversário. Captura uma peça defendida sem ver que perde a dela no lance seguinte. Olhar à frente é a Fase 4 ("o pensar"), medida à parte.
-- **Medição:** pendente (precisa da régua).
-- **Situação:** proposta, aguardando a aprovação do usuário.
+  - R1: os valores são peão 1, cavalo 3, bispo 3, torre 5 e dama 9
+    - De onde vem: p. 15
+    - Exemplo: na posição inicial, cada lado tem 8 + 3 + 3 + 3 + 3 + 5 + 5 + 9 = 39 pontos
+    - Como verificar: teste do valor de cada tipo de peça (a criar)
+  - R2: o rei não entra na conta
+    - De onde vem: o livro só dá valor às outras cinco peças (p. 15). O rei nunca sai do tabuleiro e cada lado tem sempre um, então contá-lo não muda a comparação.
+    - Exemplo: só os dois reis no tabuleiro → 0 pontos para cada lado
+    - Como verificar: teste com uma posição só de reis (a criar)
+  - R3: os pontos de um lado são a soma dos valores das peças dele
+    - De onde vem: p. 12, o exemplo de 14 contra 16
+    - Exemplo: `r1b3k1/ppppp3/2n5/8/8/8/PPPP4/R4R1K w - - 0 1` → brancas (2 torres e 4 peões) = 14; pretas (torre, bispo, cavalo e 5 peões) = 16
+    - Como verificar: teste com essa posição (a criar)
+  - R4: o saldo de material é "meus pontos menos os do adversário"
+    - De onde vem: p. 12 ("o adversário, portanto, tem uma vantagem material de dois pontos") e p. 16 ("comparação da pontuação total")
+    - Exemplo: na posição do R3, o saldo das brancas é 14 − 16 = −2 e o das pretas é +2
+    - Como verificar: teste com essa posição, do ponto de vista de cada lado (a criar)
+  - R5: entre os lances legais, a IA escolhe um dos que deixam o saldo maior **logo depois do próprio lance**. Se houver vários, sorteia entre eles.
+    - De onde vem: p. 15 ("a material é a mais poderosa" das vantagens) e p. 12 (contar os pontos para jogar melhor)
+    - Exemplo 1: `4k3/8/8/3r4/8/8/3Q4/4K3 w - - 0 1` → captura a torre (Dd2xd5): o saldo das brancas vai de +4 (dama 9 × torre 5) para +9. Qualquer outro lance deixa +4.
+    - Exemplo 2: `4k3/8/8/1q1p4/2P5/8/8/4K3 w - - 0 1` → o saldo das brancas é −9 (peão 1 × dama e peão 10). O peão de c4 captura a dama (cxb5 → saldo 0), e não o peão (cxd5 → saldo −8).
+    - Exemplo 3: na posição inicial, nenhum lance muda o saldo, então ela sorteia entre os 20, como a v0
+    - Como verificar: um teste por exemplo (a criar)
+  - R6: o painel mostra o saldo de material depois de cada lance da IA
+    - De onde vem: o pedido do usuário de ver a evolução (decisão 0013)
+    - Exemplo: `Material: eu 39 × 30 adversário (saldo +9)`
+    - Como verificar: teste da linha do painel (a criar)
+- **Limites:**
+  - Não olha a resposta do adversário. No exemplo `4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1`, ela captura o peão de d5 com a dama (+1) sem ver que o peão de e6 recaptura a dama. Olhar à frente é a Fase 4 ("o pensar"), medida à parte.
+  - Não protege as próprias peças: só pensa no que ganha, não no que deixa atacado.
+  - Não conhece nenhum outro princípio (desenvolvimento, centro, rei seguro).
+- **Hipótese:** contra o Stockfish no nível mais baixo, ainda deve perder quase sempre, porque entrega peças defendidas. Mas deve aproveitar as peças que o adversário deixar de graça. Contra adversários bem fracos, que deixam peças soltas, deve ganhar mais que a v0.
+- **Medição:** pendente (precisa da régua, Fase 3)
+- **Situação:** proposta, aguardando a aprovação do usuário
 
 ## Livros
 

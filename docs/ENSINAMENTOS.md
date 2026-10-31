@@ -12,7 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v3 (nenhum material vale o mate). Medida: 0 vitórias em 10 no nível 1, média de **27,7 lances**, a melhor até agora (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7). Melhora real sobre a v0 (2,8 erros padrão).
 - **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** a escolher pelo usuário. Os dois candidatos vistos nas partidas: o ataque duplo (*Táticas*, cap. 2) e o desenvolvimento das peças (*Estratégias*, p. 16).
+- **Próximo ensinamento:** v4, desenvolver as peças (*Estratégias*, p. 16), com a ficha proposta e à espera da aprovação. Depois da medição da v4, vem a v5: o ataque duplo (*Táticas*, cap. 2, já lido até a p. 34). O usuário escolheu os dois, nesta ordem.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -192,6 +192,41 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Partida assistida no PyChess (2026-10-31, contra o Stockfish nível 1): no lance 25 ela previu "Cavalo de d1 para e3 (xeque-mate)": viu o mate chegando, e só jogou porque todos os lances levavam a ele. Acertou a resposta prevista nos lances 4 e 9. Perdeu a dama no lance 8 por um garfo de cavalo com xeque (Cc2+), o ataque duplo que ela ainda não vê. Começou sem plano (g4, g5, gxh6): não tem princípios de abertura.
 - **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada: "sim"). Manifesto: `versoes/v3/manifesto.json`. Código: `motor/src/conhecimento/mate.rs`. É a versão que joga no PyChess.
 
+### v4 · Desenvolver as peças
+
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman, cap. 2 p. 16
+- **Citação:**
+  - p. 16, a definição: "Pressuponho também que o leitor possua a compreensão do conceito de desenvolvimento – processo de mover as peças de suas posições iniciais para posições novas e mais eficazes."
+  - p. 16, a regra: "Depois de ganhar algum material, não ataque logo o adversário. Ao invés, consolide com tranqüilidade sua posição, desenvolva todas as forças e proteja o Rei. [...] Em resumo: Seja paciente e desenvolva suas forças!"
+- **Ensinamento:** tirar as peças das casas onde começaram. Uma peça que ainda está na casa inicial não ajuda em nada; quando o material está garantido, o próximo passo é pôr o exército em jogo.
+- **Por quê:** quando nenhum lance muda o material, a v3 sorteia. Por isso ela começa as partidas sem plano (na partida assistida: g4, g5, gxh6), com as peças paradas em casa enquanto o adversário se desenvolve.
+- **Requisitos:**
+  - R1: uma peça (cavalo, bispo, torre ou dama) está **desenvolvida** quando não está em nenhuma das casas iniciais das peças do seu tipo e da sua cor. Peões e o rei não contam.
+    - De onde vem: p. 16 ("mover as peças de suas posições iniciais para posições novas"). O livro diz "peças", e no livro os peões são contados à parte (*Táticas* p. 18: "Peças (não peões)"). O rei fica de fora porque a mesma frase da p. 16 o trata à parte ("desenvolva todas as forças e proteja o Rei").
+    - Exemplo: na posição inicial, 0 de cada lado. Depois de 1.Cf3, as brancas têm 1. Um cavalo branco que volta para b1 ou g1 deixa de contar.
+    - Como verificar: `motor/src/conhecimento/desenvolvimento.rs` → `na_posicao_inicial_nenhuma_peca_esta_desenvolvida`, `a_peca_que_sai_de_casa_esta_desenvolvida`, `peoes_e_rei_nao_contam`
+  - R2: o material e o mate vêm primeiro. Ela calcula o pior caso como a v3; **entre os lances com o melhor pior caso**, joga um dos que deixam mais peças dela desenvolvidas depois do próprio lance. Se houver vários, sorteia entre eles.
+    - De onde vem: p. 16 ("seja paciente e desenvolva suas forças"). O desenvolvimento vem depois do material porque a regra começa com "depois de ganhar algum material", e na p. 15 a material é "a mais poderosa" das vantagens.
+    - Exemplo 1: na posição inicial, ela sai sempre com um cavalo (Ca3, Cc3, Cf3 ou Ch3): são os únicos lances que desenvolvem, e nenhum perde material.
+    - Exemplo 2 (não desenvolve se isso custa material): `4k3/8/8/8/1p4p1/8/PPPPPPPP/RNBQKBNR w - - 0 1` → os peões pretos de b4 e g4 atacam a3, c3, f3 e h3, as quatro casas para onde os cavalos podem ir. Ela não tira nenhum cavalo; joga um lance de peão seguro (b3, d3, d4, e3, e4 ou g3).
+    - Como verificar: `motor/src/conhecimento/desenvolvimento.rs` → `na_posicao_inicial_sai_com_um_cavalo` (40 sementes), `nao_desenvolve_se_isso_custa_material`
+  - R3: todo o resto da v3 continua valendo (nunca permite o mate imediato, pior caso pelo material, o próprio mate como melhor lance, afogamento 0, a resposta prevista no painel)
+    - De onde vem: as versões são cumulativas
+    - Como verificar: `motor/src/conhecimento/desenvolvimento.rs` → `continua_sabendo_o_que_a_v3_sabia`
+  - R4: o painel mostra quantas peças cada lado tem desenvolvidas, depois do comentário da v3
+    - De onde vem: o pedido do usuário de ver a evolução (decisão 0013)
+    - Exemplo: `Espero: ... · Material: eu 39 × 39 adversário (saldo 0) · Desenvolvidas: eu 1 × 0 adversário`
+    - Como verificar: `motor/src/conhecimento/desenvolvimento.rs` → `comenta_as_pecas_desenvolvidas`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel`
+- **Limites:**
+  - Não sabe **quais** peças tirar primeiro: para ela, tirar a dama ou um cavalo vale o mesmo. O livro ainda não disse a ordem.
+  - Não sabe o que é uma casa "mais eficaz": só sabe que a peça saiu de casa. Um cavalo na borda (Ca3) vale o mesmo que no centro (Cf3).
+  - Não faz o roque nem protege o rei de propósito ("proteja o Rei" fica para outra versão).
+  - Continua sem ver os garfos (ataque duplo): isso é a v5.
+  - Depois que todas as peças saíram de casa, volta a sortear entre os lances iguais.
+- **Hipótese:** as aberturas devem mudar (peças fora de casa em vez de lances de peão soltos), e isso dá para ver no painel. Na medição, o efeito deve ser **pequeno**: as derrotas da v3 vêm de táticas (garfos e mate), não da abertura. Esperamos uma média parecida com os 27,7 lances da v3, talvez um pouco maior, ainda sem vitória.
+- **Medição:** (depois da implementação)
+- **Situação:** proposta em 2026-10-31
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -202,7 +237,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 |---|---|---|---|
 | Introdução | 9–10 | sim | os quatro elementos: força (material), tempo, espaço e estrutura de peões |
 | 1. A importância da estratégia | 11–14 | sim | contar os pontos (v1); pensar na resposta do adversário, mandamento nº 5 (v2); nenhum material vale o mate, p. 14 (v3); as cinco vantagens estáticas (p. 14): material, mobilidade, estrutura de peões, espaço, rei seguro |
-| 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); "seja paciente e desenvolva suas forças" (p. 16), candidato |
+| 2. Como aproveitar uma vantagem material | 15–30 | até a p. 17 | valores das peças (v1); a definição de desenvolvimento e "seja paciente e desenvolva suas forças" (p. 16, v4) |
 | 3. Como barrar o contrajogo inimigo | 31–40 | não | |
 | 4. Para onde levar as peças? | 41–78 | não | |
 | 5. Peças menores superiores | 79–94 | não | |
@@ -221,7 +256,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 | Capítulo | Lido | Ensinamentos tirados |
 |---|---|---|
 | 1. Definições | sim | tática = "manobras que aproveitam oportunidades imediatas"; sinais de que há combinação: rei fraco, rei sem lances, peças sem defesa, peças mal protegidas |
-| 2. O ataque duplo | não | |
+| 2. O ataque duplo | até a p. 34 (ataques e xeques descobertos, xeques duplos, garfos de cada peça, garfos como combinação) | o ataque duplo: "o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido" (p. 19), candidato para a v5; "não deixe suas peças desprotegidas" (p. 24); "nunca dê o xeque apenas porque ele está disponível" (p. 33) |
 | 3. A cravada | não | |
 | 4. O espeto | não | |
 | 5. O Rei: táticas e combinações | não | |
@@ -246,6 +281,6 @@ Ainda não aberto. Fica por último na ordem sugerida.
 
 Só sugestões, tiradas do que já foi lido. O usuário escolhe o que entra e em que ordem.
 
-- Desenvolver as peças antes de atacar ("seja paciente e desenvolva suas forças", Estratégias p. 16)
+- O ataque duplo e o garfo (Táticas cap. 2): a v5, depois da medição da v4
 - Rei seguro, geralmente pelo roque (Estratégias p. 14)
 - Peças sem defesa ficam vulneráveis (Táticas cap. 1)

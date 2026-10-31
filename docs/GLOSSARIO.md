@@ -75,6 +75,7 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Valor da peça | `valor` | Os pontos de cada peça no livro: peão 1, cavalo 3, bispo 3, torre 5, dama 9 (v1) |
 | Pontos / saldo de material | `pontos`, `saldo` | A soma dos valores de um lado; os meus pontos menos os do adversário (v1) |
 | Pior caso | `pior_caso` | O saldo depois da resposta do adversário que for pior para mim (v2) |
+| Peça desenvolvida / desenvolvimento | `desenvolvidas`, `desenvolvimento` | Cavalo, bispo, torre ou dama fora das casas onde começou; tirar as peças de casa (v4) |
 | Resposta prevista | `resposta_prevista` | O lance que a IA espera do adversário |
 | Conferência | `conferencia` | Comparação entre a previsão e o lance real |
 | Jogador | `Jogador` | Quem escolhe o lance numa posição; cada versão da IA é um jogador (Strategy) |

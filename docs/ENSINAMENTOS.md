@@ -10,10 +10,10 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v3 (nenhum material vale o mate). Medida: 0 vitórias em 10 no nível 1, média de **27,7 lances**, a melhor até agora (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7). Melhora real sobre a v0 (2,8 erros padrão).
-- **Nível vencido até agora:** nenhum. A primeira vitória no nível 1 é o próximo marco.
-- **Próximo ensinamento:** v4, desenvolver as peças (*Estratégias*, p. 16): implementada, falta medir (`peao medir v4`). Depois da medição da v4, vem a v5: o ataque duplo (*Táticas*, cap. 2, já lido até a p. 34). O usuário escolheu os dois, nesta ordem.
-- **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2).
+- **Versão em jogo:** v4 (desenvolver as peças). Medida: **1 vitória em 10 no nível 1** (a primeira do Peão), 0 em 10 no nível 2. Média no nível 1: **29,6 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6). Melhora real sobre a v0 (3,5 erros padrão); sobre a v3, pode ser sorte.
+- **Nível vencido até agora:** **1** (v4, 2026-10-31). O próximo marco é a primeira vitória no nível 2.
+- **Próximo ensinamento:** v5, o ataque duplo (*Táticas*, cap. 2, lido até a p. 34). Ficha a propor. O usuário escolheu v4 e depois v5.
+- **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
 
@@ -224,8 +224,15 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Continua sem ver os garfos (ataque duplo): isso é a v5.
   - Depois que todas as peças saíram de casa, volta a sortear entre os lances iguais.
 - **Hipótese:** as aberturas devem mudar (peças fora de casa em vez de lances de peão soltos), e isso dá para ver no painel. Na medição, o efeito deve ser **pequeno**: as derrotas da v3 vêm de táticas (garfos e mate), não da abertura. Esperamos uma média parecida com os 27,7 lances da v3, talvez um pouco maior, ainda sem vitória.
-- **Medição:** (depois da implementação)
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "vamos para 4 primeiro depois para 5", contando a dama e as torres como no livro). Manifesto: `versoes/v4/manifesto.json`. Código: `motor/src/conhecimento/desenvolvimento.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:**
+  - 2026-10-31 (`peao medir v4`, commit `b9ee6d8`, Stockfish 16, 10 partidas por nível, semente 14297694736332029264):
+    - **nível 1: 1 vitória, 0 empates, 9 derrotas**, média de **29,6 lances** (de 15 a 47). **A primeira vitória do Peão: venceu de brancas, por xeque-mate, em 38 lances (partida 9).**
+    - **nível 2: 0 vitórias, 0 empates, 10 derrotas**, média de **30,1 lances** (de 18 a 45). Primeira vez que a régua subiu de nível.
+    - **Nível vencido: 1** (primeiro marco).
+  - **Comparação no nível 1:** +1,9 lance sobre a v3 (27,7), só 0,4 erro padrão: **pode ser sorte**. +11,4 sobre a v0 (18,2), 3,5 erros padrão: melhora real desde o começo. Partidas com menos de 20 lances: 1 (a v3 teve 3, a v2 teve 6).
+  - **Sobre a vitória, com honestidade:** 1 vitória em 10 contra 0 em 10 da v3 ainda não prova que a v4 joga melhor; com N = 10, uma vitória pode vir da sorte do sorteio. Mas é o primeiro marco da régua, e a partida pode ser repetida com a mesma semente.
+  - **Hipótese:** confirmada quanto à média (efeito pequeno, perto dos 27,7). **Errada quanto à vitória:** esperávamos "ainda sem vitória", e veio a primeira.
+- **Situação:** medida em 2026-10-31. Implementada no mesmo dia (aprovada no mesmo dia: "vamos para 4 primeiro depois para 5", contando a dama e as torres como no livro). Manifesto: `versoes/v4/manifesto.json`. Código: `motor/src/conhecimento/desenvolvimento.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

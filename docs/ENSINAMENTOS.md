@@ -12,7 +12,7 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v4 (desenvolver as peças). Medida: **1 vitória em 10 no nível 1** (a primeira do Peão), 0 em 10 no nível 2. Média no nível 1: **29,6 lances** (v0 18,2 · v1 14,9 · v2 21,9 · v3 27,7 · v4 29,6). Melhora real sobre a v0 (3,5 erros padrão); sobre a v3, pode ser sorte.
 - **Nível vencido até agora:** **1** (v4, 2026-10-31). O próximo marco é a primeira vitória no nível 2.
-- **Próximo ensinamento:** v5, o ataque duplo (*Táticas*, cap. 2, lido até a p. 34). Ficha proposta, à espera da aprovação. O usuário escolheu v4 e depois v5.
+- **Próximo ensinamento:** v5, o ataque duplo (*Táticas*, cap. 2, lido até a p. 34). Implementada, falta medir (`peao medir v5`). O usuário escolheu v4 e depois v5.
 - **Livro em estudo:** *Xadrez Vitorioso: Estratégias*, lido até a p. 17 (início do cap. 2); *Táticas*, lido até a p. 34 (cap. 2).
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -246,34 +246,35 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - R1: ela olha **4 meios-lances** à frente: o lance dela, a resposta dele, o lance seguinte dela e a resposta seguinte dele. Supõe que cada lado escolhe o melhor para si (ela o maior saldo, ele o menor) e, no fim, avalia como a v3 (material, e levar mate pior que qualquer saldo). Se um lado fica sem lance no meio do caminho, vale como na v2: o mate é o melhor para quem deu, e o afogamento vale 0.
     - De onde vem: p. 19 ("apenas um pode ser defendido": o valor do garfo só aparece depois que o adversário salva uma peça e a outra é capturada) e p. 27 (1.Cc7+, a resposta forçada e 2.Cxa8)
     - Exemplo (Diagrama 10, p. 27): `r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 w - - 0 1` → o material está igual (11 × 11). Pelos 4 meios-lances, Cc7+ vale **+5**: o rei preto sai, o cavalo captura a torre de a8, e nada recaptura.
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `o_garfo_vale_a_peca_que_ganha`
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `o_garfo_vale_a_peca_que_ganha` ✅
   - R2: ela **aplica** o garfo quando ele ganha material
     - De onde vem: p. 27 (Diagramas 10 e 11)
     - Exemplo 1 (Diagrama 10): joga Cc7+.
     - Exemplo 2 (Diagrama 11, o garfo real): `r3k3/5ppp/r3qn2/1N2p3/4P3/4Q3/5PPP/1R3RK1 w - - 0 1` → joga Cc7+, que ataca o rei, a dama e as duas torres.
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `aplica_o_garfo_de_cavalo`, `aplica_o_garfo_real`
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `aplica_o_garfo_de_cavalo`, `aplica_o_garfo_real`; `motor/src/versoes.rs` → `a_v5_ve_o_ataque_duplo` ✅
   - R3: ela **se defende** do garfo: não joga um lance que deixa o adversário garfar e ganhar material, quando existe um que não deixa
     - De onde vem: p. 27 ("procure se defender dessas possibilidades")
     - Exemplo: a mesma posição do Diagrama 10, mas com as pretas jogando (`r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 b - - 0 1`). Um lance como h6 deixa o Cc7+ ganhar a torre (−5 em 4 meios-lances). Ela joga um lance que não perde nada, como tirar a torre de a8, tirar o rei de e8 ou cobrir c7 com Cd5.
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `se_defende_do_garfo`
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `se_defende_do_garfo` ✅
   - R4: todo o resto da v4 continua valendo: entre os lances com o melhor valor, prefere o que desenvolve as peças; nunca permite o mate imediato; captura o que está de graça; dá o mate quando pode
     - De onde vem: as versões são cumulativas
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `continua_sabendo_o_que_a_v4_sabia`
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `continua_sabendo_o_que_a_v4_sabia`, `sem_lance_legal_nao_joga` ✅. Na implementação, esse teste achou um problema: com um mate em um lance disponível, ela jogava um mate em dois, porque na busca os dois valiam o mesmo (e ela poderia adiar o mate para sempre). Agora o mate mais próximo vale mais.
   - R5: o painel mostra a **sequência prevista** (a resposta dele, o lance seguinte dela e a resposta seguinte dele) e o material no fim dela, além das peças desenvolvidas
     - De onde vem: a visão do projeto ("diz qual jogada pensou em fazer e por quê") e o glossário (variante principal)
     - Exemplo, depois de 1.Cc7+ no Diagrama 10: `Espero: Rei de e8 para d8 · depois eu: Cavalo de c7 captura a torre em a8 · e ele: ... · Material: eu 11 × 6 adversário (saldo +5) · Desenvolvidas: ...`
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `comenta_a_sequencia_prevista`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel`
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `comenta_a_sequencia_prevista`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel` ✅. O material mostrado passa a ser o do fim da sequência prevista.
   - R6 (técnico, sem conhecimento novo): para pensar rápido, a busca usa a **poda alfa-beta**: deixa de olhar respostas que já não podem mudar a escolha. A escolha é **a mesma** de olhar tudo; só fica mais rápida.
     - De onde vem: sem os cortes, 4 meios-lances são cerca de 1,5 milhão de posições por lance (35⁴), e cada medição levaria horas
-    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `a_poda_nao_muda_a_escolha` (compara com a busca completa em várias posições)
+    - Como verificar: `motor/src/conhecimento/ataque_duplo.rs` → `a_poda_nao_muda_a_escolha` (compara valores e escolhas com a busca completa em 6 posições) ✅. No programa compilado, cada lance leva de 0,3 a 1,6 s no meio do jogo.
 - **Limites:**
   - Vê só até o 4º meio-lance (o horizonte). Uma troca ou um garfo que só termina no 5º fica invisível, e ela pode achar que ganhou uma peça que será recapturada logo depois.
   - Não sabe o que é um garfo: só vê o resultado (o material ganho). Por isso também enxerga os ataques descobertos e os garfos de peão, desde que se resolvam em 4 meios-lances.
   - Pensa mais devagar que a v4, e as medições vão demorar mais.
+  - O horizonte deixa ela pessimista: se ele pode capturar uma peça defendida no 4º meio-lance, ela conta a peça como perdida, porque a recaptura viria no 5º (na partida de teste, depois de 1.e4, ela previu `Dama de f3 captura o peão em f7` com saldo −1). A v2 tinha o mesmo limite, um nível antes.
   - Continua sem roque de propósito e sem saber quais peças desenvolver primeiro.
 - **Hipótese:** menos peças perdidas por garfo e alguns garfos aplicados por ela. A média de lances deve subir no nível 1, com **mais de 1 vitória em 10**, e pode vir a primeira vitória no nível 2.
 - **Medição:** (depois da implementação)
-- **Situação:** proposta em 2026-10-31
+- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "sim", com o R6, a poda alfa-beta). Manifesto: `versoes/v5/manifesto.json`. Código: `motor/src/conhecimento/ataque_duplo.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

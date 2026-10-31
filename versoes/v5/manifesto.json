@@ -1,0 +1,21 @@
+{
+  "versao": "v5",
+  "anterior": "v4",
+  "data": "2026-10-31",
+  "nome": "O ataque duplo: olhar quatro meios-lances",
+  "livro": "Xadrez Vitorioso: Táticas, Yasser Seirawan e Jeremy Silman",
+  "trechos": [
+    "cap. 2, p. 19: o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido pelo adversário",
+    "cap. 2, p. 27: Diagrama 10, 1.Cc7+ ataca o Rei e a Torre, as pretas movem o Rei e 2.Cxa8; procure se defender dessas possibilidades"
+  ],
+  "ensinamento": "Quem ataca duas peças de uma vez ganha uma delas; para ver isso, pensar dois lances de cada lado (4 meios-lances), com a poda alfa-beta para pensar rápido sem mudar a escolha.",
+  "ficha": "docs/ENSINAMENTOS.md#v5--o-ataque-duplo-olhar-quatro-meios-lances",
+  "aprovada_pelo_usuario": "2026-10-31",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    }
+  ]
+}

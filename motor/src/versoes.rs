@@ -2,6 +2,7 @@
 //!
 //! Cada versão nova do caderno (`docs/ENSINAMENTOS.md`) entra aqui quando é implementada.
 
+use crate::conhecimento::ataque_duplo::VeOAtaqueDuplo;
 use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
@@ -12,7 +13,14 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 5] = [("v0", v0), ("v1", v1), ("v2", v2), ("v3", v3), ("v4", v4)];
+const VERSOES: [(&str, Fabrica); 6] = [
+    ("v0", v0),
+    ("v1", v1),
+    ("v2", v2),
+    ("v3", v3),
+    ("v4", v4),
+    ("v5", v5),
+];
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
 fn v0(semente: u64) -> Box<dyn Jogador> {
@@ -37,6 +45,11 @@ fn v3(semente: u64) -> Box<dyn Jogador> {
 /// A v4: desenvolver as peças (ficha no caderno).
 fn v4(semente: u64) -> Box<dyn Jogador> {
     Box::new(DesenvolveAsPecas::com_semente(semente))
+}
+
+/// A v5: o ataque duplo, olhando 4 meios-lances (ficha no caderno).
+fn v5(semente: u64) -> Box<dyn Jogador> {
+    Box::new(VeOAtaqueDuplo::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -100,7 +113,7 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5");
     }
 
     #[test]
@@ -141,9 +154,21 @@ mod testes {
     }
 
     #[test]
+    fn a_v5_ve_o_ataque_duplo() -> Result<(), crate::regras::fen::ErroDeFen> {
+        // Diagrama 10 de Táticas (p. 27): o garfo Cc7+ ganha a torre.
+        let posicao = Posicao::de_fen("r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 w - - 0 1")?;
+        let garfo = crate::regras::lance::Lance::de_texto("b5c7").ok();
+
+        let escolha = fabrica_da_versao("v5").and_then(|criar| criar(3).escolher(&posicao));
+
+        assert_eq!(escolha, garfo);
+        Ok(())
+    }
+
+    #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v4");
+        assert_eq!(nome, "v5");
     }
 }

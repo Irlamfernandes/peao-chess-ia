@@ -34,27 +34,42 @@ impl Jogador for DesenvolveAsPecas {
     /// desenvolvidas; o que ainda empatar é sorteado (v4 R2 e R3).
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
         let melhores = melhores_lances(posicao, material_ou_mate);
-        let mais = melhores
-            .iter()
-            .map(|&lance| desenvolvidas_depois(posicao, lance))
-            .max()?;
-        let que_mais_desenvolvem: Vec<Lance> = melhores
-            .into_iter()
-            .filter(|&lance| desenvolvidas_depois(posicao, lance) == mais)
-            .collect();
-        self.sorteio.sortear_entre(&que_mais_desenvolvem)
+        self.sorteio
+            .sortear_entre(&que_mais_desenvolvem(posicao, melhores))
     }
 
     /// O comentário da v3 e `· Desenvolvidas: eu 1 × 0 adversário` depois do lance (v4 R4).
     fn comentar(&self, depois: &Posicao) -> Option<String> {
-        let eu = depois.vez.oposta();
         Some(format!(
-            "{} · Desenvolvidas: eu {} × {} adversário",
+            "{} · {}",
             comentario_da_resposta(depois, material_ou_mate),
-            desenvolvidas(&depois.tabuleiro, eu),
-            desenvolvidas(&depois.tabuleiro, eu.oposta()),
+            descrever_desenvolvimento(depois)
         ))
     }
+}
+
+/// Dos lances dados, os que deixam mais peças de quem tem a vez desenvolvidas (v4 R2).
+#[must_use]
+pub fn que_mais_desenvolvem(posicao: &Posicao, lances: Vec<Lance>) -> Vec<Lance> {
+    let mais = lances
+        .iter()
+        .map(|&lance| desenvolvidas_depois(posicao, lance))
+        .max();
+    lances
+        .into_iter()
+        .filter(|&lance| Some(desenvolvidas_depois(posicao, lance)) == mais)
+        .collect()
+}
+
+/// `Desenvolvidas: eu 1 × 0 adversário`, do ponto de vista de quem acabou de jogar (v4 R4).
+#[must_use]
+pub fn descrever_desenvolvimento(depois: &Posicao) -> String {
+    let eu = depois.vez.oposta();
+    format!(
+        "Desenvolvidas: eu {} × {} adversário",
+        desenvolvidas(&depois.tabuleiro, eu),
+        desenvolvidas(&depois.tabuleiro, eu.oposta()),
+    )
 }
 
 /// Quantas peças de quem tem a vez ficam desenvolvidas depois do lance.

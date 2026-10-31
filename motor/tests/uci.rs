@@ -28,7 +28,7 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v4",
+            "id name Peao v5",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"
@@ -41,9 +41,13 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert!(linhas_do_painel[2].contains("Lance 1 · Eu (pretas): "));
     // v2 R4: a resposta prevista e o material aparecem no painel depois do lance da IA.
     assert!(painel.contains("Espero: "));
-    assert!(painel.contains("Material: eu 39 × 39 adversário (saldo 0)"));
+    // Desde a v5, o material é o do fim da sequência prevista, que muda com a sequência.
+    assert!(painel.contains(" · Material: eu "));
     // v4 R4: depois de 1.e4, ela tira uma peça de casa; as brancas ainda não tiraram nenhuma.
     assert!(painel.contains("Desenvolvidas: eu 1 × 0 adversário"));
+    // v5 R5: a sequência prevista (a resposta dele, o lance seguinte dela e a resposta seguinte).
+    assert!(painel.contains(" · depois eu: "));
+    assert!(painel.contains(" · e ele: "));
     assert!(painel.contains("  a b c d e f g h"));
     assert!(
         linhas_do_painel

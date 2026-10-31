@@ -226,7 +226,7 @@ mod testes {
         );
         assert_eq!(
             erro(&["medir", "v9"]),
-            Some("versão desconhecida: 'v9' (conhecidas: v0, v1, v2, v3, v4)".to_owned())
+            Some("versão desconhecida: 'v9' (conhecidas: v0, v1, v2, v3, v4, v5)".to_owned())
         );
         assert_eq!(
             erro(&["medir", "v0", "zero"]),

@@ -78,6 +78,7 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Jogador aleatório | `Aleatorio` | A v0: sem conhecimento, sorteia um dos lances legais |
 | Semente | `semente` | O número que inicia o sorteio; a mesma semente repete os mesmos sorteios |
 | Narração | `narracao`, `descrever` | O lance contado em português: "Cavalo de g1 para f3" |
+| Desenho do tabuleiro | `desenho`, `desenhar` | O tabuleiro em texto com os símbolos das peças (♔ ♚ ...), para o painel |
 | Veredito | `Veredito` | `Acertou`, `Equivalente`, `MelhorParaMim` ou `PiorParaMim` |
 
 ## O projeto

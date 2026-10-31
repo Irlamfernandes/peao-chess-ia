@@ -5,6 +5,7 @@
 use std::fmt;
 
 use crate::regras::cor::Cor;
+use crate::regras::tabuleiro::Tabuleiro;
 
 /// Quem fez o lance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,18 +37,44 @@ pub enum Acontecimento {
         cor: Cor,
         /// O lance contado em português.
         descricao: String,
+        /// Como ficou o tabuleiro depois do lance.
+        tabuleiro: Tabuleiro,
     },
+    /// O jogo encerrou a conversa (o UCI não conta o resultado nem o último lance do adversário).
+    FimDaPartida,
+}
+
+impl Acontecimento {
+    /// Quem jogou, se for um lance.
+    #[must_use]
+    pub const fn autor(&self) -> Option<Autor> {
+        match self {
+            Self::Lance { autor, .. } => Some(*autor),
+            _ => None,
+        }
+    }
+
+    /// O tabuleiro depois do lance, se for um lance.
+    #[must_use]
+    pub const fn tabuleiro(&self) -> Option<&Tabuleiro> {
+        match self {
+            Self::Lance { tabuleiro, .. } => Some(tabuleiro),
+            _ => None,
+        }
+    }
 }
 
 impl fmt::Display for Acontecimento {
     fn fmt(&self, formatador: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NovaPartida => write!(formatador, "══════════ Nova partida ══════════"),
+            Self::FimDaPartida => write!(formatador, "══════════ Fim da partida ══════════"),
             Self::Lance {
                 autor,
                 numero,
                 cor,
                 descricao,
+                ..
             } => write!(
                 formatador,
                 "Lance {numero} · {} ({}): {descricao}",
@@ -91,12 +118,14 @@ mod testes {
             numero: 1,
             cor: Cor::Brancas,
             descricao: "Peão de e2 para e4".to_owned(),
+            tabuleiro: Tabuleiro::inicial(),
         };
         let meu = Acontecimento::Lance {
             autor: Autor::Eu,
             numero: 1,
             cor: Cor::Pretas,
             descricao: "Cavalo de g8 para f6".to_owned(),
+            tabuleiro: Tabuleiro::inicial(),
         };
 
         assert_eq!(
@@ -107,6 +136,34 @@ mod testes {
             meu.to_string(),
             "Lance 1 · Eu (pretas): Cavalo de g8 para f6"
         );
+    }
+
+    #[test]
+    fn o_fim_da_partida_aparece_como_um_titulo() {
+        assert_eq!(
+            Acontecimento::FimDaPartida.to_string(),
+            "══════════ Fim da partida ══════════"
+        );
+    }
+
+    #[test]
+    fn so_o_lance_tem_autor_e_tabuleiro() {
+        let lance = um_lance(Autor::Eu);
+
+        assert_eq!(lance.autor(), Some(Autor::Eu));
+        assert_eq!(lance.tabuleiro(), Some(&Tabuleiro::inicial()));
+        assert_eq!(Acontecimento::NovaPartida.autor(), None);
+        assert_eq!(Acontecimento::FimDaPartida.tabuleiro(), None);
+    }
+
+    fn um_lance(autor: Autor) -> Acontecimento {
+        Acontecimento::Lance {
+            autor,
+            numero: 1,
+            cor: Cor::Brancas,
+            descricao: "Peão de e2 para e4".to_owned(),
+            tabuleiro: Tabuleiro::inicial(),
+        }
     }
 
     #[test]

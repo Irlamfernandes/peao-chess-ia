@@ -59,6 +59,8 @@ pub struct Sessao {
     partida: Partida,
     /// O último lance do adversário, com a posição de antes dele, ainda não contado ao painel.
     lance_do_adversario: Option<(Posicao, Lance)>,
+    /// Já houve partida nesta conversa? (O jogo também abre a IA só para cadastrá-la.)
+    em_partida: bool,
     jogador: Box<dyn Jogador>,
     observador: Box<dyn Observador>,
 }
@@ -70,6 +72,7 @@ impl Sessao {
         Self {
             partida: Partida::nova(Posicao::inicial()),
             lance_do_adversario: None,
+            em_partida: false,
             jogador,
             observador,
         }
@@ -88,6 +91,7 @@ impl Sessao {
     /// Refaz a partida com os lances do jogo e guarda o último, que é do adversário.
     fn montar(&mut self, inicio: Posicao, lances: &[Lance]) {
         let mut partida = Partida::nova(inicio);
+        self.em_partida = true;
         self.lance_do_adversario = lances
             .iter()
             .map(|&lance| {
@@ -142,7 +146,10 @@ fn jogar(sessao: &mut Sessao, _: &str) -> Resposta {
     Resposta::Linhas(vec![format!("bestmove {texto}")])
 }
 
-fn encerrar(_: &mut Sessao, _: &str) -> Resposta {
+/// Encerra a conversa, avisando o painel se uma partida foi jogada.
+fn encerrar(sessao: &mut Sessao, _: &str) -> Resposta {
+    let fim = sessao.em_partida.then_some(Acontecimento::FimDaPartida);
+    sessao.contar(fim);
     Resposta::Encerrar
 }
 
@@ -153,6 +160,7 @@ fn lance_contado(autor: Autor, antes: &Posicao, lance: Lance) -> Acontecimento {
         numero: antes.numero_do_lance.get(),
         cor: antes.vez,
         descricao: descrever(antes, lance),
+        tabuleiro: antes.com_lance(lance).tabuleiro,
     }
 }
 
@@ -196,9 +204,8 @@ pub fn conversar(
 #[cfg(test)]
 mod testes {
     use super::*;
-    use crate::acontecimento::{Acontecimento, Autor, Ninguem};
+    use crate::acontecimento::{Acontecimento, Ninguem};
     use crate::jogador::Aleatorio;
-    use crate::regras::cor::Cor;
     use crate::regras::lance::Lance;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -216,8 +223,9 @@ mod testes {
     }
 
     impl Gravador {
-        fn recebidos(&self) -> Vec<Acontecimento> {
-            self.0.borrow().clone()
+        /// O que o painel mostraria de cada acontecimento recebido.
+        fn recebidos(&self) -> Vec<String> {
+            self.0.borrow().iter().map(ToString::to_string).collect()
         }
     }
 
@@ -314,20 +322,28 @@ mod testes {
         assert_eq!(
             gravador.recebidos(),
             [
-                Acontecimento::Lance {
-                    autor: Autor::Adversario,
-                    numero: 2,
-                    cor: Cor::Brancas,
-                    descricao: "Cavalo de g1 para f3".to_owned(),
-                },
-                Acontecimento::Lance {
-                    autor: Autor::Eu,
-                    numero: 2,
-                    cor: Cor::Pretas,
-                    descricao: "Cavalo de g8 para f6".to_owned(),
-                },
+                "Lance 2 · Adversário (brancas): Cavalo de g1 para f3",
+                "Lance 2 · Eu (pretas): Cavalo de g8 para f6",
             ]
         );
+        Ok(())
+    }
+
+    #[test]
+    fn o_lance_leva_o_tabuleiro_de_depois_dele() -> Resultado {
+        let gravador = Gravador::default();
+        let mut sessao = Sessao::nova(
+            Box::new(Fixo(Some(Lance::de_texto("e2e4")?))),
+            Box::new(gravador.clone()),
+        );
+
+        sessao.responder("position startpos");
+        sessao.responder("go");
+
+        let esperado = Posicao::inicial()
+            .com_lance(Lance::de_texto("e2e4")?)
+            .tabuleiro;
+        assert_eq!(gravador.0.borrow()[0].tabuleiro(), Some(&esperado));
         Ok(())
     }
 
@@ -340,12 +356,7 @@ mod testes {
 
         assert_eq!(
             gravador.recebidos(),
-            [Acontecimento::Lance {
-                autor: Autor::Eu,
-                numero: 1,
-                cor: Cor::Brancas,
-                descricao: "Peão de e2 para e4".to_owned(),
-            }]
+            ["Lance 1 · Eu (brancas): Peão de e2 para e4"]
         );
         Ok(())
     }
@@ -363,12 +374,37 @@ mod testes {
     }
 
     #[test]
+    fn avisa_o_fim_da_partida_quando_o_jogo_encerra() -> Resultado {
+        let (mut sessao, gravador) = sessao_com(Fixo(Some(Lance::de_texto("e2e4")?)));
+
+        sessao.responder("position startpos");
+        sessao.responder("go");
+        sessao.responder("quit");
+
+        assert_eq!(
+            gravador.recebidos().last().map(String::as_str),
+            Some("══════════ Fim da partida ══════════")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn sem_partida_o_encerramento_nao_aparece_no_painel() {
+        let (mut sessao, gravador) = sessao_com(Fixo(None));
+
+        sessao.responder("uci");
+        sessao.responder("quit");
+
+        assert_eq!(gravador.recebidos(), Vec::<String>::new());
+    }
+
+    #[test]
     fn avisa_o_painel_da_nova_partida() {
         let (mut sessao, gravador) = sessao_com(Fixo(None));
 
         assert_eq!(sessao.responder("ucinewgame"), linhas(&[]));
 
-        assert_eq!(gravador.recebidos(), [Acontecimento::NovaPartida]);
+        assert_eq!(gravador.recebidos(), ["══════════ Nova partida ══════════"]);
     }
 
     #[test]

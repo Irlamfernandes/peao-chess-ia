@@ -5,11 +5,13 @@
 //! - `jogador`: quem escolhe o lance; cada versão da IA é um jogador.
 //! - `narracao`: o lance contado em português, para o painel.
 //! - `acontecimento`: o que o motor publica e quem acompanha (Observer).
+//! - `desenho`: o tabuleiro desenhado em texto, para o painel.
 //! - `painel`: a tela à parte onde a IA conta a partida.
 //! - `uci`: a conversa com o jogo (adaptador do protocolo UCI).
 //! - `principal`: as escolhas do ponto de entrada (modo UCI ou painel).
 
 pub mod acontecimento;
+pub mod desenho;
 pub mod jogador;
 pub mod narracao;
 pub mod painel;

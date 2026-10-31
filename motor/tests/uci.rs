@@ -36,11 +36,14 @@ fn joga_um_lance_legal_e_conta_ao_painel() -> Resultado {
     );
     assert!(respostas[4].starts_with("bestmove "));
     let linhas_do_painel: Vec<&str> = painel.lines().collect();
-    assert_eq!(linhas_do_painel[0], "══════════ Nova partida ══════════");
-    assert_eq!(
-        linhas_do_painel[1],
-        "Lance 1 · Adversário (brancas): Peão de e2 para e4"
+    assert!(linhas_do_painel[0].contains("══════════ Nova partida ══════════"));
+    assert!(linhas_do_painel[1].contains("Lance 1 · Adversário (brancas): Peão de e2 para e4"));
+    assert!(linhas_do_painel[2].contains("Lance 1 · Eu (pretas): "));
+    assert!(painel.contains("  a b c d e f g h"));
+    assert!(
+        linhas_do_painel
+            .last()
+            .is_some_and(|linha| linha.contains("Fim da partida"))
     );
-    assert!(linhas_do_painel[2].starts_with("Lance 1 · Eu (pretas): "));
     Ok(())
 }

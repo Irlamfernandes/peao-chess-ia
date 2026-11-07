@@ -10,13 +10,14 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v9 (não jogar fora a vitória). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
+- **Versão em jogo:** v10 (o resto dos livros), implementada; a medição está em andamento.
+- **v9:** **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido (regra nova):** **2** (v9, 2026-11-07). Antes dela: 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 3.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** v10 (o resto dos livros), v11 (ajustar os pesos) e v12 (rede pequena).
+- **Próximo passo:** medir a v10. Depois: v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -581,7 +582,49 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - **Nível vencido: 2.** É a primeira versão a vencer as 10 de um nível acima do 1.
   - **Comparação:** no nível 2, 10 vitórias contra 6 da v7 (teste exato de Fisher, unilateral: p ≈ 0,04): **provavelmente real**. No nível 3, 9 contra 8: **pode ser sorte**. Nenhum empate em 30 partidas: a v8 empatou 1 em 10 por repetição, e a v7 empatou 6 nos níveis 2 a 5. Não dá para separar quanto veio da busca da v8 e quanto da repetição da v9, porque a v8 parou no nível 1.
   - **Hipótese:** confirmada: venceu as 10 do nível 1 e chegou ao nível 2, onde também venceu as 10.
-- **Situação:** medida em 2026-11-07. Implementada no mesmo dia (aprovação delegada pelo usuário: "pode seguir como achar melhor"). Manifesto: `versoes/v9/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs`. É a versão que joga no PyChess.
+- **Situação:** medida em 2026-11-07. Implementada no mesmo dia (aprovação delegada pelo usuário: "pode seguir como achar melhor"). Manifesto: `versoes/v9/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs`.
+
+### v10 · O resto dos livros
+
+- **Fonte:** *Xadrez Vitorioso: Estratégias*, Seirawan e Silman, cap. 4 p. 42 e 72, cap. 5 p. 80, cap. 7 p. 119 e 123; *Xadrez Vitorioso: Táticas*, cap. 3 p. 39
+- **Citação:**
+  - *Estratégias* p. 42: "O ponto de apoio só é ideal quando não pode ser atacado por um peão inimigo [...] Para serem efetivos, os Cavalos precisam de pontos de apoio avançados."
+  - *Estratégias* p. 80: "Um Cavalo sem postos avançados é inferior a um Bispo ativo."
+  - *Estratégias* p. 119: "Em geral, um peão isolado, duplo ou atrasado, é considerado fraco. [...] um peão ou uma casa só são fracos quando podem ser atacados." E p. 123: "um peão-c atrasado numa coluna aberta (o que significa que ele ficará vulnerável a ataques)".
+  - *Táticas* p. 39: "Se a peça de maior valor for um Rei, a tática será chamada de cravada absoluta [...] a cravada absoluta é uma ameaça muito mais séria do que a relativa, porque o adversário não pode mover a peça cravada de jeito nenhum."
+  - *Estratégias* p. 72: "Não coloque a Dama numa posição vulnerável. Em geral essa peça deve ser uma das últimas a avançar."
+- **Ensinamento:** o cavalo vale mais num ponto de apoio avançado, que nenhum peão inimigo pode atacar; o peão atrasado numa coluna sem peão adversário é fraco; a peça cravada contra o próprio rei perde valor; e a dama fora de casa com qualquer peça menor ainda em casa saiu cedo demais.
+- **Por quê:** é o que ficou de fora da v7 e virou regra simples (decisão 0016). Na partida da v7 contra o nível 20, a dama andou quatro vezes com só uma peça menor em casa, e o peso da v7 só punia com duas.
+- **Pesos (nossos, não dos livros):** ponto de apoio 20, mais 10 se um peão próprio defende o cavalo; peão atrasado em coluna sem peão adversário −12; peça cravada contra o próprio rei −15; dama cedo com uma peça menor em casa −20 (com duas ou mais, a v7 já tirava 20).
+- **Requisitos:**
+  - R1: o cavalo na metade do adversário, numa casa que nenhum peão inimigo pode atacar agora nem depois de avançar, ganha pontos; com um peão próprio defendendo, ganha mais
+    - De onde vem: *Estratégias* p. 42 e 80
+    - Exemplo: cavalo em d5 defendido pelo peão de e4, sem peões pretos nas colunas c e e, vale mais que o mesmo cavalo com um peão preto em c7, que pode atacar com ...c6
+    - Como verificar: `motor/src/conhecimento/apoio.rs` → `o_cavalo_no_ponto_de_apoio_vale_mais`, `o_peao_que_defende_o_apoio_vale_mais` ✅
+  - R2: o peão atrasado (os peões próprios das colunas vizinhas estão todos à frente dele), numa coluna sem peão adversário à frente, perde pontos
+    - De onde vem: *Estratégias* p. 119 e 123
+    - Exemplo: peões brancos em b4 e c2: o de c2 é atrasado; com b2 e c2, nenhum é
+    - Como verificar: `apoio.rs` → `o_peao_atrasado_numa_coluna_aberta_e_fraco`, `com_peao_adversario_na_frente_nao_conta` ✅
+  - R3: a peça cravada contra o próprio rei por um bispo, torre ou dama inimigos perde pontos
+    - De onde vem: *Táticas* p. 39
+    - Exemplo: cavalo branco em d2 com o rei em e1 e um bispo preto em a5
+    - Como verificar: `apoio.rs` → `a_peca_cravada_no_rei_perde_pontos` ✅
+  - R4: a dama fora de casa perde pontos já com uma peça menor em casa
+    - De onde vem: *Estratégias* p. 72 e a partida da v7 contra o nível 20
+    - Exemplo: dama em d3 com o bispo de f1 ainda em casa
+    - Como verificar: `apoio.rs` → `a_dama_cedo_conta_com_uma_peca_em_casa` ✅
+  - R5: a busca da v10 é a da v9, com a nota da v7 mais estes termos; a nota continua simétrica; a v9 continua jogando como antes
+    - De onde vem: decisão 0016
+    - Exemplo: a mesma posição vista pelos dois lados dá notas opostas
+    - Como verificar: `apoio.rs` → `a_nota_da_v10_e_simetrica`, `a_v10_pensa_com_a_nota_nova` ✅
+- **Limites:**
+  - Os pesos são nossos. O livro diz que o peão atrasado só é fraco se puder ser atacado; aqui, basta a coluna estar sem peão adversário.
+  - Ficam de fora, por pedir planos de vários lances: casas fracas, espaço, base da cadeia de peões, ataque com poucas peças (*Estratégias* p. 158), as linhas de abertura e as técnicas de mate do final.
+  - A cravada relativa (contra a dama ou a torre) não conta: a busca é que tem de vê-la.
+  - Os termos novos deixam cada lance cerca de 25% mais lento, e com o mesmo orçamento ela às vezes olha um meio-lance a menos. Na posição do lance 9 da partida contra o nível 20, a v10 joga Db5 com 7 meios-lances (como a v7) e e4 com 8; a v9 joga e4 nos dois casos. Os dois lances ficam quase empatados na nota.
+- **Hipótese:** passar do nível 3, onde a v9 fez 9 vitórias em 10. Como um tropeço encerra a medição, isso depende bastante do acaso.
+- **Medição:** (em andamento)
+- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 
@@ -596,7 +639,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf` (p
 | 2. Como aproveitar uma vantagem material | 15–30 | sim (p. 15–29) | valores das peças (v1); a definição de desenvolvimento e "seja paciente e desenvolva suas forças" (p. 16, v4); "troque, troque!" (p. 26, v6 proposta); depois de ganhar material, consolidar, desenvolver e proteger o rei (p. 19); escolher um alvo e um plano (p. 20); quem está por cima deve recusar sacrifícios e cuidar do desenvolvimento (p. 25); ganhar material só vale se a mobilização acompanhar (p. 29) |
 | 3. Como barrar o contrajogo inimigo | 31–40 | regras destacadas (OCR) | "Não tente tornar o jogo excitante!" (p. 36); destruir o contrajogo com vantagem permanente (p. 39) |
 | 4. Para onde levar as peças? | 41–78 | regras destacadas (OCR) | cavalos à frente (p. 42–43), bispo em diagonal livre e bispo ruim (p. 52–53), torres em colunas abertas e na sétima (p. 59 e 65), rei ativo no final (p. 69), a dama por último (p. 72): v7 |
-| 5. Peças menores superiores | 79–94 | não | |
+| 5. Peças menores superiores | 79–94 | regras destacadas (OCR, p. 79–94) | um Cavalo sem postos avançados é inferior a um Bispo ativo (p. 80, v10) |
 | 6. Como usar os peões | 95–118 | regras destacadas (OCR) | ilhas de peões (p. 114, v7); base da cadeia (p. 113) e casas críticas (p. 108), fora da v7 |
 | 7. A criação de alvos | 119–138 | regras destacadas (OCR) | peão isolado, duplo ou atrasado é fraco (p. 119, v7: isolado e duplo) |
 | 8. O domínio territorial | 139–154 | regras destacadas (OCR) | centro bloqueado é jogo nas alas; com mais espaço, não troque (p. 140–141); fora da v7 |
@@ -613,7 +656,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 |---|---|---|
 | 1. Definições | sim | tática = "manobras que aproveitam oportunidades imediatas"; sinais de que há combinação: rei fraco, rei sem lances, peças sem defesa, peças mal protegidas |
 | 2. O ataque duplo | até a p. 34 (ataques e xeques descobertos, xeques duplos, garfos de cada peça, garfos como combinação) | o ataque duplo: "o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido" (p. 19), v5; "não deixe suas peças desprotegidas" (p. 24); "nunca dê o xeque apenas porque ele está disponível" (p. 33) |
-| 3. A cravada | não | |
+| 3. A cravada | p. 39 | cravada absoluta e relativa (p. 39, v10: a absoluta) |
 | 4. O espeto | não | |
 | 5. O Rei: táticas e combinações | não | |
 | 6. A deflexão | não | |

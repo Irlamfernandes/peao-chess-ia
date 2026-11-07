@@ -79,6 +79,9 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Orçamento de posições | `orcamento` | Quantas posições a busca pode visitar num lance; substitui o relógio (v8) |
 | Tabela de posições | `Tabela` | Onde a busca guarda o que já calculou, pela chave da posição (v8) |
 | Lance matador | `matadores` | Lance calmo que cortou a poda numa posição irmã e é olhado cedo (v8) |
+| Ponto de apoio | `ponto_de_apoio` | Casa avançada que nenhum peão inimigo pode atacar, boa para um cavalo (v10) |
+| Peão atrasado | `atrasado` | Peão cujos vizinhos de coluna estão todos à frente dele, sem peão que o defenda ao avançar (v10) |
+| Cravada | `cravada` | Peça que não pode sair da linha sem expor uma mais valiosa; contra o rei, é a cravada absoluta (v10) |
 | Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
 | Valor da peça | `valor` | Os pontos de cada peça no livro: peão 1, cavalo 3, bispo 3, torre 5, dama 9 (v1) |
 | Pontos / saldo de material | `pontos`, `saldo` | A soma dos valores de um lado; os meus pontos menos os do adversário (v1) |

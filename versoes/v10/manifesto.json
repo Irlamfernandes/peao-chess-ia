@@ -1,0 +1,30 @@
+{
+  "versao": "v10",
+  "anterior": "v9",
+  "data": "2026-11-07",
+  "nome": "O resto dos livros",
+  "livro": "Xadrez Vitorioso: Estratégias e Táticas (Yasser Seirawan e Jeremy Silman)",
+  "trechos": [
+    "Estratégias p. 42: os Cavalos precisam de pontos de apoio avançados, que não possam ser atacados por peões inimigos",
+    "Estratégias p. 80: um Cavalo sem postos avançados é inferior a um Bispo ativo",
+    "Estratégias p. 119 e 123: peão isolado, duplo ou atrasado é fraco; atrasado numa coluna aberta fica vulnerável",
+    "Táticas cap. 3 p. 39: a cravada absoluta é uma ameaça muito mais séria que a relativa",
+    "Estratégias p. 72: a Dama deve ser uma das últimas peças a avançar"
+  ],
+  "ensinamento": "Cavalo em ponto de apoio avançado vale mais; peão atrasado em coluna sem peão adversário é fraco; peça cravada contra o próprio Rei perde valor; a Dama fora de casa com qualquer peça menor ainda em casa é cedo demais.",
+  "ficha": "docs/ENSINAMENTOS.md#v10--o-resto-dos-livros",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-11-07",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Estratégias - Yasser Seirawan.pdf",
+      "sha256": "41eca998f285c2cb249afb78717fa74a1c34009a64e64d01753915fc62873928",
+      "bytes": 10388787
+    },
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    }
+  ]
+}

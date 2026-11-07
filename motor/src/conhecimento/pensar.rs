@@ -10,7 +10,7 @@ use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::{descrever_material, saldo, valor};
 use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE, VALOR_DO_MATE, nota_escrita};
 use crate::conhecimento::posicional::nota;
-use crate::conhecimento::resposta::comentario_da_resposta;
+use crate::conhecimento::resposta::{Avaliacao, comentario_da_resposta};
 use crate::conhecimento::trocas::aviso_de_trocas;
 use crate::jogador::{Aleatorio, Jogador};
 use crate::narracao::descrever;
@@ -35,6 +35,8 @@ pub struct Ajustes {
     pub poda: bool,
     /// Se conhece a partida: repetir a posição e os 50 lances empatam (v9 R1 e R2).
     pub repeticao: bool,
+    /// A nota da posição, para quem tem a vez: a da v7, ou outra (v10 R5).
+    pub avaliacao: Avaliacao,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -45,6 +47,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     tabela: true,
     poda: true,
     repeticao: false,
+    avaliacao: nota,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -293,7 +296,7 @@ impl Mente {
         ]);
         Some(posicao)
             .filter(|posicao| perto && !posicao.em_xeque())
-            .map(|posicao| nota(posicao, posicao.vez))
+            .map(|posicao| (self.ajustes.avaliacao)(posicao, posicao.vez))
             .filter(|parado| parado - margem(no) >= janela.beta)
     }
 
@@ -368,7 +371,7 @@ impl Mente {
         ]);
         let sem_esperanca = Some(posicao)
             .filter(|posicao| ultimo && !posicao.em_xeque())
-            .map(|posicao| nota(posicao, posicao.vez))
+            .map(|posicao| (self.ajustes.avaliacao)(posicao, posicao.vez))
             .filter(|parado| parado + margem(no) <= janela.alfa);
         let candidatos = lances
             .into_iter()
@@ -534,7 +537,7 @@ impl Mente {
             .map_or_else(
                 || sem_lance(posicao, no),
                 |posicao| {
-                    let parado = nota(posicao, posicao.vez);
+                    let parado = (self.ajustes.avaliacao)(posicao, posicao.vez);
                     let capturas = GERAR_CAPTURAS[usize::from(parado >= janela.beta)](posicao);
                     let capturas = self.so_as_que_rendem(posicao, capturas, parado, janela);
                     self.melhor_entre(posicao, &capturas, no.nas_capturas(), janela, parado)
@@ -788,6 +791,7 @@ impl Jogador for PensaMelhor {
 #[derive(Debug, Clone)]
 pub struct NaoJogaForaAVitoria {
     sorteio: Aleatorio,
+    ajustes: Ajustes,
     partida: Vec<Posicao>,
     olhou: u8,
     valor: i32,
@@ -798,8 +802,15 @@ impl NaoJogaForaAVitoria {
     /// O jogador, com a semente do sorteio entre lances igualmente bons.
     #[must_use]
     pub const fn com_semente(semente: u64) -> Self {
+        Self::com_ajustes(semente, AJUSTES_DA_V9)
+    }
+
+    /// O jogador com outra busca ou outra nota, como a da v10.
+    #[must_use]
+    pub const fn com_ajustes(semente: u64, ajustes: Ajustes) -> Self {
         Self {
             sorteio: Aleatorio::com_semente(semente),
+            ajustes,
             partida: Vec::new(),
             olhou: 0,
             valor: 0,
@@ -837,7 +848,7 @@ impl Jogador for NaoJogaForaAVitoria {
 
     /// Os lances de maior valor; entre eles, os que mais desenvolvem; o resto é sorteado.
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
-        let (reflexao, mente) = pensar(posicao, &self.partida, AJUSTES_DA_V9);
+        let (reflexao, mente) = pensar(posicao, &self.partida, self.ajustes);
         let candidatos = que_mais_desenvolvem(posicao, reflexao.melhores);
         let escolhido = self.sorteio.sortear_entre(&candidatos);
         self.olhou = reflexao.rodadas;
@@ -877,6 +888,7 @@ mod testes {
         tabela: true,
         poda: false,
         repeticao: false,
+        avaliacao: nota,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

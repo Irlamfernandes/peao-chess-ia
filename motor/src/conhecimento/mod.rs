@@ -3,6 +3,7 @@
 //! Cada arquivo aqui tem uma ficha no caderno (`docs/ENSINAMENTOS.md`) e um manifesto
 //! em `versoes/` (decisões 0006, 0009 e 0013). Um hook bloqueia mudanças sem versão nova.
 
+pub mod apoio;
 pub mod ataque_duplo;
 pub mod capturas;
 pub mod contar_pontos;

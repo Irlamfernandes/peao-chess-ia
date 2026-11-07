@@ -41,6 +41,12 @@ impl Placar {
         self.vitorias + self.empates + self.derrotas
     }
 
+    /// A IA venceu todas as partidas do nível? Sem partidas, não venceu (REGUA R6).
+    #[must_use]
+    pub fn venceu_todas(&self) -> bool {
+        [self.vitorias > 0, self.empates + self.derrotas == 0] == [true; 2]
+    }
+
     /// Quantos lances as partidas duraram, em média (0 se não houve partida).
     #[must_use]
     pub fn media_de_lances(&self) -> f64 {
@@ -66,9 +72,9 @@ fn lances_da_partida(desfecho: &Desfecho) -> u32 {
     u32::try_from(desfecho.lances.len().div_ceil(2)).unwrap_or(u32::MAX)
 }
 
-/// Sobe a escada a partir do nível 1, enquanto a IA vencer ao menos uma partida (REGUA R6).
+/// Sobe a escada a partir do nível 1, enquanto a IA vencer todas as partidas (REGUA R6).
 ///
-/// Para no primeiro nível sem vitória, que também entra no resultado.
+/// Para no primeiro nível com empate ou derrota, que também entra no resultado.
 ///
 /// # Errors
 /// O erro de comunicação com o adversário, que interrompe a medição.
@@ -79,19 +85,21 @@ pub fn subir_a_escada(
         .scan(true, |continuar, nivel| {
             continuar.then(|| {
                 let medido = jogar_o_nivel(nivel).map(|placar| (nivel, placar));
-                *continuar = medido.as_ref().is_ok_and(|(_, placar)| placar.vitorias > 0);
+                *continuar = medido
+                    .as_ref()
+                    .is_ok_and(|(_, placar)| placar.venceu_todas());
                 medido
             })
         })
         .collect()
 }
 
-/// O maior nível com pelo menos uma vitória, se houver (REGUA R7).
+/// O maior nível com todas as partidas vencidas, se houver (REGUA R7).
 #[must_use]
 pub fn nivel_vencido(medidos: &[(Nivel, Placar)]) -> Option<Nivel> {
     medidos
         .iter()
-        .filter(|(_, placar)| placar.vitorias > 0)
+        .filter(|(_, placar)| placar.venceu_todas())
         .map(|(nivel, _)| *nivel)
         .max()
 }
@@ -152,17 +160,19 @@ mod testes {
         assert!(Placar::default().media_de_lances().abs() < f64::EPSILON);
     }
 
+    /// O placar de um nível: tantas vitórias, e as outras das 10 partidas foram derrotas.
     fn com_vitorias(vitorias: u32) -> Placar {
         Placar {
             vitorias,
+            derrotas: 10 - vitorias,
             ..Placar::default()
         }
     }
 
-    // REGUA R6: o exemplo da ficha: 2 vitórias, 1, 0 → mede os níveis 1, 2 e 3 e para.
+    // REGUA R6: o exemplo da ficha: 10 vitórias, 10, 9 → mede os níveis 1, 2 e 3 e para.
     #[test]
-    fn sobe_enquanto_vence_e_para_no_primeiro_nivel_sem_vitoria() -> io::Result<()> {
-        let mut vitorias = [2, 1, 0, 5].into_iter();
+    fn sobe_vencendo_todas_e_para_no_primeiro_tropeco() -> io::Result<()> {
+        let mut vitorias = [10, 10, 9, 10].into_iter();
 
         let medidos = subir_a_escada(|_| Ok(com_vitorias(vitorias.next().unwrap_or(0))))?;
 
@@ -171,9 +181,24 @@ mod testes {
         Ok(())
     }
 
+    // REGUA R6: um empate também para a subida.
+    #[test]
+    fn empate_nao_sobe_de_nivel() -> io::Result<()> {
+        let nove_e_um_empate = Placar {
+            vitorias: 9,
+            empates: 1,
+            ..Placar::default()
+        };
+
+        let medidos = subir_a_escada(|_| Ok(nove_e_um_empate))?;
+
+        assert_eq!(medidos.len(), 1);
+        Ok(())
+    }
+
     #[test]
     fn vencendo_sempre_chega_ao_nivel_20() -> io::Result<()> {
-        let medidos = subir_a_escada(|_| Ok(com_vitorias(1)))?;
+        let medidos = subir_a_escada(|_| Ok(com_vitorias(10)))?;
 
         assert_eq!(medidos.len(), 20);
         Ok(())
@@ -186,13 +211,13 @@ mod testes {
         assert!(medidos.is_err());
     }
 
-    // REGUA R7: o nível vencido é o maior com alguma vitória; sem nenhuma, não há.
+    // REGUA R7: o nível vencido é o maior com todas as vitórias; sem nenhum, não há.
     #[test]
-    fn o_nivel_vencido_e_o_maior_com_alguma_vitoria() -> Result<(), Erro> {
+    fn o_nivel_vencido_e_o_maior_com_todas_as_vitorias() -> Result<(), Erro> {
         let medidos = [
-            (Nivel::novo(1).map_err(|_| "nível")?, com_vitorias(2)),
-            (Nivel::novo(2).map_err(|_| "nível")?, com_vitorias(1)),
-            (Nivel::novo(3).map_err(|_| "nível")?, com_vitorias(0)),
+            (Nivel::novo(1).map_err(|_| "nível")?, com_vitorias(10)),
+            (Nivel::novo(2).map_err(|_| "nível")?, com_vitorias(10)),
+            (Nivel::novo(3).map_err(|_| "nível")?, com_vitorias(9)),
         ];
 
         assert_eq!(nivel_vencido(&medidos), Some(medidos[1].0));

@@ -118,9 +118,9 @@ mod testes {
                 NivelMedido {
                     nivel: nivel(1)?,
                     placar: Placar {
-                        vitorias: 1,
+                        vitorias: 2,
                         empates: 0,
-                        derrotas: 1,
+                        derrotas: 0,
                         lances: 45,
                     },
                     desfechos: vec![desfecho.clone()],
@@ -160,7 +160,7 @@ mod testes {
             "{\"versao\":\"v0\",\"data\":\"2026-10-31\",\"commit\":\"abc1234\",\
              \"adversario\":\"Stockfish 16\",\"partidas_por_nivel\":2,\
              \"milissegundos_por_lance\":100,\"semente\":42,\"niveis\":[\
-             {\"nivel\":1,\"vitorias\":1,\"empates\":0,\"derrotas\":1,\"media_de_lances\":22.5},\
+             {\"nivel\":1,\"vitorias\":2,\"empates\":0,\"derrotas\":0,\"media_de_lances\":22.5},\
              {\"nivel\":2,\"vitorias\":0,\"empates\":1,\"derrotas\":1,\"media_de_lances\":15.0}\
              ],\"nivel_vencido\":1}"
         );

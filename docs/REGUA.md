@@ -13,6 +13,8 @@ A régua **não ensina nada** à IA. Ela só joga contra ela e conta os resultad
 > para ganhar o Stockfish pelo menos 1 vez, e assim vai até jogar no nível máximo, que é 20, e
 > assim vamos começar a medir em tantas partidas, tantas vitórias etc."
 
+Desde a decisão 0017, subir de nível exige vencer todas as partidas; a primeira vitória em cada nível continua sendo um marco.
+
 Ou seja, **o marco é a primeira vitória em cada nível**. A pergunta que a régua responde é:
 "com quais ensinamentos a IA ganhou pela primeira vez no nível N?". A estatística mais fina
 (muitas partidas, porcentagens, margem de erro) vem depois, quando ela já estiver ganhando.
@@ -55,14 +57,14 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - De onde vem: "tantas partidas, tantas vitórias" (o usuário). A duração mostra a evolução **antes** da primeira vitória: perder em 40 lances é melhor que perder em 15.
   - Exemplo: nível 1: 0 V, 1 E, 9 D, média de 23 lances
   - Como verificar: `motor/src/regua/placar.rs` → `o_placar_conta_os_resultados_e_os_lances`, `sem_partidas_a_media_e_zero` ✅
-- R6: a régua começa no nível 1 e **sobe enquanto a IA tiver pelo menos uma vitória** no nível. Para no primeiro nível sem vitória.
-  - De onde vem: o objetivo do usuário (ganhar uma vez para subir de nível)
-  - Exemplo: nível 1 com 2 vitórias, nível 2 com 1, nível 3 com 0 → mede os níveis 1, 2 e 3 e para
-  - Como verificar: `motor/src/regua/placar.rs` → `sobe_enquanto_vence_e_para_no_primeiro_nivel_sem_vitoria`, `vencendo_sempre_chega_ao_nivel_20`, `a_falha_do_adversario_interrompe_a_escada` ✅
-- R7: **nível vencido** = o maior nível com pelo menos uma vitória. Se não houver nenhuma vitória no nível 1, é "nenhum ainda".
-  - De onde vem: o objetivo do usuário
+- R6: a régua começa no nível 1 e **só sobe se a IA vencer todas as partidas do nível** (decisão 0017). Para no primeiro nível com empate ou derrota, que também entra no resultado.
+  - De onde vem: o usuário, em 2026-11-07: "só passa para o próximo nível se ganhar as 10 partidas". Até a v7, a régua subia com pelo menos uma vitória
+  - Exemplo: nível 1 com 10 vitórias, nível 2 com 10, nível 3 com 9 → mede os níveis 1, 2 e 3 e para
+  - Como verificar: `motor/src/regua/placar.rs` → `sobe_vencendo_todas_e_para_no_primeiro_tropeco`, `empate_nao_sobe_de_nivel`, `vencendo_sempre_chega_ao_nivel_20`, `a_falha_do_adversario_interrompe_a_escada`; `motor/src/regua/medicao.rs` → `com_uma_derrota_nao_sobe_de_nivel` ✅
+- R7: **nível vencido** = o maior nível com todas as partidas vencidas (decisão 0017). Se não houver nenhum, é "nenhum ainda".
+  - De onde vem: decisão 0017
   - Exemplo: o exemplo do R6 → nível vencido = 2
-  - Como verificar: `motor/src/regua/placar.rs` → `o_nivel_vencido_e_o_maior_com_alguma_vitoria` ✅
+  - Como verificar: `motor/src/regua/placar.rs` → `o_nivel_vencido_e_o_maior_com_todas_as_vitorias` ✅
 - R8: **marcos:** a primeira vez que alguma versão vence num nível fica registrada como marco: versão, data e a partida (PGN). O caderno mostra os marcos em "Onde estamos".
   - De onde vem: "ver o quanto de informação e o que de informação precisamos para ganhar"
   - Exemplo: "Primeira vitória no nível 1: v4 (2026-11-20), partida 7"

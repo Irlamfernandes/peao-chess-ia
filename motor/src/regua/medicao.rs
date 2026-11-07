@@ -379,13 +379,13 @@ mod testes {
     };
 
     #[test]
-    fn vencendo_alguma_em_todo_nivel_sobe_a_escada_inteira() -> io::Result<()> {
+    fn com_uma_derrota_nao_sobe_de_nivel() -> io::Result<()> {
         let adversario = AdversarioDoLouco::default();
 
         let medicao = medir_o_louco(&adversario)?;
 
         assert_eq!(medicao.adversario, "Louco 1.0");
-        assert_eq!(medicao.niveis.len(), 20);
+        assert_eq!(medicao.niveis.len(), 1);
         assert_eq!(medicao.niveis[0].placar.vitorias, 1);
         assert_eq!(medicao.niveis[0].placar.derrotas, 1);
         assert_eq!(medicao.niveis[0].desfechos[1].resultado, Resultado::Vitoria);
@@ -399,8 +399,8 @@ mod testes {
         medir_o_louco(&adversario)?;
 
         assert_eq!(
-            adversario.anotados()[..4],
-            ["preparar 1", "nova partida", "nova partida", "preparar 2"]
+            adversario.anotados(),
+            ["preparar 1", "nova partida", "nova partida"]
         );
         Ok(())
     }

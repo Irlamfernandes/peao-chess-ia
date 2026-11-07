@@ -12,7 +12,8 @@ As páginas citadas são as **impressas no livro**.
 
 - **Versão em jogo:** v6 (à frente em material, trocar peças). Medida: vitórias nos níveis 1 (1), **2 (4)**, **3 (2)** e **4 (1)**; 10 derrotas no nível 5.
 - **Nível vencido até agora:** **4** (v6, 2026-10-31). O próximo marco é a primeira vitória no nível 5.
-- **Próximo ensinamento:** v7, um **pacote** com os três livros (decisão 0015, pedido do usuário). Implementada, falta medir (`peao medir v7`).
+- **Versão implementada, falta medir:** v7, um **pacote** com os três livros (decisão 0015). Rode `peao medir v7`.
+- **Próximo passo:** v8, pensar melhor (ficha proposta, decisão 0016). Depois: v9 (o resto dos livros e o painel), v10 (ajustar os pesos) e v11 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -456,9 +457,59 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Segunda partida assistida, um teste do usuário contra o Stockfish **nível 20** (2026-10-31, de brancas): **derrota por xeque-mate no lance 25**.
     - Até o lance 12, a partida foi equilibrada (nota entre −0,08 e +0,37): Cc3, d4, Cf3, Bg5 e o roque grande no lance 8.
     - A dama andou demais (Dd3, Db5, Dxb7, Db4: quatro lances), para ganhar um peão. O peso "dama cedo" só pune com dois ou mais menores em casa, e aqui só faltava um.
-    - **O lance perdedor foi o 13 (Cb5), além do horizonte:** 13...Bxb5 14.Bxb5 a6, e o bispo cravado na coluna b caiu (16...axb5). Ela esperava 13...Db6 e deu nota +0,07. A perda vinha com um lance calmo (o peão atacando o bispo), e as capturas até o fim só olham capturas. No lance 14, ela já via a perda (−2,39).
-    - Depois, 19.bxc3 abriu o rei (19...Dxc3+), e o final de torres com material a menos terminou em mate na coluna a. No lance 23, ela já via o mate chegando ("Nota: mate contra").
+    - **Os lances que perderam a partida foram o 9 (Db5) e o 10 (Dxb7).** Correção em 2026-11-07: a primeira análise apontava o lance 13 (Cb5), mas a análise lance a lance com o Stockfish (profundidade 18, só para diagnóstico, nada disso entra na IA) mostrou que as brancas já estavam em cerca de −4,7 antes dele. Perdas: lance 9, 2,73 peões; lance 10, 1,10; lance 13, 1,02. Até o lance 8 ela perdeu no máximo 0,35 por lance.
+    - **A nota dela ficou cega por vários lances:** deu de −0,07 a +0,37 nos lances 9 a 13, com a posição real em −3 a −5. Só no lance 14 viu a perda (−2,39).
+    - **Experimento em cópia descartável do motor (2026-11-07):** na posição do lance 9, com 6 meios-lances em vez de 4, ela troca Db5 por Dd2, um lance melhor (−2,17 contra −3,67 pelo Stockfish), mas não o melhor (e4). O custo subiu de 2,8 s para 115 s. É uma posição só: indica o rumo, não prova.
+    - Depois, 18.Tf1 permitiu mate forçado, e a partida terminou em mate na coluna a. No lance 23, ela já via o mate chegando ("Nota: mate contra").
 - **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode ser o que achar melhor", com os pesos da tabela; o R14 foi ajustado na implementação, veja acima). Manifesto: `versoes/v7/manifesto.json`. Código: `motor/src/conhecimento/posicional.rs`, `capturas.rs` e `pacote.rs`. É a versão que joga no PyChess. Falta medir.
+
+### v8 · Pensar melhor: busca mais rápida e mais funda
+
+- **Fonte:** nenhum livro: é técnica de busca, pedida pelo usuário (decisão 0016). Exemplos: partida da v7 contra o nível 20.
+- **Citação:** do usuário, em 2026-11-07: "acho que podemos fazer tudo, podemos dar um salto grande".
+- **Ensinamento:** nenhuma teoria nova. Ela sabe o mesmo que a v7, mas calcula mais longe no mesmo tempo, olhando primeiro os lances mais promissores e sem repetir contas.
+- **Por quê:** na partida contra o nível 20, a nota ficou cega nos lances 9 a 13 (veja a v7). Com 6 meios-lances, ela evitou o Db5, mas levou 115 s em vez de 2,8 s. Sem ganhar velocidade, olhar mais longe não cabe numa partida.
+- **Requisitos:**
+  - R1: toda posição tem uma chave numérica; a mesma posição dá a mesma chave, e posições diferentes em peças, vez, roques ou en passant dão chaves diferentes
+    - De onde vem: necessária para o R4
+    - Exemplo: 1.Cf3 Cf6 2.Cg1 Cg8 volta à chave da posição inicial, com a mesma vez e os mesmos roques
+    - Como verificar: `a_mesma_posicao_tem_a_mesma_chave`, `a_vez_o_roque_e_o_en_passant_mudam_a_chave`
+  - R2: a busca aprofunda aos poucos (1, 2, 3... meios-lances), e cada rodada olha primeiro o melhor lance da rodada anterior
+    - De onde vem: técnica; é o que permite parar a qualquer momento com um lance pronto
+    - Exemplo: a escolha em 4 meios-lances tem o mesmo valor da busca direta da v7 em 4 meios-lances
+    - Como verificar: `aprofundar_aos_poucos_nao_muda_o_valor`
+  - R3: o limite é um orçamento de posições visitadas, não o relógio: a mesma posição com a mesma semente dá sempre o mesmo lance. Ao esgotar, vale a última rodada completa
+    - De onde vem: regra do projeto (testes determinísticos, domínio sem relógio)
+    - Exemplo: duas buscas iguais escolhem o mesmo lance; orçamento mínimo ainda devolve um lance legal
+    - Como verificar: `o_mesmo_orcamento_da_o_mesmo_lance`, `com_orcamento_minimo_ainda_joga`
+  - R4: as posições já calculadas são guardadas por chave e reaproveitadas, sem mudar o valor da busca
+    - De onde vem: técnica
+    - Exemplo: em 3 posições, o valor com a tabela é igual ao valor sem ela, na mesma profundidade
+    - Como verificar: `a_tabela_nao_muda_o_valor`
+  - R5: em xeque, a busca ganha um meio-lance a mais, até um limite
+    - De onde vem: técnica; a sequência de xeques da partida da v6 e da v7 terminava além do horizonte
+    - Exemplo: um mate com xeques seguidos, além da profundidade normal, é encontrado
+    - Como verificar: `o_xeque_prolonga_a_busca`
+  - R6: na posição do lance 9 da partida contra o nível 20, dentro do orçamento padrão, ela chega a 6 meios-lances e não joga Db5
+    - De onde vem: o experimento registrado na v7
+    - Exemplo: `r1bq1rk1/pp3ppp/n3pb2/2Pp4/8/2NQ1N2/PPP1PPPP/2KR1B1R w - - 3 9`
+    - Como verificar: `nao_repete_a_dama_em_b5`
+  - R7: tudo o que a v7 sabia continua valendo, e as versões v0 a v7 seguem jogando como antes
+    - De onde vem: decisão 0016
+    - Exemplo: os testes de R13 e R14 da v7 repetidos na v8; os testes da v7 ficam como estão
+    - Como verificar: `continua_sabendo_o_que_a_v7_sabia`
+  - R8: o painel mostra até onde ela olhou, como `· Olhei 7 meios-lances`
+    - De onde vem: visão do projeto (dizer o que pensou)
+    - Exemplo: comentário de um lance qualquer
+    - Como verificar: `comenta_ate_onde_olhou`
+- **Limites:**
+  - A nota é a mesma da v7: os pesos continuam sendo nossos, e a dama ainda sai cedo quando a busca não vê o prejuízo (o peso fica para a v9).
+  - Dd2, o lance que apareceu no experimento, ainda não era o melhor: olhar mais longe melhora, mas não resolve sozinho.
+  - O orçamento é fixo, sem gerenciar o relógio da partida: no PyChess ela pensa o mesmo em todo lance.
+  - O valor do orçamento padrão será escolhido na implementação, para dar poucos segundos por lance.
+- **Hipótese:** vencer níveis acima da v7, com menos derrotas por erros além do horizonte. Quanto, só faz sentido dizer depois de medir a v7.
+- **Medição:** (depois da implementação e da medição da v7)
+- **Situação:** proposta em 2026-11-07, esperando a aprovação do usuário
 
 ## Livros
 

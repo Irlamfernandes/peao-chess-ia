@@ -5,9 +5,10 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 ## Agora
 
-- **Fase atual:** 3. Laboratório de medição
-- **Feito até aqui:** Fases 1 e 2 concluídas. Em 2026-10-31 a v0 jogou uma partida inteira contra o Stockfish no PyChess (Ubuntu 24.04), sem nenhum lance ilegal, com o painel contando os lances ao lado.
-- **Próximo passo:** implementar a régua (`docs/REGUA.md`, decisão 0014) e medir a v0; depois, a v1 (valor das peças)
+- **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v7 implementadas, v0 a v6 medidas. Nível vencido: 4 (v6).
+- **Próximo passo:** medir a v7 (`peao medir v7`) e aprovar a ficha da v8.
+- **O grande salto (decisão 0016):** v8, pensar melhor; v9, o resto dos livros e o painel; v10, ajustar os pesos com partidas fornecidas pelo usuário; v11, rede pequena com embeddings, feita do zero.
 - **Pendências pequenas:**
   - o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª);
   - o painel não mostra o lance final do adversário nem o resultado, porque o UCI não avisa o motor do fim da partida.

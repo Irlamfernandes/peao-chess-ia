@@ -10,12 +10,13 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v9 (não jogar fora a vitória), implementada; a medição está em andamento.
+- **Versão em jogo:** v9 (não jogar fora a vitória). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido:** pela regra antiga, **9** (v7). Pela regra nova, recalculado dos placares: **1** (v7, com 10 vitórias no nível 1 e 6 no nível 2); nenhuma outra versão venceu as 10 de um nível, nem a v8.
-- **Próximo passo:** medir a v9. Depois: v10 (o resto dos livros), v11 (ajustar os pesos) e v12 (rede pequena).
+- **Nível vencido (regra nova):** **2** (v9, 2026-11-07). Antes dela: 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 3.
+- **Pela regra antiga:** 9 (v7).
+- **Próximo passo:** v10 (o resto dos livros), v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -572,8 +573,15 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Um mate dado exatamente no 100º meio-lance é contado como empate pela busca.
   - As partidas continuam sem ser salvas (REGUA R10).
 - **Hipótese:** vencer as 10 do nível 1 e chegar ao nível 2. Um tropeço encerra a medição, então isso depende bastante do acaso.
-- **Medição:** (em andamento)
-- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "pode seguir como achar melhor"). Manifesto: `versoes/v9/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:** 2026-11-07, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `ac89c83`, 3 partidas ao mesmo tempo, regra nova de subida (decisão 0017). Levou 22 minutos.
+  - Resultado:
+    - nível 1: **10 vitórias**, 0 empates, 0 derrotas (média 26,6 lances)
+    - nível 2: **10 vitórias**, 0 empates, 0 derrotas (média 31,9)
+    - nível 3: 9 vitórias, 0 empates, 1 derrota (média 36,1); a derrota foi por mate, de pretas, no lance 36 da partida 10
+    - **Nível vencido: 2.** É a primeira versão a vencer as 10 de um nível acima do 1.
+  - **Comparação:** no nível 2, 10 vitórias contra 6 da v7 (teste exato de Fisher, unilateral: p ≈ 0,04): **provavelmente real**. No nível 3, 9 contra 8: **pode ser sorte**. Nenhum empate em 30 partidas: a v8 empatou 1 em 10 por repetição, e a v7 empatou 6 nos níveis 2 a 5. Não dá para separar quanto veio da busca da v8 e quanto da repetição da v9, porque a v8 parou no nível 1.
+  - **Hipótese:** confirmada: venceu as 10 do nível 1 e chegou ao nível 2, onde também venceu as 10.
+- **Situação:** medida em 2026-11-07. Implementada no mesmo dia (aprovação delegada pelo usuário: "pode seguir como achar melhor"). Manifesto: `versoes/v9/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

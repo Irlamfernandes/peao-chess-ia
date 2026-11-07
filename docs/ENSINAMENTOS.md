@@ -10,10 +10,11 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v6 (à frente em material, trocar peças). Medida: vitórias nos níveis 1 (1), **2 (4)**, **3 (2)** e **4 (1)**; 10 derrotas no nível 5.
-- **Nível vencido até agora:** **4** (v6, 2026-10-31). O próximo marco é a primeira vitória no nível 5.
-- **Versão implementada, falta medir:** v7, um **pacote** com os três livros (decisão 0015). Rode `peao medir v7`.
-- **Próximo passo:** v8, pensar melhor (ficha proposta, decisão 0016). Depois: v9 (o resto dos livros e o painel), v10 (ajustar os pesos) e v11 (rede pequena).
+- **Versão em jogo:** v8 (pensar melhor), implementada; a medição está em andamento.
+- **Última versão medida:** v7, com vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
+- **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
+- **Nível vencido:** pela regra antiga, **9** (v7). Pela regra nova, recalculado dos placares: **1** (v7, com 10 vitórias no nível 1 e 6 no nível 2); nenhuma versão anterior venceu as 10 de um nível.
+- **Próximo passo:** medir a v8. Depois: v9 (o resto dos livros e o painel), v10 (ajustar os pesos) e v11 (rede pequena), decisão 0016.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -445,7 +446,21 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Ainda são 4 meios-lances de busca. Cada lance leva de 1 a 3 s (a v5 levava 0,2 s), então a medição demora bem mais.
   - Não dá para saber qual parte do pacote fez diferença (decisão 0015).
 - **Hipótese:** um salto grande, porque o pacote ataca os dois defeitos vistos na v6 (falta de plano e o horizonte). Esperamos vencer pelo menos uma vez nos níveis 5 e 6, mantendo as vitórias nos níveis 2 a 4. Os empates pela regra dos 50 lances devem cair, pelo rei ativo e os peões passados.
-- **Medição:** (depois da implementação)
+- **Medição:** 2026-11-07, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `f84fce4`, uma partida por vez, pela regra antiga de subida.
+  - Resultado:
+    - nível 1: **10 vitórias**, 0 empates, 0 derrotas (média 37,3 lances)
+    - nível 2: 6 V, 2 E, 2 D (média 44,6)
+    - nível 3: 8 V, 1 E, 1 D (média 42,7)
+    - nível 4: 7 V, 1 E, 2 D (média 52,9)
+    - nível 5: 5 V, 2 E, 3 D (média 52,6)
+    - nível 6: 3 V, 0 E, 7 D (média 46,2)
+    - nível 7: 4 V, 0 E, 6 D (média 50,6)
+    - nível 8: 4 V, 2 E, 4 D (média 53,4)
+    - nível 9: 2 V, 0 E, 8 D (média 34,3)
+    - nível 10: 0 V, 0 E, 10 D (média 43,7)
+    - **Nível vencido: 9** pela regra antiga (a v6 parou no 4). Pela regra nova (decisão 0017), seria 1.
+  - **Comparação com a v6:** no nível 1, 10 vitórias contra 1; no nível 5, 5 contra 0; nos níveis 6 a 9, 13 vitórias, onde a v6 nem chegou. **Melhora real:** diferença grande demais para ser sorte, mesmo com N = 10.
+  - **Hipótese:** confirmada e superada: esperávamos vencer ao menos uma vez nos níveis 5 e 6, e vieram vitórias até o nível 9. Os níveis 2 e 3 ainda têm tropeços (6 e 8 vitórias), e o nível 2 foi pior que o 3 e o 4: com N = 10, pode ser sorte. Não dá para saber qual parte do pacote fez diferença (decisão 0015).
   - Partida assistida no PyChess (2026-10-31, de brancas, nível do adversário não informado): **vitória por xeque-mate no lance 23** (Tb8#), a primeira partida assistida que ela ganha.
     - Abertura com plano: Cc3, d4, e4, Cf3, Bd3 e o **roque no lance 7**, como o plano já previa no lance 6. Nenhum lance sem plano como os da v6 (Ca3, Tg1).
     - Trocou o bispo pelo cavalo em f6 (lance 9) e dobrou os peões das pretas; a nota subiu de +0,70 para +1,60.
@@ -461,7 +476,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - **A nota dela ficou cega por vários lances:** deu de −0,07 a +0,37 nos lances 9 a 13, com a posição real em −3 a −5. Só no lance 14 viu a perda (−2,39).
     - **Experimento em cópia descartável do motor (2026-11-07):** na posição do lance 9, com 6 meios-lances em vez de 4, ela troca Db5 por Dd2, um lance melhor (−2,17 contra −3,67 pelo Stockfish), mas não o melhor (e4). O custo subiu de 2,8 s para 115 s. É uma posição só: indica o rumo, não prova.
     - Depois, 18.Tf1 permitiu mate forçado, e a partida terminou em mate na coluna a. No lance 23, ela já via o mate chegando ("Nota: mate contra").
-- **Situação:** implementada em 2026-10-31 (aprovada no mesmo dia: "pode ser o que achar melhor", com os pesos da tabela; o R14 foi ajustado na implementação, veja acima). Manifesto: `versoes/v7/manifesto.json`. Código: `motor/src/conhecimento/posicional.rs`, `capturas.rs` e `pacote.rs`. É a versão que joga no PyChess. Falta medir.
+- **Situação:** medida em 2026-11-07. Implementada em 2026-10-31 (aprovada no mesmo dia: "pode ser o que achar melhor", com os pesos da tabela; o R14 foi ajustado na implementação, veja acima). Manifesto: `versoes/v7/manifesto.json`. Código: `motor/src/conhecimento/posicional.rs`, `capturas.rs` e `pacote.rs`.
 
 ### v8 · Pensar melhor: busca mais rápida e mais funda
 
@@ -516,8 +531,8 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - A busca não conhece a história da partida: não sabe que uma repetição empata, então pode empatar uma partida ganha.
   - A velocidade ainda é baixa, cerca de 45 mil posições por segundo. O tabuleiro de casas foi mantido: trocar por outro formato ficaria para depois.
   - O painel ainda mostra a sequência prevista e o "Material" da busca de 4 meios-lances da v7, enquanto o "Olhei" é da busca nova.
-- **Hipótese:** vencer níveis acima da v7, com menos derrotas por erros além do horizonte. Quanto, só faz sentido dizer depois de medir a v7.
-- **Medição:** (depois da implementação e da medição da v7)
+- **Hipótese:** pela regra nova (decisão 0017), vencer as 10 partidas de pelo menos um nível além do 1, a começar pelo nível 2, onde a v7 fez 6 vitórias. Um tropeço encerra a medição, então o resultado depende bastante do acaso.
+- **Medição:** (em andamento)
 - **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "pode ir aprovando, já sabe o nosso plano e o objetivo"). Manifesto: `versoes/v8/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs` e `motor/src/regras/chave.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros

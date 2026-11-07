@@ -7,8 +7,9 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
 - **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v7 implementadas, v0 a v6 medidas. Nível vencido: 4 (v6).
-- **Próximo passo:** medir a v7 (`peao medir v7`) e aprovar a ficha da v8.
-- **O grande salto (decisão 0016):** v8, pensar melhor; v9, o resto dos livros e o painel; v10, ajustar os pesos com partidas fornecidas pelo usuário; v11, rede pequena com embeddings, feita do zero.
+- **Próximo passo:** v9, não jogar fora a vitória (repetição, 50 lances e painel).
+- **O grande salto (decisão 0016):** v8, pensar melhor (medida); v9, não jogar fora a vitória; v10, o resto dos livros; v11, ajustar os pesos com partidas fornecidas pelo usuário; v12, rede pequena com embeddings, feita do zero.
+- **Régua:** só sobe de nível quem vence todas as partidas (decisão 0017).
 - **Pendências pequenas:**
   - o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª);
   - o painel não mostra o lance final do adversário nem o resultado, porque o UCI não avisa o motor do fim da partida.

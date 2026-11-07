@@ -10,11 +10,12 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v8 (pensar melhor). Medida pela regra nova: 9 vitórias e 1 empate no nível 1, e a medição parou aí.
+- **Versão em jogo:** v9 (não jogar fora a vitória), implementada; a medição está em andamento.
+- **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido:** pela regra antiga, **9** (v7). Pela regra nova, recalculado dos placares: **1** (v7, com 10 vitórias no nível 1 e 6 no nível 2); nenhuma outra versão venceu as 10 de um nível, nem a v8.
-- **Próximo passo:** v9 (o resto dos livros, o painel e evitar a repetição), depois v10 (ajustar os pesos) e v11 (rede pequena), decisão 0016.
+- **Próximo passo:** medir a v9. Depois: v10 (o resto dos livros), v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -538,6 +539,41 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Comparação com a v7:** 9 V e 1 E contra 10 V no nível 1, e média de 30,6 lances contra 37,3. Com N = 10, isso **pode ser sorte** nos dois sentidos. A medição não mostra se a v8 é mais forte ou mais fraca que a v7: ela não chegou aos níveis onde a v7 perdia. As condições também mudaram (a v7 jogou uma partida por vez, pela regra antiga).
   - **Hipótese:** não confirmada: ela nem chegou ao nível 2.
 - **Situação:** medida em 2026-11-07. Implementada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando, já sabe o nosso plano e o objetivo"). Manifesto: `versoes/v8/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs` e `motor/src/regras/chave.rs`. É a versão que joga no PyChess.
+
+### v9 · Não jogar fora a vitória
+
+- **Fonte:** nenhum livro: é técnica de busca e painel (decisão 0016). Exemplo: o empate por repetição tripla da medição da v8.
+- **Citação:** do usuário, em 2026-11-07: "pode seguir como achar melhor, porém vamos fazer assim, só vai subir para o próximo nível se vencer as 10 partidas".
+- **Ensinamento:** nenhuma teoria nova. Ela passa a conhecer a partida: à frente, evita repetir a posição; atrás, aceita. Também sabe que a regra dos 50 lances empata.
+- **Por quê:** pela regra da decisão 0017, um empate encerra a medição, e a v8 parou no nível 1 por uma repetição tripla. A decisão 0016 previa o resto dos livros nesta versão; ele passa para a v10, para esta medição responder só a esta pergunta.
+- **Requisitos:**
+  - R1: a busca trata como empate (valor 0) uma posição que já apareceu na partida ou na própria sequência calculada
+    - De onde vem: a medição da v8
+    - Exemplo: à frente, o lance que repete a posição deixa de ser o escolhido; atrás, o lance que repete passa a ser o melhor
+    - Como verificar: `pensar.rs` → `a_frente_nao_repete_a_posicao`, `atras_aceita_repetir_a_posicao` ✅
+  - R2: a busca trata como empate uma posição com 100 meios-lances sem captura nem lance de peão
+    - De onde vem: as regras do xadrez, já na nossa `Partida`
+    - Exemplo: dama a mais, sem mate à vista, com o contador em 99: o valor é 0
+    - Como verificar: `pensar.rs` → `a_regra_dos_50_lances_empata` ✅
+  - R3: o árbitro da régua e o UCI mostram a partida ao jogador antes de cada lance. As versões até a v8 ignoram e jogam como antes
+    - De onde vem: necessário para o R1
+    - Exemplo: uma nova chamada do trait `Jogador`, que por padrão não faz nada
+    - Como verificar: `motor/src/regua/arbitro.rs` → `o_arbitro_mostra_a_partida_ao_jogador`; `motor/src/uci.rs` → `o_uci_mostra_a_partida_ao_jogador` ✅
+  - R4: o painel conta a sequência da busca que escolheu o lance, e o material e o aviso de trocas são do fim dessa sequência, sem a busca extra da v7
+    - De onde vem: os defeitos anotados nas partidas da v7 (saldo −8 com "À frente: busco trocas")
+    - Exemplo: atrás em material no fim da sequência, não aparece o aviso
+    - Como verificar: `pensar.rs` → `comenta_a_sequencia_da_busca`, `so_avisa_as_trocas_se_termina_a_frente` ✅
+  - R5: tudo o que a v8 sabia continua valendo, e a v8 continua jogando como antes
+    - De onde vem: decisão 0016
+    - Exemplo: os testes da v8 ficam como estão
+    - Como verificar: `pensar.rs` → `continua_sabendo_o_que_a_v8_sabia` ✅
+- **Limites:**
+  - A nota, a força de cálculo e os pesos são os da v8.
+  - Um mate dado exatamente no 100º meio-lance é contado como empate pela busca.
+  - As partidas continuam sem ser salvas (REGUA R10).
+- **Hipótese:** vencer as 10 do nível 1 e chegar ao nível 2. Um tropeço encerra a medição, então isso depende bastante do acaso.
+- **Medição:** (em andamento)
+- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "pode seguir como achar melhor"). Manifesto: `versoes/v9/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

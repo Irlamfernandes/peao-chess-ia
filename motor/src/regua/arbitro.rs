@@ -194,6 +194,7 @@ impl Mesa<'_> {
     reason = "mesma assinatura do pedido ao adversário, para caber na tabela PEDIDOS"
 )]
 fn lance_da_ia(mesa: &mut Mesa<'_>) -> io::Result<Option<Lance>> {
+    mesa.ia.ver_a_partida(mesa.partida.anteriores());
     Ok(mesa.ia.escolher(mesa.partida.posicao()))
 }
 
@@ -337,6 +338,37 @@ mod testes {
                 .escolher(posicao)
                 .map_or_else(String::new, |lance| lance.to_string()))
         }
+    }
+
+    /// Um jogador que anota quantas posições anteriores viu e sorteia o lance.
+    struct Atento {
+        vistas: Vec<usize>,
+        sorteio: Aleatorio,
+    }
+
+    impl Jogador for Atento {
+        fn ver_a_partida(&mut self, anteriores: &[Posicao]) {
+            self.vistas.push(anteriores.len());
+        }
+
+        fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
+            self.sorteio.escolher(posicao)
+        }
+    }
+
+    // v9 R3: antes de cada lance dela, a IA vê as posições anteriores da partida.
+    #[test]
+    fn o_arbitro_mostra_a_partida_ao_jogador() -> Result<(), Erro> {
+        let mut ia = Atento {
+            vistas: Vec::new(),
+            sorteio: Aleatorio::com_semente(1),
+        };
+        let mut adversario = AdversarioRoteirizado(VecDeque::from(["e7e5", "a1a1"]));
+
+        arbitrar(&mut ia, &mut adversario, Cor::Brancas)?;
+
+        assert_eq!(ia.vistas, [0, 2]);
+        Ok(())
     }
 
     // REGUA R2: duas v0 jogando entre si sempre terminam, pelas regras ou pelo limite.

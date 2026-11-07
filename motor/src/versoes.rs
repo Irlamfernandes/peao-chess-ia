@@ -7,7 +7,7 @@ use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::pacote::EstudouOsLivros;
-use crate::conhecimento::pensar::PensaMelhor;
+use crate::conhecimento::pensar::{NaoJogaForaAVitoria, PensaMelhor};
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::conhecimento::trocas::TrocaPecas;
 use crate::jogador::{Aleatorio, Jogador};
@@ -16,7 +16,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 9] = [
+const VERSOES: [(&str, Fabrica); 10] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -26,6 +26,7 @@ const VERSOES: [(&str, Fabrica); 9] = [
     ("v6", v6),
     ("v7", v7),
     ("v8", v8),
+    ("v9", v9),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -81,6 +82,11 @@ fn v7(semente: u64) -> Box<dyn Jogador> {
 /// A v8: pensar melhor, com a nota da v7 (ficha no caderno).
 fn v8(semente: u64) -> Box<dyn Jogador> {
     Box::new(PensaMelhor::com_semente(semente))
+}
+
+/// A v9: não jogar fora a vitória (ficha no caderno).
+fn v9(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -139,7 +145,7 @@ mod testes {
 
     #[test]
     fn versao_desconhecida_nao_tem_fabrica() {
-        assert!(fabrica_da_versao("v9").is_none());
+        assert!(fabrica_da_versao("v99").is_none());
     }
 
     #[test]
@@ -151,7 +157,10 @@ mod testes {
 
     #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5, v6, v7, v8");
+        assert_eq!(
+            versoes_conhecidas(),
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9"
+        );
     }
 
     #[test]
@@ -239,6 +248,6 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v8");
+        assert_eq!(nome, "v9");
     }
 }

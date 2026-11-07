@@ -1,0 +1,13 @@
+{
+  "versao": "v9",
+  "anterior": "v8",
+  "data": "2026-11-07",
+  "nome": "Não jogar fora a vitória",
+  "livro": "nenhum: técnica de busca e painel, pedidos pelo usuário",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a busca conhece a partida e sabe que repetir a posição ou chegar aos 50 lances empata; o painel conta a mesma busca que escolheu o lance.",
+  "ficha": "docs/ENSINAMENTOS.md#v9--não-jogar-fora-a-vitória",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-11-07",
+  "fontes": []
+}

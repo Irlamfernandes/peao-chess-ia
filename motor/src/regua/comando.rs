@@ -281,9 +281,9 @@ mod testes {
             Some("uso: peao medir <versão> [partidas por nível]".to_owned())
         );
         assert_eq!(
-            erro(&["medir", "v9"]),
+            erro(&["medir", "v99"]),
             Some(
-                "versão desconhecida: 'v9' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8)"
+                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9)"
                     .to_owned()
             )
         );

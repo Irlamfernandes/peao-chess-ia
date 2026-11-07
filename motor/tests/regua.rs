@@ -41,10 +41,10 @@ fn mede_a_v0_contra_um_motor_uci_e_registra_no_historico() -> Resultado {
 #[test]
 fn explica_quando_o_pedido_esta_errado() -> Resultado {
     let execucao = Command::new(env!("CARGO_BIN_EXE_peao"))
-        .args(["medir", "v9"])
+        .args(["medir", "v99"])
         .output()?;
 
     assert!(!execucao.status.success());
-    assert!(String::from_utf8(execucao.stderr)?.contains("versão desconhecida: 'v9'"));
+    assert!(String::from_utf8(execucao.stderr)?.contains("versão desconhecida: 'v99'"));
     Ok(())
 }

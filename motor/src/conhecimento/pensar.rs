@@ -6,11 +6,14 @@ use crate::conhecimento::ataque_duplo::{
 };
 use crate::conhecimento::capturas::{capturas_em_ordem, e_captura, em_ordem};
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
-use crate::conhecimento::material::valor;
+use crate::conhecimento::mate::material_ou_mate;
+use crate::conhecimento::material::{descrever_material, saldo, valor};
 use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE, VALOR_DO_MATE, nota_escrita};
 use crate::conhecimento::posicional::nota;
+use crate::conhecimento::resposta::comentario_da_resposta;
 use crate::conhecimento::trocas::aviso_de_trocas;
 use crate::jogador::{Aleatorio, Jogador};
+use crate::narracao::descrever;
 use crate::regras::lance::Lance;
 use crate::regras::movimento::casa_atacada;
 use crate::regras::peca::TipoDePeca;
@@ -30,6 +33,8 @@ pub struct Ajustes {
     pub tabela: bool,
     /// Se aceita podar por aproximação: passar a vez e olhar menos os lances tardios (v8 R9).
     pub poda: bool,
+    /// Se conhece a partida: repetir a posição e os 50 lances empatam (v9 R1 e R2).
+    pub repeticao: bool,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -39,7 +44,26 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     extensoes: 8,
     tabela: true,
     poda: true,
+    repeticao: false,
 };
+
+/// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
+pub const AJUSTES_DA_V9: Ajustes = Ajustes {
+    repeticao: true,
+    ..AJUSTES_DA_V8
+};
+
+/// Meios-lances sem captura nem lance de peão que empatam a partida (v9 R2).
+const MEIOS_LANCES_DA_REGRA_DOS_50: u32 = 100;
+
+/// O aviso de que ela busca trocas, quando a sequência termina à frente (v9 R4).
+const AVISO_DE_TROCAS: &str = " · À frente: busco trocas";
+
+/// Quantos meios-lances da sequência o painel conta (v9 R4).
+const LANCES_CONTADOS: usize = 3;
+
+/// Como o painel apresenta cada meio-lance da sequência (v9 R4).
+const ROTULOS: [&str; LANCES_CONTADOS] = ["Espero", "depois eu", "e ele"];
 
 /// Quantos meios-lances a menos a busca olha depois de passar a vez, além do próprio passe.
 const REDUCAO_DO_PASSE: u8 = 2;
@@ -185,6 +209,9 @@ const PASSOS: [fn(Melhor) -> ControlFlow<Melhor, Melhor>; 2] =
 /// Uma etapa da busca.
 type Etapa = fn(&mut Mente, &Posicao, No, Janela) -> i32;
 
+/// Uma etapa da busca que já sabe a chave da posição.
+type EtapaComChave = fn(&mut Mente, &Posicao, No, Janela, u64) -> i32;
+
 /// O que a busca lembra enquanto pensa num lance. Nasce e morre a cada lance, então a escolha
 /// só depende da posição (v8 R3).
 struct Mente {
@@ -193,12 +220,15 @@ struct Mente {
     visitadas: u64,
     matadores: [[Option<Lance>; 2]; ALTURAS],
     historico: Vec<u32>,
+    caminho: Vec<u64>,
 }
 
 impl Mente {
-    fn nova(ajustes: Ajustes) -> Self {
+    /// A mente, com as chaves das posições que contam para a repetição.
+    fn nova(ajustes: Ajustes, caminho: Vec<u64>) -> Self {
         Self {
             ajustes,
+            caminho,
             tabela: vec![None; TAMANHO_DA_TABELA],
             visitadas: 0,
             matadores: [[None; 2]; ALTURAS],
@@ -223,9 +253,24 @@ impl Mente {
         ETAPAS[etapa](self, posicao, no, janela)
     }
 
-    /// Consulta a tabela e, se ela não resolver, olha os lances.
+    /// Repetir a posição ou chegar aos 50 lances empata (v9 R1 e R2).
+    fn empata(&self, posicao: &Posicao, chave: u64) -> bool {
+        let fim_dos_50 = posicao.contador_dos_50_lances >= MEIOS_LANCES_DA_REGRA_DOS_50;
+        todas([
+            self.ajustes.repeticao,
+            [fim_dos_50, self.caminho.contains(&chave)].contains(&true),
+        ])
+    }
+
+    /// Antes de tudo, o empate: ele depende da partida, não só da posição.
     fn pelos_lances(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        const CAMINHOS: [EtapaComChave; 2] = [Mente::sem_empate, |_, _, _, _, _| 0];
         let chave = posicao.chave();
+        CAMINHOS[usize::from(self.empata(posicao, chave))](self, posicao, no, janela, chave)
+    }
+
+    /// Consulta a tabela e, se ela não resolver, olha os lances.
+    fn sem_empate(&mut self, posicao: &Posicao, no: No, janela: Janela, chave: u64) -> i32 {
         let guardada = self.consultar(chave);
         guardada
             .filter(|guardada| guardada.restantes == no.restantes)
@@ -298,7 +343,9 @@ impl Mente {
                     let (candidatos, piso) = self.sem_os_inuteis(posicao, lances, no, janela);
                     let ordem = self.ordenar(posicao, candidatos, no, primeiro);
                     let filho = no.filho(posicao.em_xeque());
+                    self.caminho.push(chave);
                     let melhor = self.melhor_entre(posicao, &ordem, filho, janela, piso);
+                    self.caminho.pop();
                     self.lembrar(posicao, (chave, no), janela, melhor);
                     melhor.valor
                 },
@@ -620,7 +667,35 @@ fn sem_lance(posicao: &Posicao, no: No) -> i32 {
 /// Aprofunda aos poucos até o orçamento acabar, e vale a última rodada completa (v8 R2 e R3).
 #[must_use]
 pub fn refletir(posicao: &Posicao, ajustes: Ajustes) -> Reflexao {
-    let mut mente = Mente::nova(ajustes);
+    refletir_na_partida(posicao, &[], ajustes)
+}
+
+/// Como [`refletir`], conhecendo as posições anteriores da partida (v9 R1).
+#[must_use]
+pub fn refletir_na_partida(
+    posicao: &Posicao,
+    anteriores: &[Posicao],
+    ajustes: Ajustes,
+) -> Reflexao {
+    pensar(posicao, anteriores, ajustes).0
+}
+
+/// As chaves que contam para a repetição: uma captura ou um lance de peão não voltam atrás,
+/// então só as posições desde o último deles podem se repetir.
+fn caminho_da_partida(posicao: &Posicao, anteriores: &[Posicao]) -> Vec<u64> {
+    let reversiveis = usize::try_from(posicao.contador_dos_50_lances).unwrap_or_default();
+    anteriores
+        .iter()
+        .rev()
+        .take(reversiveis)
+        .chain(std::iter::once(posicao))
+        .map(Posicao::chave)
+        .collect()
+}
+
+/// A busca inteira: a conclusão e a mente, que ainda sabe contar a sequência prevista.
+fn pensar(posicao: &Posicao, anteriores: &[Posicao], ajustes: Ajustes) -> (Reflexao, Mente) {
+    let mut mente = Mente::nova(ajustes, caminho_da_partida(posicao, anteriores));
     let legais = posicao.lances_legais();
     let inicio = (
         legais.clone(),
@@ -644,7 +719,20 @@ pub fn refletir(posicao: &Posicao, ajustes: Ajustes) -> Reflexao {
         [ControlFlow::Continue, ControlFlow::Break][usize::from(acabou)]((ordem, resultado))
     });
     let (ControlFlow::Continue((_, reflexao)) | ControlFlow::Break((_, reflexao))) = fim;
-    reflexao
+    (reflexao, mente)
+}
+
+impl Mente {
+    /// Os lances que a busca espera a partir da posição, seguindo a tabela.
+    fn sequencia(&self, depois: &Posicao) -> Vec<Lance> {
+        (0..LANCES_CONTADOS)
+            .scan(*depois, |posicao, _| {
+                let lance = self.consultar(posicao.chave())?.lance;
+                *posicao = posicao.com_lance(lance);
+                Some(lance)
+            })
+            .collect()
+    }
 }
 
 /// A rodada seguinte olha primeiro os melhores da anterior (v8 R2).
@@ -696,6 +784,83 @@ impl Jogador for PensaMelhor {
     }
 }
 
+/// A v9: a busca da v8, conhecendo a partida, e o painel contando essa mesma busca.
+#[derive(Debug, Clone)]
+pub struct NaoJogaForaAVitoria {
+    sorteio: Aleatorio,
+    partida: Vec<Posicao>,
+    olhou: u8,
+    valor: i32,
+    sequencia: Vec<Lance>,
+}
+
+impl NaoJogaForaAVitoria {
+    /// O jogador, com a semente do sorteio entre lances igualmente bons.
+    #[must_use]
+    pub const fn com_semente(semente: u64) -> Self {
+        Self {
+            sorteio: Aleatorio::com_semente(semente),
+            partida: Vec::new(),
+            olhou: 0,
+            valor: 0,
+            sequencia: Vec::new(),
+        }
+    }
+
+    /// A sequência contada, com o material no fim dela, e a posição final (v9 R4).
+    fn sequencia_contada(&self, depois: &Posicao) -> (String, Posicao) {
+        let eu = depois.vez.oposta();
+        let (narrados, fim) = ROTULOS.iter().zip(&self.sequencia).fold(
+            (Vec::new(), *depois),
+            |(mut narrados, posicao), (rotulo, &lance)| {
+                narrados.push(format!("{rotulo}: {}", descrever(&posicao, lance)));
+                (narrados, posicao.com_lance(lance))
+            },
+        );
+        let sequencia = format!(
+            "{} · {}",
+            narrados.join(" · "),
+            descrever_material(&fim.tabuleiro, eu)
+        );
+        let sem_sequencia = comentario_da_resposta(depois, material_ou_mate);
+        (
+            [sem_sequencia, sequencia][usize::from(!narrados.is_empty())].clone(),
+            fim,
+        )
+    }
+}
+
+impl Jogador for NaoJogaForaAVitoria {
+    fn ver_a_partida(&mut self, anteriores: &[Posicao]) {
+        self.partida = anteriores.to_vec();
+    }
+
+    /// Os lances de maior valor; entre eles, os que mais desenvolvem; o resto é sorteado.
+    fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
+        let (reflexao, mente) = pensar(posicao, &self.partida, AJUSTES_DA_V9);
+        let candidatos = que_mais_desenvolvem(posicao, reflexao.melhores);
+        let escolhido = self.sorteio.sortear_entre(&candidatos);
+        self.olhou = reflexao.rodadas;
+        self.valor = reflexao.valor;
+        self.sequencia =
+            escolhido.map_or_else(Vec::new, |lance| mente.sequencia(&posicao.com_lance(lance)));
+        escolhido
+    }
+
+    /// A sequência da busca, o material e o aviso de trocas no fim dela, e a nota (v9 R4).
+    fn comentar(&self, depois: &Posicao) -> Option<String> {
+        let (sequencia, fim) = self.sequencia_contada(depois);
+        let a_frente = saldo(&fim.tabuleiro, depois.vez.oposta()) > 0;
+        Some(format!(
+            "{sequencia} · {}{} · Olhei {} meios-lances: {}",
+            descrever_desenvolvimento(depois),
+            ["", AVISO_DE_TROCAS][usize::from(a_frente)],
+            self.olhou,
+            nota_escrita(self.valor)
+        ))
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -711,6 +876,7 @@ mod testes {
         extensoes: 0,
         tabela: true,
         poda: false,
+        repeticao: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -916,6 +1082,121 @@ mod testes {
 
         assert!(reflexao.valor >= PERTO_DO_MATE, "{}", reflexao.valor);
         assert!(!reflexao.melhores.contains(&lance("g5g6")?));
+        Ok(())
+    }
+
+    /// Como a v9 busca, até a rodada dada.
+    const COM_A_PARTIDA: Ajustes = Ajustes {
+        rodadas: 5,
+        repeticao: true,
+        ..ATE_A_RODADA_4
+    };
+
+    // v9 R1: à frente, ela troca o lance que repetiria a posição.
+    #[test]
+    fn a_frente_nao_repete_a_posicao() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen("7k/8/8/8/8/8/8/KQ6 w - - 10 40")?;
+        let sem_partida = refletir(&posicao, COM_A_PARTIDA);
+        let preferido = *sem_partida.melhores.first().ok_or("sem lance")?;
+        let ja_vista = [posicao.com_lance(preferido)];
+
+        let reflexao = refletir_na_partida(&posicao, &ja_vista, COM_A_PARTIDA);
+
+        assert!(!reflexao.melhores.contains(&preferido));
+        assert!(reflexao.valor > 0);
+        Ok(())
+    }
+
+    // v9 R1: atrás, repetir é o melhor que ela tem.
+    #[test]
+    fn atras_aceita_repetir_a_posicao() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen("2q4k/8/8/8/8/8/8/KR6 w - - 10 40")?;
+        let repete = lance("b1b2")?;
+        let ja_vista = [posicao.com_lance(repete)];
+
+        let reflexao = refletir_na_partida(&posicao, &ja_vista, COM_A_PARTIDA);
+
+        assert_eq!(reflexao.valor, 0);
+        assert_eq!(reflexao.melhores, [repete]);
+        Ok(())
+    }
+
+    // v9 R2: com o contador no fim, a vantagem não vale nada.
+    #[test]
+    fn a_regra_dos_50_lances_empata() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen("7k/8/8/8/8/8/8/KQ6 w - - 99 90")?;
+
+        assert_eq!(refletir(&posicao, COM_A_PARTIDA).valor, 0);
+        Ok(())
+    }
+
+    // v9 R5: o que a v8 sabia continua valendo.
+    #[test]
+    fn continua_sabendo_o_que_a_v8_sabia() -> Result<(), Erro> {
+        let diagrama_10 = Posicao::de_fen("r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 w - - 0 1")?;
+        let mate_em_um = Posicao::de_fen("7k/8/6K1/8/8/8/8/Q7 w - - 0 1")?;
+        let mut jogador = NaoJogaForaAVitoria::com_semente(1);
+
+        assert_eq!(jogador.escolher(&diagrama_10), Some(lance("b5c7")?));
+        assert_eq!(jogador.escolher(&mate_em_um), Some(lance("a1a8")?));
+        Ok(())
+    }
+
+    // v9 R1 e R3: o jogador usa a partida que recebeu.
+    #[test]
+    fn o_jogador_evita_a_posicao_que_viu_na_partida() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen("7k/8/8/8/8/8/8/KQ6 w - - 10 40")?;
+        let mut sem_partida = NaoJogaForaAVitoria::com_semente(1);
+        let preferido = sem_partida.escolher(&posicao).ok_or("sem lance")?;
+        let mut jogador = NaoJogaForaAVitoria::com_semente(1);
+
+        jogador.ver_a_partida(&[posicao.com_lance(preferido)]);
+
+        assert_ne!(jogador.escolher(&posicao), Some(preferido));
+        Ok(())
+    }
+
+    // v9 R4: a sequência contada é a da busca que escolheu o lance.
+    #[test]
+    fn comenta_a_sequencia_da_busca() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let mut jogador = NaoJogaForaAVitoria::com_semente(1);
+
+        let escolhido = jogador.escolher(&posicao).ok_or("sem lance")?;
+        let comentario = jogador
+            .comentar(&posicao.com_lance(escolhido))
+            .ok_or("sem comentário")?;
+
+        assert!(comentario.starts_with("Espero: "), "{comentario}");
+        assert!(comentario.contains(" · Material: eu "), "{comentario}");
+        assert!(comentario.contains(" · Olhei "), "{comentario}");
+        Ok(())
+    }
+
+    // v9 R4: o aviso de trocas depende do material no fim da sequência.
+    #[test]
+    fn so_avisa_as_trocas_se_termina_a_frente() -> Result<(), Erro> {
+        let a_frente = Posicao::de_fen("4k3/8/8/8/8/8/P7/4K3 w - - 0 1")?;
+        let atras = Posicao::de_fen("4k3/p7/8/8/8/8/8/4K3 w - - 0 1")?;
+        let comentario = |posicao: &Posicao| {
+            let mut jogador = NaoJogaForaAVitoria::com_semente(1);
+            let escolhido = jogador.escolher(posicao)?;
+            jogador.comentar(&posicao.com_lance(escolhido))
+        };
+
+        assert!(comentario(&a_frente).is_some_and(|texto| texto.contains("À frente")));
+        assert!(comentario(&atras).is_some_and(|texto| !texto.contains("À frente")));
+        Ok(())
+    }
+
+    // Sem nada calculado, ela só diz por que não há resposta.
+    #[test]
+    fn sem_sequencia_comenta_a_posicao() -> Result<(), Erro> {
+        let mate = Posicao::de_fen("Q6k/8/6K1/8/8/8/8/8 b - - 0 1")?;
+
+        let comentario = NaoJogaForaAVitoria::com_semente(1).comentar(&mate);
+
+        assert!(comentario.is_some_and(|texto| texto.starts_with("Xeque-mate")));
         Ok(())
     }
 

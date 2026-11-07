@@ -147,6 +147,7 @@ fn jogar(sessao: &mut Sessao, _: &str) -> Resposta {
         .lance_do_adversario
         .take()
         .map(|(antes, lance)| lance_contado(Autor::Adversario, &antes, lance));
+    sessao.jogador.ver_a_partida(sessao.partida.anteriores());
     let escolhido = sessao.jogador.escolher(&posicao);
     let meu = escolhido.map(|lance| lance_contado(Autor::Eu, &posicao, lance));
     let comentario = escolhido
@@ -218,7 +219,7 @@ mod testes {
     use crate::acontecimento::{Acontecimento, Ninguem};
     use crate::jogador::Aleatorio;
     use crate::regras::lance::Lance;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::rc::Rc;
 
     type Resultado = Result<(), Box<dyn std::error::Error>>;
@@ -290,6 +291,31 @@ mod testes {
             sessao.responder("uci"),
             linhas(&["id name Peao v1", "id author Irlam Fernandes", "uciok"])
         );
+    }
+
+    /// Um jogador que anota quantas posições anteriores viu.
+    struct Atento(Rc<Cell<usize>>);
+
+    impl Jogador for Atento {
+        fn ver_a_partida(&mut self, anteriores: &[Posicao]) {
+            self.0.set(anteriores.len());
+        }
+
+        fn escolher(&mut self, _posicao: &Posicao) -> Option<Lance> {
+            None
+        }
+    }
+
+    // v9 R3: antes do lance, o jogador vê as posições anteriores da partida.
+    #[test]
+    fn o_uci_mostra_a_partida_ao_jogador() {
+        let vistas = Rc::new(Cell::new(0));
+        let (mut sessao, _) = sessao_com(Atento(Rc::clone(&vistas)));
+
+        sessao.responder("position startpos moves e2e4 e7e5");
+        sessao.responder("go");
+
+        assert_eq!(vistas.get(), 2);
     }
 
     // v1 R6: o comentário do jogador vai para o painel logo depois do lance dele.

@@ -30,6 +30,12 @@ impl Partida {
         &self.atual
     }
 
+    /// As posições anteriores, da primeira até a última antes da atual.
+    #[must_use]
+    pub fn anteriores(&self) -> &[Posicao] {
+        &self.anteriores
+    }
+
     /// Joga o lance, se for legal na posição atual.
     ///
     /// # Errors

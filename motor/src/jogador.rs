@@ -16,6 +16,11 @@ pub trait Jogador {
     /// O lance escolhido, ou `None` se não houver lance legal (mate ou afogamento).
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance>;
 
+    /// Mostra as posições anteriores da partida, antes de cada lance (v9 R3).
+    ///
+    /// Quem não pensa na repetição ignora.
+    fn ver_a_partida(&mut self, _anteriores: &[Posicao]) {}
+
     /// O que o jogador tem a dizer da posição depois do lance dele, para o painel.
     ///
     /// Quem não sabe nada (a v0) não tem o que dizer.

@@ -39,8 +39,9 @@ fn semente_sorteada() -> u64 {
 }
 
 fn conversar_com_o_jogo(_: &[String], caminho: &Path) -> io::Result<()> {
-    // No jogo, joga sempre a versão mais recente do caderno.
-    let (versao, fabrica) = versoes::mais_recente();
+    // No jogo, joga a versão mais recente do caderno, a menos que a variável peça outra.
+    let pedida = std::env::var(principal::VARIAVEL_DA_VERSAO).ok();
+    let (versao, fabrica) = versoes::versao_pedida(pedida.as_deref());
     let mut sessao = uci::Sessao::nova(
         versao,
         fabrica(semente_sorteada()),

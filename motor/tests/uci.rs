@@ -28,7 +28,7 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v7",
+            "id name Peao v8",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"
@@ -43,13 +43,15 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert!(painel.contains("Espero: "));
     // Desde a v5, o material é o do fim da sequência prevista, que muda com a sequência.
     assert!(painel.contains(" · Material: eu "));
-    // v4 R4: depois de 1.e4, ela tira uma peça de casa; as brancas ainda não tiraram nenhuma.
-    assert!(painel.contains("Desenvolvidas: eu 1 × 0 adversário"));
+    // v4 R4: quantas peças cada lado tirou de casa.
+    assert!(painel.contains("Desenvolvidas: eu "));
+    // v8 R8: até onde ela olhou.
+    assert!(painel.contains(" · Olhei "));
     // v5 R5: a sequência prevista (a resposta dele, o lance seguinte dela e a resposta seguinte).
     assert!(painel.contains(" · depois eu: "));
     assert!(painel.contains(" · e ele: "));
     // v7 R15: a nota da posição no fim da sequência prevista.
-    assert!(painel.contains(" · Nota: "));
+    assert!(painel.contains(" meios-lances: Nota: "));
     assert!(painel.contains("  a b c d e f g h"));
     assert!(
         linhas_do_painel

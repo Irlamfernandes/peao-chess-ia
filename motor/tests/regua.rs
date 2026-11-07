@@ -19,6 +19,7 @@ fn mede_a_v0_contra_um_motor_uci_e_registra_no_historico() -> Resultado {
         .args(["medir", "v0", "2"])
         .current_dir(&raiz)
         .env("PEAO_ADVERSARIO", peao)
+        .env("PEAO_VERSAO", "v1")
         .env("PEAO_PAINEL", raiz.join("painel.txt"))
         .output()?;
 
@@ -28,11 +29,11 @@ fn mede_a_v0_contra_um_motor_uci_e_registra_no_historico() -> Resultado {
     assert!(
         relato.starts_with("Medindo a v0 (2 partidas por nível)\nNível 1 · partida 1 (brancas): ")
     );
-    assert!(relato.contains("\nAdversário: Peao v7\n"));
+    assert!(relato.contains("\nAdversário: Peao v1\n"));
     assert!(relato.contains("\nNível vencido: "));
     assert_eq!(historico.lines().count(), 1);
     assert!(historico.contains("\"versao\":\"v0\""));
-    assert!(historico.contains("\"adversario\":\"Peao v7\""));
+    assert!(historico.contains("\"adversario\":\"Peao v1\""));
     Ok(())
 }
 

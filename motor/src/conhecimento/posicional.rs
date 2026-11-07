@@ -107,7 +107,8 @@ pub fn material(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
 /// adversário, mais as trocas quando alguém está à frente (v7 R1 a R10).
 #[must_use]
 pub fn nota(posicao: &Posicao, eu: Cor) -> i32 {
-    nota_do_lado(posicao, eu) - nota_do_lado(posicao, eu.oposta()) + trocas(posicao, eu)
+    let comum = Comum::de(posicao);
+    nota_do_lado(&comum, eu) - nota_do_lado(&comum, eu.oposta()) + trocas(posicao, eu)
 }
 
 /// Pontos do livro em centipeões.
@@ -115,60 +116,76 @@ fn em_centipeoes(pontos: u32) -> i32 {
     i32::try_from(pontos).unwrap_or_default() * CENTIPEOES_POR_PONTO
 }
 
-/// O que uma cor precisa saber da posição para dar nota às próprias peças.
-struct Lado<'a> {
+/// O que vale para os dois lados, calculado uma vez por nota: as peças, as casas iniciais, se
+/// é final e onde estão os peões.
+struct Comum<'a> {
     posicao: &'a Posicao,
-    cor: Cor,
+    pecas: Vec<(Casa, Peca)>,
     inicial: Tabuleiro,
     no_final: bool,
-    menores_em_casa: usize,
-    bispos: usize,
     peoes: [Vec<Casa>; 2],
 }
 
+impl<'a> Comum<'a> {
+    fn de(posicao: &'a Posicao) -> Self {
+        let pecas: Vec<_> = posicao.tabuleiro.pecas().collect();
+        let peoes_da = |cor| {
+            pecas
+                .iter()
+                .filter(|&&(_, peca)| peca == Peca::nova(TipoDePeca::Peao, cor))
+                .map(|&(casa, _)| casa)
+                .collect()
+        };
+        let peoes = [peoes_da(Cor::Brancas), peoes_da(Cor::Pretas)];
+        Self {
+            posicao,
+            inicial: Tabuleiro::inicial(),
+            no_final: no_final(&pecas),
+            peoes,
+            pecas,
+        }
+    }
+}
+
+/// O que uma cor precisa saber da posição para dar nota às próprias peças.
+struct Lado<'a> {
+    comum: &'a Comum<'a>,
+    cor: Cor,
+    menores_em_casa: usize,
+    bispos: usize,
+}
+
 /// A nota das peças de uma cor.
-fn nota_do_lado(posicao: &Posicao, cor: Cor) -> i32 {
-    let lado = Lado::de(posicao, cor);
-    posicao
-        .tabuleiro
-        .pecas()
-        .filter(|&(_, peca)| peca.cor == cor)
-        .map(|(casa, peca)| nota_da_peca(&lado, casa, peca))
+fn nota_do_lado(comum: &Comum, cor: Cor) -> i32 {
+    let lado = Lado::de(comum, cor);
+    comum
+        .pecas
+        .iter()
+        .filter(|&&(_, peca)| peca.cor == cor)
+        .map(|&(casa, peca)| nota_da_peca(&lado, casa, peca))
         .sum()
 }
 
 impl<'a> Lado<'a> {
-    fn de(posicao: &'a Posicao, cor: Cor) -> Self {
-        let inicial = Tabuleiro::inicial();
+    fn de(comum: &'a Comum<'a>, cor: Cor) -> Self {
         let minhas = || {
-            posicao
-                .tabuleiro
-                .pecas()
-                .filter(move |&(_, peca)| peca.cor == cor)
+            comum
+                .pecas
+                .iter()
+                .filter(move |&&(_, peca)| peca.cor == cor)
         };
         let menores_em_casa = minhas()
-            .filter(|&(_, peca)| e_menor(peca))
-            .filter(|&(casa, peca)| inicial.peca_em(casa) == Some(peca))
+            .filter(|&&(_, peca)| e_menor(peca))
+            .filter(|&&(casa, peca)| comum.inicial.peca_em(casa) == Some(peca))
             .count();
         let bispos = minhas()
-            .filter(|&(_, peca)| peca.tipo == TipoDePeca::Bispo)
+            .filter(|&&(_, peca)| peca.tipo == TipoDePeca::Bispo)
             .count();
-        let peoes_da = |cor| {
-            posicao
-                .tabuleiro
-                .pecas()
-                .filter(|&(_, peca)| peca == Peca::nova(TipoDePeca::Peao, cor))
-                .map(|(casa, _)| casa)
-                .collect()
-        };
         Self {
-            posicao,
+            comum,
             cor,
-            inicial,
-            no_final: no_final(&posicao.tabuleiro),
             menores_em_casa,
             bispos,
-            peoes: [peoes_da(Cor::Brancas), peoes_da(Cor::Pretas)],
         }
     }
 
@@ -179,19 +196,19 @@ impl<'a> Lado<'a> {
 
     /// Os peões de uma cor, com a casa.
     fn peoes(&self, cor: Cor) -> impl Iterator<Item = Casa> + '_ {
-        self.peoes[cor.indice()].iter().copied()
+        self.comum.peoes[cor.indice()].iter().copied()
     }
 
     /// A peça saiu da casa onde começou?
     fn desenvolvida(&self, casa: Casa, peca: Peca) -> bool {
-        self.inicial.peca_em(casa) != Some(peca)
+        self.comum.inicial.peca_em(casa) != Some(peca)
     }
 }
 
 /// O material de cada peça e os termos do tipo dela, menos a falta de defesa (v7 R8).
 fn nota_da_peca(lado: &Lado, casa: Casa, peca: Peca) -> i32 {
     let sem_defesa = PRECISA_DE_DEFESA[peca.tipo.indice()]
-        & !casa_atacada(&lado.posicao.tabuleiro, casa, lado.cor);
+        & !casa_atacada(&lado.comum.posicao.tabuleiro, casa, lado.cor);
     em_centipeoes(valor(peca.tipo))
         + TERMOS[peca.tipo.indice()](lado, casa, peca)
         + SEM_DEFESA[usize::from(sem_defesa)]
@@ -203,22 +220,20 @@ fn e_menor(peca: Peca) -> bool {
 }
 
 /// Sem damas, ou com no máximo uma torre e uma peça menor de cada lado além dos peões (v7 R9).
-fn no_final(tabuleiro: &Tabuleiro) -> bool {
-    let sem_damas = !tabuleiro
-        .pecas()
-        .any(|(_, peca)| peca.tipo == TipoDePeca::Dama);
+fn no_final(pecas: &[(Casa, Peca)]) -> bool {
+    let sem_damas = !pecas.iter().any(|(_, peca)| peca.tipo == TipoDePeca::Dama);
     let poucas_pecas = [Cor::Brancas, Cor::Pretas]
         .iter()
-        .all(|&cor| pecas_sem_peoes(tabuleiro, cor) <= PECAS_DO_FINAL);
+        .all(|&cor| pecas_sem_peoes(pecas, cor) <= PECAS_DO_FINAL);
     sem_damas | poucas_pecas
 }
 
 /// Os pontos das peças da cor, sem contar os peões.
-fn pecas_sem_peoes(tabuleiro: &Tabuleiro, cor: Cor) -> u32 {
-    tabuleiro
-        .pecas()
-        .filter(|&(_, peca)| peca.cor == cor)
-        .filter(|&(_, peca)| peca.tipo != TipoDePeca::Peao)
+fn pecas_sem_peoes(pecas: &[(Casa, Peca)], cor: Cor) -> u32 {
+    pecas
+        .iter()
+        .filter(|(_, peca)| peca.cor == cor)
+        .filter(|(_, peca)| peca.tipo != TipoDePeca::Peao)
         .map(|(_, peca)| valor(peca.tipo))
         .sum()
 }
@@ -247,7 +262,7 @@ fn termo_do_cavalo(lado: &Lado, casa: Casa, peca: Peca) -> i32 {
 
 /// Bispo: centro, desenvolvimento, diagonais livres, bispo ruim e par de bispos (v7 R2, R3 e R6).
 fn termo_do_bispo(lado: &Lado, casa: Casa, peca: Peca) -> i32 {
-    let alcance = i32::try_from(destinos(lado.posicao, casa, peca).len()).unwrap_or_default();
+    let alcance = i32::try_from(destinos(lado.comum.posicao, casa, peca).len()).unwrap_or_default();
     let cor_da_casa = (casa.coluna() + casa.fileira()) % 2;
     let peoes_na_cor = lado
         .peoes(lado.cor)
@@ -279,7 +294,7 @@ fn termo_da_dama(lado: &Lado, casa: Casa, peca: Peca) -> i32 {
 /// Rei: seguro antes do final, ativo no final (v7 R4 e R9).
 fn termo_do_rei(lado: &Lado, casa: Casa, peca: Peca) -> i32 {
     const FASES: [Termo; 2] = [rei_antes_do_final, rei_no_final];
-    FASES[usize::from(lado.no_final)](lado, casa, peca)
+    FASES[usize::from(lado.comum.no_final)](lado, casa, peca)
 }
 
 /// Antes do final (com damas): rocado atrás dos peões vale mais; no centro, perde (v7 R4).

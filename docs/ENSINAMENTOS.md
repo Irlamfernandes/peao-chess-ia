@@ -473,43 +473,52 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - R1: toda posição tem uma chave numérica; a mesma posição dá a mesma chave, e posições diferentes em peças, vez, roques ou en passant dão chaves diferentes
     - De onde vem: necessária para o R4
     - Exemplo: 1.Cf3 Cf6 2.Cg1 Cg8 volta à chave da posição inicial, com a mesma vez e os mesmos roques
-    - Como verificar: `a_mesma_posicao_tem_a_mesma_chave`, `a_vez_o_roque_e_o_en_passant_mudam_a_chave`
+    - Como verificar: `motor/src/regras/chave.rs` → `a_mesma_posicao_tem_a_mesma_chave`, `a_vez_o_roque_e_o_en_passant_mudam_a_chave` ✅
   - R2: a busca aprofunda aos poucos (1, 2, 3... meios-lances), e cada rodada olha primeiro o melhor lance da rodada anterior
     - De onde vem: técnica; é o que permite parar a qualquer momento com um lance pronto
     - Exemplo: a escolha em 4 meios-lances tem o mesmo valor da busca direta da v7 em 4 meios-lances
-    - Como verificar: `aprofundar_aos_poucos_nao_muda_o_valor`
+    - Como verificar: `pensar.rs` → `aprofundar_aos_poucos_nao_muda_o_valor` ✅
   - R3: o limite é um orçamento de posições visitadas, não o relógio: a mesma posição com a mesma semente dá sempre o mesmo lance. Ao esgotar, vale a última rodada completa
     - De onde vem: regra do projeto (testes determinísticos, domínio sem relógio)
     - Exemplo: duas buscas iguais escolhem o mesmo lance; orçamento mínimo ainda devolve um lance legal
-    - Como verificar: `o_mesmo_orcamento_da_o_mesmo_lance`, `com_orcamento_minimo_ainda_joga`
+    - Como verificar: `pensar.rs` → `o_mesmo_orcamento_da_o_mesmo_lance`, `com_orcamento_minimo_ainda_joga` ✅
   - R4: as posições já calculadas são guardadas por chave e reaproveitadas, sem mudar o valor da busca
     - De onde vem: técnica
     - Exemplo: em 3 posições, o valor com a tabela é igual ao valor sem ela, na mesma profundidade
-    - Como verificar: `a_tabela_nao_muda_o_valor`
+    - Como verificar: `pensar.rs` → `a_tabela_nao_muda_o_valor` ✅
   - R5: em xeque, a busca ganha um meio-lance a mais, até um limite
     - De onde vem: técnica; a sequência de xeques da partida da v6 e da v7 terminava além do horizonte
     - Exemplo: um mate com xeques seguidos, além da profundidade normal, é encontrado
-    - Como verificar: `o_xeque_prolonga_a_busca`
+    - Como verificar: `pensar.rs` → `o_xeque_prolonga_a_busca` ✅
   - R6: na posição do lance 9 da partida contra o nível 20, dentro do orçamento padrão, ela chega a 6 meios-lances e não joga Db5
     - De onde vem: o experimento registrado na v7
     - Exemplo: `r1bq1rk1/pp3ppp/n3pb2/2Pp4/8/2NQ1N2/PPP1PPPP/2KR1B1R w - - 3 9`
-    - Como verificar: `nao_repete_a_dama_em_b5`
+    - Como verificar: `pensar.rs` → `nao_repete_a_dama_em_b5` ✅
   - R7: tudo o que a v7 sabia continua valendo, e as versões v0 a v7 seguem jogando como antes
     - De onde vem: decisão 0016
     - Exemplo: os testes de R13 e R14 da v7 repetidos na v8; os testes da v7 ficam como estão
-    - Como verificar: `continua_sabendo_o_que_a_v7_sabia`
-  - R8: o painel mostra até onde ela olhou, como `· Olhei 7 meios-lances`
+    - Como verificar: `pensar.rs` → `continua_sabendo_o_que_a_v7_sabia` ✅
+  - R8: o painel mostra até onde ela olhou e a nota dessa busca, como `· Olhei 7 meios-lances: Nota: +0,35`
     - De onde vem: visão do projeto (dizer o que pensou)
     - Exemplo: comentário de um lance qualquer
-    - Como verificar: `comenta_ate_onde_olhou`
+    - Como verificar: `pensar.rs` → `comenta_ate_onde_olhou`; `motor/tests/uci.rs` → `a_versao_mais_recente_joga_e_conta_ao_painel` ✅
+  - R9 (acrescentado na implementação, com a aprovação delegada): a busca pode podar por aproximação, com uma chave para desligar: passar a vez (só com peças além dos peões), olhar menos os lances calmos tardios, parar quando a nota parada decide perto do horizonte e deixar de olhar capturas que não rendem. Sem a chave, o R2 e o R4 continuam exatos
+    - De onde vem: técnica. Sem isso, o orçamento só chegava a 6 meios-lances em 20 s
+    - Exemplo: na posição do R6, com 100 mil posições, ela olha mais longe com a poda do que sem
+    - Como verificar: `pensar.rs` → `podar_olha_mais_longe`, `so_com_peoes_nao_passa_a_vez` ✅
+- **Mudanças técnicas (sem conhecimento novo):** nenhum valor mudou nas versões antigas (o perft e os testes da v7 conferem).
+  - Conferir o xeque a cada lance era o maior gasto. Agora só confere quem pode expor o rei: o próprio rei, uma peça alinhada com ele, o en passant, ou qualquer lance se ele já estiver em xeque. Gerar os lances caiu de 56 µs para 12 µs.
+  - Os raios das peças não criam mais listas, e a nota da posição calcula uma vez o que vale para os dois lados. A nota caiu de 20 µs para cerca de 10 µs.
+  - A variável `PEAO_VERSAO` escolhe outra versão para jogar pelo UCI. O teste da régua usa a v1 como adversário e caiu de 110 s para 1 s.
 - **Limites:**
   - A nota é a mesma da v7: os pesos continuam sendo nossos, e a dama ainda sai cedo quando a busca não vê o prejuízo (o peso fica para a v9).
-  - Dd2, o lance que apareceu no experimento, ainda não era o melhor: olhar mais longe melhora, mas não resolve sozinho.
-  - O orçamento é fixo, sem gerenciar o relógio da partida: no PyChess ela pensa o mesmo em todo lance.
-  - O valor do orçamento padrão será escolhido na implementação, para dar poucos segundos por lance.
+  - O orçamento é fixo (200 mil posições, cerca de 3 a 5 s por lance nesta máquina, de 7 a 8 meios-lances), sem gerenciar o relógio da partida: no PyChess ela pensa o mesmo em todo lance, e pode perder por tempo em partidas rápidas.
+  - A busca não conhece a história da partida: não sabe que uma repetição empata, então pode empatar uma partida ganha.
+  - A velocidade ainda é baixa, cerca de 45 mil posições por segundo. O tabuleiro de casas foi mantido: trocar por outro formato ficaria para depois.
+  - O painel ainda mostra a sequência prevista e o "Material" da busca de 4 meios-lances da v7, enquanto o "Olhei" é da busca nova.
 - **Hipótese:** vencer níveis acima da v7, com menos derrotas por erros além do horizonte. Quanto, só faz sentido dizer depois de medir a v7.
 - **Medição:** (depois da implementação e da medição da v7)
-- **Situação:** proposta em 2026-11-07, esperando a aprovação do usuário
+- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "pode ir aprovando, já sabe o nosso plano e o objetivo"). Manifesto: `versoes/v8/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs` e `motor/src/regras/chave.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

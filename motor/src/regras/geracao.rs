@@ -30,33 +30,71 @@ const CONDICOES_DO_ROQUE: [CondicaoDoRoque; 4] = [
     caminho_seguro,
 ];
 
+/// O rei que o lance não pode expor.
+#[derive(Debug, Clone, Copy)]
+struct ReiAProteger {
+    casa: Option<Casa>,
+    em_xeque: bool,
+}
+
+impl ReiAProteger {
+    /// Fora do xeque, só o próprio rei ou uma peça na mesma linha que ele pode expô-lo: uma
+    /// peça longe de qualquer linha do rei não abre caminho até ele.
+    fn pode_ser_exposto_por(self, lance: Lance) -> bool {
+        self.em_xeque | self.casa.is_some_and(|rei| alinhadas(rei, lance.origem))
+    }
+}
+
+/// As casas são iguais ou estão na mesma coluna, fileira ou diagonal?
+fn alinhadas(uma: Casa, outra: Casa) -> bool {
+    let colunas = uma.coluna().abs_diff(outra.coluna());
+    let fileiras = uma.fileira().abs_diff(outra.fileira());
+    [colunas == 0, fileiras == 0, colunas == fileiras].contains(&true)
+}
+
 impl Posicao {
     /// Os lances legais de quem tem a vez.
     #[must_use]
     pub fn lances_legais(&self) -> Vec<Lance> {
-        self.lances_pseudolegais()
-            .into_iter()
-            .filter(|lance| !self.com_lance(*lance).rei_atacado(self.vez))
-            .collect()
+        self.lances_legais_que(|_| true)
     }
 
     /// Os lances legais que passam no filtro. O filtro vem antes de conferir o xeque, então
     /// só os lances escolhidos pagam essa conferência (as capturas da busca, por exemplo).
     #[must_use]
     pub fn lances_legais_que(&self, filtro: impl Fn(Lance) -> bool) -> Vec<Lance> {
+        let rei = self.rei_a_proteger();
         self.lances_pseudolegais()
-            .into_iter()
             .filter(|&lance| filtro(lance))
-            .filter(|lance| !self.com_lance(*lance).rei_atacado(self.vez))
+            .filter(|&lance| self.nao_expoe(rei, lance))
             .collect()
     }
 
     /// Existe algum lance legal? Para no primeiro, sem gerar todos (mate e afogamento).
     #[must_use]
     pub fn tem_lance_legal(&self) -> bool {
+        let rei = self.rei_a_proteger();
         self.lances_pseudolegais()
-            .into_iter()
-            .any(|lance| !self.com_lance(lance).rei_atacado(self.vez))
+            .any(|lance| self.nao_expoe(rei, lance))
+    }
+
+    /// O rei de quem tem a vez, e se ele já está em xeque.
+    fn rei_a_proteger(&self) -> ReiAProteger {
+        ReiAProteger {
+            casa: self.tabuleiro.casa_do_rei(self.vez),
+            em_xeque: self.em_xeque(),
+        }
+    }
+
+    /// O lance deixa o próprio rei a salvo? Só confere de verdade quando ele pode expor o rei.
+    fn nao_expoe(&self, rei: ReiAProteger, lance: Lance) -> bool {
+        !(rei.pode_ser_exposto_por(lance) | self.e_en_passant_do_lance(lance))
+            || !self.com_lance(lance).rei_atacado(self.vez)
+    }
+
+    /// O en passant tira do tabuleiro um peão que não está na casa de destino: pode abrir linha.
+    fn e_en_passant_do_lance(&self, lance: Lance) -> bool {
+        self.en_passant == Some(lance.destino)
     }
 
     /// O rei de quem tem a vez está atacado?
@@ -72,13 +110,12 @@ impl Posicao {
     }
 
     /// Lances que seguem o movimento das peças, sem olhar se o próprio rei fica em xeque.
-    fn lances_pseudolegais(&self) -> Vec<Lance> {
+    fn lances_pseudolegais(&self) -> impl Iterator<Item = Lance> + '_ {
         self.tabuleiro
             .pecas()
             .filter(|(_, peca)| peca.cor == self.vez)
             .flat_map(|(origem, peca)| self.lances_da_peca(origem, peca))
             .chain(self.lances_de_roque())
-            .collect()
     }
 
     fn lances_da_peca(&self, origem: Casa, peca: Peca) -> Vec<Lance> {

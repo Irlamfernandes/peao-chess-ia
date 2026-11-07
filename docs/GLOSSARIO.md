@@ -74,6 +74,11 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Ataque duplo / garfo | `ataque_duplo` | Atacar duas peças de uma vez, para que o adversário só salve uma; o garfo é feito por uma peça só (v5) |
 | Meio-lance | `meio_lance` | O lance de um lado só; um lance completo tem dois meios-lances (brancas e pretas) |
 | Poda alfa-beta | `alfa`, `beta` | Deixar de olhar respostas que já não podem mudar a escolha; dá o mesmo lance que olhar tudo, mais rápido |
+| Chave da posição | `chave` | Número que identifica a posição: peças, vez, roques e en passant (v8) |
+| Aprofundar aos poucos | `rodada` | Buscar com 1, 2, 3... meios-lances, usando cada rodada para ordenar a seguinte (v8) |
+| Orçamento de posições | `orcamento` | Quantas posições a busca pode visitar num lance; substitui o relógio (v8) |
+| Tabela de posições | `Tabela` | Onde a busca guarda o que já calculou, pela chave da posição (v8) |
+| Lance matador | `matadores` | Lance calmo que cortou a poda numa posição irmã e é olhado cedo (v8) |
 | Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
 | Valor da peça | `valor` | Os pontos de cada peça no livro: peão 1, cavalo 3, bispo 3, torre 5, dama 9 (v1) |
 | Pontos / saldo de material | `pontos`, `saldo` | A soma dos valores de um lado; os meus pontos menos os do adversário (v1) |

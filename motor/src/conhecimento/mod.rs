@@ -10,6 +10,7 @@ pub mod desenvolvimento;
 pub mod mate;
 pub mod material;
 pub mod pacote;
+pub mod pensar;
 pub mod posicional;
 pub mod resposta;
 pub mod trocas;

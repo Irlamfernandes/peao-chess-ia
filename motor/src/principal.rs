@@ -24,6 +24,9 @@ pub enum Modo {
 /// A variável de ambiente que muda onde fica o arquivo do painel.
 pub const VARIAVEL_DO_PAINEL: &str = "PEAO_PAINEL";
 
+/// A variável de ambiente que pede outra versão para jogar pelo UCI.
+pub const VARIAVEL_DA_VERSAO: &str = "PEAO_VERSAO";
+
 /// O nome do arquivo do painel, na pasta temporária, quando a variável não diz outro.
 pub const ARQUIVO_DO_PAINEL: &str = "peao-painel.txt";
 

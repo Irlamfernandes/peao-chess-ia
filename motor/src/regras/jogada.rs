@@ -19,6 +19,17 @@ const EFEITOS_NO_TABULEIRO: [Efeito; 3] = [
 ];
 
 impl Posicao {
+    /// A mesma posição com a vez do outro lado, e sem en passant: é o que a busca usa para
+    /// perguntar "e se eu pudesse não jogar?" (v8 R9). Não existe nas regras do xadrez.
+    #[must_use]
+    pub fn com_a_vez_passada(&self) -> Self {
+        Self {
+            vez: self.vez.oposta(),
+            en_passant: None,
+            ..*self
+        }
+    }
+
     /// A posição depois do lance (padrão Command: o lance vira uma posição nova; a antiga não muda).
     ///
     /// Não confere se o lance é legal: isso é papel de [`Posicao::lances_legais`].
@@ -126,6 +137,16 @@ mod testes {
     use crate::regras::posicao::Posicao;
 
     type Resultado = Result<(), Box<dyn std::error::Error>>;
+
+    #[test]
+    fn passar_a_vez_so_muda_a_vez_e_tira_o_en_passant() -> Resultado {
+        let posicao = Posicao::de_fen("4k3/8/8/8/4Pp2/8/8/4K3 b - e3 3 9")?;
+
+        let passada = posicao.com_a_vez_passada();
+
+        assert_eq!(passada.para_fen(), "4k3/8/8/8/4Pp2/8/8/4K3 w - - 3 9");
+        Ok(())
+    }
 
     /// O FEN depois de jogar os lances, um depois do outro, a partir do FEN dado.
     fn depois(fen: &str, lances: &[&str]) -> Result<String, Box<dyn std::error::Error>> {

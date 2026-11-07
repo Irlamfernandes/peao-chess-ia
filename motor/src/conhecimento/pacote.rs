@@ -16,7 +16,7 @@ use crate::regras::posicao::Posicao;
 pub const VALOR_DO_MATE: i32 = 100_000;
 
 /// Abaixo disso, mas perto do mate, ainda é mate (o mate mais próximo vale um pouco mais).
-const PERTO_DO_MATE: i32 = VALOR_DO_MATE - 1_000;
+pub const PERTO_DO_MATE: i32 = VALOR_DO_MATE - 1_000;
 
 /// O critério da v7: a nota da posição inteira e as capturas até o fim (v7 R1 a R12).
 pub const CRITERIO_DA_V7: Criterio = Criterio {

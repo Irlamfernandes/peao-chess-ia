@@ -1,0 +1,937 @@
+//! v8 · Pensar melhor: a nota da v7 com uma busca mais rápida e mais funda (decisão 0016).
+//! Não vem de livro: é técnica de busca. Ficha: `docs/ENSINAMENTOS.md`, v8.
+
+use crate::conhecimento::ataque_duplo::{
+    INFINITO, Janela, comentario_da_sequencia, somar_aos_melhores,
+};
+use crate::conhecimento::capturas::{capturas_em_ordem, e_captura, em_ordem};
+use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
+use crate::conhecimento::material::valor;
+use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE, VALOR_DO_MATE, nota_escrita};
+use crate::conhecimento::posicional::nota;
+use crate::conhecimento::trocas::aviso_de_trocas;
+use crate::jogador::{Aleatorio, Jogador};
+use crate::regras::lance::Lance;
+use crate::regras::movimento::casa_atacada;
+use crate::regras::peca::TipoDePeca;
+use crate::regras::posicao::Posicao;
+use std::ops::ControlFlow;
+
+/// O quanto a busca pode pensar em cada lance.
+#[derive(Debug, Clone, Copy)]
+pub struct Ajustes {
+    /// Quantas posições a busca pode visitar (v8 R3).
+    pub orcamento: u64,
+    /// Até que rodada aprofundar (v8 R2).
+    pub rodadas: u8,
+    /// Quantos meios-lances a mais uma sequência de xeques pode ganhar (v8 R5).
+    pub extensoes: u8,
+    /// Se guarda as posições já calculadas (v8 R4).
+    pub tabela: bool,
+    /// Se aceita podar por aproximação: passar a vez e olhar menos os lances tardios (v8 R9).
+    pub poda: bool,
+}
+
+/// Os ajustes com que a v8 joga.
+pub const AJUSTES_DA_V8: Ajustes = Ajustes {
+    orcamento: 200_000,
+    rodadas: 40,
+    extensoes: 8,
+    tabela: true,
+    poda: true,
+};
+
+/// Quantos meios-lances a menos a busca olha depois de passar a vez, além do próprio passe.
+const REDUCAO_DO_PASSE: u8 = 2;
+
+/// A partir de quantos meios-lances restantes vale podar por aproximação.
+const RESTANTES_PARA_PODAR: u8 = 3;
+
+/// Até quantos meios-lances restantes a nota parada já decide, por meio-lance de margem.
+const RESTANTES_DA_MARGEM: u8 = 3;
+const MARGEM_POR_MEIO_LANCE: i32 = 120;
+
+/// Nas capturas até o fim: quanto além do ganho uma captura ainda pode render.
+const MARGEM_DA_CAPTURA: i32 = 200;
+
+/// A partir de que posição na ordem um lance calmo é tardio.
+const LANCE_TARDIO: usize = 3;
+
+/// A partir de que posição na ordem ele é muito tardio, e perde mais um meio-lance.
+const LANCE_MUITO_TARDIO: usize = 10;
+
+/// Quantas posições a tabela guarda: uma potência de 2, para a chave virar índice com uma máscara.
+const TAMANHO_DA_TABELA: usize = 1 << 19;
+
+/// Até que altura da busca se guardam os lances matadores.
+const ALTURAS: usize = 128;
+
+/// Quantos pares de casas de origem e destino existem, para o histórico.
+const PARES_DE_CASAS: usize = 64 * 64;
+
+/// O que a busca concluiu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reflexao {
+    /// Os lances de maior valor na última rodada completa.
+    pub melhores: Vec<Lance>,
+    /// O valor deles, para quem tem a vez.
+    pub valor: i32,
+    /// Quantas rodadas se completaram: é até onde ela olhou, em meios-lances.
+    pub rodadas: u8,
+}
+
+/// O que um valor guardado garante: `[no máximo, exato, no mínimo]`.
+#[derive(Debug, Clone, Copy)]
+enum Limite {
+    Superior,
+    Exato,
+    Inferior,
+}
+
+/// Uma posição já calculada.
+#[derive(Debug, Clone, Copy)]
+struct Guardada {
+    chave: u64,
+    restantes: u8,
+    valor: i32,
+    limite: Limite,
+    lance: Lance,
+}
+
+impl Guardada {
+    /// O valor guardado, se ele já resolve esta janela. Só vale com a mesma profundidade, para
+    /// a tabela nunca mudar o resultado (v8 R4).
+    fn resolve(self, no: No, janela: Janela) -> Option<i32> {
+        let valor = valor_na_altura(self.valor, no.altura);
+        [valor <= janela.alfa, true, valor >= janela.beta][self.limite as usize].then_some(valor)
+    }
+}
+
+/// O mate é contado a partir da posição guardada, não da raiz: a mesma posição pode aparecer em
+/// alturas diferentes.
+const fn valor_para_guardar(valor: i32, altura: i32) -> i32 {
+    valor + altura * valor.signum() * (valor.abs() >= PERTO_DO_MATE) as i32
+}
+
+/// O inverso de [`valor_para_guardar`].
+const fn valor_na_altura(valor: i32, altura: i32) -> i32 {
+    valor - altura * valor.signum() * (valor.abs() >= PERTO_DO_MATE) as i32
+}
+
+/// Onde a busca está: quantos meios-lances faltam, a distância da raiz e o que resta prolongar.
+#[derive(Debug, Clone, Copy)]
+struct No {
+    restantes: u8,
+    altura: i32,
+    extensoes: u8,
+    pode_passar: bool,
+}
+
+impl No {
+    /// O nó seguinte. Quem está em xeque não gasta meio-lance, enquanto houver extensão (v8 R5).
+    fn filho(self, em_xeque: bool) -> Self {
+        let prolonga = u8::from(todas([em_xeque, self.extensoes > 0]));
+        Self {
+            restantes: self.restantes + prolonga - 1,
+            altura: self.altura + 1,
+            extensoes: self.extensoes - prolonga,
+            pode_passar: true,
+        }
+    }
+
+    /// Depois de passar a vez: olha menos, e o outro lado não pode passar também.
+    const fn depois_do_passe(self) -> Self {
+        Self {
+            restantes: self.restantes.saturating_sub(REDUCAO_DO_PASSE + 1),
+            altura: self.altura + 1,
+            pode_passar: false,
+            ..self
+        }
+    }
+
+    /// O mesmo nó, olhando menos meios-lances.
+    const fn reduzido(self, reducao: u8) -> Self {
+        Self {
+            restantes: self.restantes.saturating_sub(reducao),
+            ..self
+        }
+    }
+}
+
+/// O melhor até agora num nó.
+#[derive(Debug, Clone, Copy)]
+struct Melhor {
+    valor: i32,
+    lance: Option<Lance>,
+    alfa: i32,
+}
+
+impl Melhor {
+    /// Diante de mais um lance, fica com o de maior valor.
+    fn com(self, valor: i32, lance: Lance) -> Self {
+        let trocou = usize::from(valor > self.valor);
+        Self {
+            valor: [self.valor, valor][trocou],
+            lance: [self.lance, Some(lance)][trocou],
+            alfa: self.alfa.max(valor),
+        }
+    }
+}
+
+/// Continuar olhando ou cortar: `[continua, corta]`.
+const PASSOS: [fn(Melhor) -> ControlFlow<Melhor, Melhor>; 2] =
+    [ControlFlow::Continue, ControlFlow::Break];
+
+/// Uma etapa da busca.
+type Etapa = fn(&mut Mente, &Posicao, No, Janela) -> i32;
+
+/// O que a busca lembra enquanto pensa num lance. Nasce e morre a cada lance, então a escolha
+/// só depende da posição (v8 R3).
+struct Mente {
+    ajustes: Ajustes,
+    tabela: Vec<Option<Guardada>>,
+    visitadas: u64,
+    matadores: [[Option<Lance>; 2]; ALTURAS],
+    historico: Vec<u32>,
+}
+
+impl Mente {
+    fn nova(ajustes: Ajustes) -> Self {
+        Self {
+            ajustes,
+            tabela: vec![None; TAMANHO_DA_TABELA],
+            visitadas: 0,
+            matadores: [[None; 2]; ALTURAS],
+            historico: vec![0; PARES_DE_CASAS],
+        }
+    }
+
+    const fn esgotou(&self) -> bool {
+        self.visitadas >= self.ajustes.orcamento
+    }
+
+    /// O valor da posição para quem tem a vez. Esgotado o orçamento, a rodada será descartada.
+    fn valor(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        const ETAPAS: [Etapa; 4] = [
+            Mente::pelos_lances,
+            Mente::capturas,
+            |_, _, _, _| 0,
+            |_, _, _, _| 0,
+        ];
+        self.visitadas += 1;
+        let etapa = usize::from(no.restantes == 0) + 2 * usize::from(self.esgotou());
+        ETAPAS[etapa](self, posicao, no, janela)
+    }
+
+    /// Consulta a tabela e, se ela não resolver, olha os lances.
+    fn pelos_lances(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        let chave = posicao.chave();
+        let guardada = self.consultar(chave);
+        guardada
+            .filter(|guardada| guardada.restantes == no.restantes)
+            .and_then(|guardada| guardada.resolve(no, janela))
+            .or_else(|| self.nota_ja_decide(posicao, no, janela))
+            .or_else(|| self.passar_a_vez(posicao, no, janela))
+            .unwrap_or_else(|| {
+                let primeiro = guardada.map(|guardada| guardada.lance);
+                self.calcular(posicao, no, janela, (chave, primeiro))
+            })
+    }
+
+    /// Perto do horizonte, se a nota parada passa de `beta` com folga, não há o que olhar
+    /// (v8 R9).
+    fn nota_ja_decide(&self, posicao: &Posicao, no: No, janela: Janela) -> Option<i32> {
+        let perto = todas([
+            self.ajustes.poda,
+            no.restantes <= RESTANTES_DA_MARGEM,
+            janela.beta < PERTO_DO_MATE,
+        ]);
+        Some(posicao)
+            .filter(|posicao| perto && !posicao.em_xeque())
+            .map(|posicao| nota(posicao, posicao.vez))
+            .filter(|parado| parado - margem(no) >= janela.beta)
+    }
+
+    /// Se mesmo passando a vez o valor corta a poda, um lance de verdade cortaria também
+    /// (v8 R9). Só com peças além dos peões: num final de peões, ter de jogar pode ser ruim.
+    fn passar_a_vez(&mut self, posicao: &Posicao, no: No, janela: Janela) -> Option<i32> {
+        let vale = todas([
+            self.ajustes.poda,
+            no.pode_passar,
+            no.restantes >= RESTANTES_PARA_PODAR,
+            janela.beta < PERTO_DO_MATE,
+        ]);
+        Some(posicao)
+            .filter(|posicao| vale && !posicao.em_xeque() && tem_pecas(posicao))
+            .map(|posicao| {
+                let janela_do_passe = Janela {
+                    alfa: -janela.beta,
+                    beta: 1 - janela.beta,
+                };
+                -self.valor(
+                    &posicao.com_a_vez_passada(),
+                    no.depois_do_passe(),
+                    janela_do_passe,
+                )
+            })
+            .filter(|&valor| valor >= janela.beta)
+    }
+
+    fn consultar(&self, chave: u64) -> Option<Guardada> {
+        self.tabela[indice_na_tabela(chave)]
+            .filter(|guardada| todas([self.ajustes.tabela, guardada.chave == chave]))
+    }
+
+    /// Olha os lances ou, sem nenhum, conclui que é mate ou afogamento.
+    fn calcular(
+        &mut self,
+        posicao: &Posicao,
+        no: No,
+        janela: Janela,
+        (chave, primeiro): (u64, Option<Lance>),
+    ) -> i32 {
+        Some(posicao.lances_legais())
+            .filter(|lances| !lances.is_empty())
+            .map_or_else(
+                || sem_lance(posicao, no),
+                |lances| {
+                    let (candidatos, piso) = self.sem_os_inuteis(posicao, lances, no, janela);
+                    let ordem = self.ordenar(posicao, candidatos, no, primeiro);
+                    let filho = no.filho(posicao.em_xeque());
+                    let melhor = self.melhor_entre(posicao, &ordem, filho, janela, piso);
+                    self.lembrar(posicao, (chave, no), janela, melhor);
+                    melhor.valor
+                },
+            )
+    }
+
+    /// No último meio-lance, se a nota parada nem com folga chega a `alfa`, um lance calmo não
+    /// muda nada: sobram as capturas, e o valor parte da nota parada (v8 R9).
+    fn sem_os_inuteis(
+        &self,
+        posicao: &Posicao,
+        lances: Vec<Lance>,
+        no: No,
+        janela: Janela,
+    ) -> (Vec<Lance>, i32) {
+        let ultimo = todas([
+            self.ajustes.poda,
+            no.restantes == 1,
+            janela.alfa > -PERTO_DO_MATE,
+        ]);
+        let sem_esperanca = Some(posicao)
+            .filter(|posicao| ultimo && !posicao.em_xeque())
+            .map(|posicao| nota(posicao, posicao.vez))
+            .filter(|parado| parado + margem(no) <= janela.alfa);
+        let candidatos = lances
+            .into_iter()
+            .filter(|&lance| sem_esperanca.is_none() || e_captura(posicao, lance))
+            .collect();
+        (candidatos, sem_esperanca.unwrap_or(-INFINITO))
+    }
+
+    /// Olha os lances com a janela que vai fechando, e para quando um deles corta a poda.
+    fn melhor_entre(
+        &mut self,
+        posicao: &Posicao,
+        lances: &[Lance],
+        filho: No,
+        janela: Janela,
+        piso: i32,
+    ) -> Melhor {
+        let inicio = Melhor {
+            valor: piso,
+            lance: None,
+            alfa: janela.alfa.max(piso),
+        };
+        let fim = lances
+            .iter()
+            .enumerate()
+            .try_fold(inicio, |melhor, (indice, &lance)| {
+                let valor = self.valor_do_lance(posicao, (indice, lance), filho, janela, melhor);
+                let novo = melhor.com(valor, lance);
+                PASSOS[usize::from(novo.alfa >= janela.beta)](novo)
+            });
+        let (ControlFlow::Continue(melhor) | ControlFlow::Break(melhor)) = fim;
+        melhor
+    }
+
+    /// O primeiro lance é olhado por inteiro. Os outros só precisam mostrar que não superam o
+    /// melhor, com a janela fechada e, se forem tardios, mais curtos; se superarem, olha de novo.
+    fn valor_do_lance(
+        &mut self,
+        posicao: &Posicao,
+        (indice, lance): (usize, Lance),
+        filho: No,
+        janela: Janela,
+        melhor: Melhor,
+    ) -> i32 {
+        let depois = posicao.com_lance(lance);
+        let fechada = Janela {
+            alfa: -melhor.alfa - 1,
+            beta: -melhor.alfa,
+        };
+        let reducao = self.reducao(posicao, (indice, lance), filho, &depois);
+        (indice > 0)
+            .then(|| -self.valor(&depois, filho.reduzido(reducao), fechada))
+            .filter(|&valor| valor <= melhor.alfa)
+            .unwrap_or_else(|| {
+                let inteira = Janela {
+                    alfa: -janela.beta,
+                    beta: -melhor.alfa,
+                };
+                -self.valor(&depois, filho, inteira)
+            })
+    }
+
+    /// Quantos meios-lances a menos olhar: lances calmos e tardios raramente são os melhores
+    /// (v8 R9). Capturas, xeques e respostas a xeque ficam inteiros.
+    fn reducao(
+        &self,
+        posicao: &Posicao,
+        (indice, lance): (usize, Lance),
+        filho: No,
+        depois: &Posicao,
+    ) -> u8 {
+        let tardio = todas([
+            self.ajustes.poda,
+            indice >= LANCE_TARDIO,
+            filho.restantes >= RESTANTES_PARA_PODAR,
+        ]);
+        let calmo =
+            tardio && !e_captura(posicao, lance) && !posicao.em_xeque() && !depois.em_xeque();
+        u8::from(calmo) * (1 + u8::from(indice >= LANCE_MUITO_TARDIO))
+    }
+
+    /// Guarda o resultado na tabela e premia o lance calmo que cortou a poda.
+    fn lembrar(
+        &mut self,
+        posicao: &Posicao,
+        (chave, no): (u64, No),
+        janela: Janela,
+        melhor: Melhor,
+    ) {
+        let limite = [Limite::Superior, Limite::Exato, Limite::Inferior]
+            [usize::from(melhor.valor > janela.alfa) + usize::from(melhor.valor >= janela.beta)];
+        self.tabela[indice_na_tabela(chave)] = melhor.lance.map(|lance| Guardada {
+            chave,
+            restantes: no.restantes,
+            valor: valor_para_guardar(melhor.valor, no.altura),
+            limite,
+            lance,
+        });
+        melhor
+            .lance
+            .filter(|&lance| (melhor.valor >= janela.beta) & !e_captura(posicao, lance))
+            .into_iter()
+            .for_each(|lance| self.premiar(lance, no));
+    }
+
+    /// O lance calmo que cortou a poda será olhado cedo nas posições parecidas.
+    fn premiar(&mut self, lance: Lance, no: No) {
+        let matadores = &mut self.matadores[altura_na_tabela(no)];
+        *matadores = [
+            Some(lance),
+            matadores[usize::from(matadores[0] == Some(lance))],
+        ];
+        self.historico[par_de_casas(lance)] += u32::from(no.restantes).pow(2);
+    }
+
+    /// Primeiro o lance guardado, depois as capturas, os matadores e os calmos pelo histórico.
+    /// Só muda a velocidade da poda, nunca o valor.
+    fn ordenar(
+        &self,
+        posicao: &Posicao,
+        lances: Vec<Lance>,
+        no: No,
+        primeiro: Option<Lance>,
+    ) -> Vec<Lance> {
+        let matadores = self.matadores[altura_na_tabela(no)];
+        let mut ordem = em_ordem(posicao, lances);
+        ordem.sort_by_cached_key(|&lance| {
+            let grupo = [3, 2 * u32::from(!matadores.contains(&Some(lance))), 1, 0];
+            let calmo =
+                usize::from(e_captura(posicao, lance)) + 2 * usize::from(primeiro == Some(lance));
+            (
+                grupo[calmo.min(2) + usize::from(calmo >= 2)],
+                u32::MAX - self.historico[par_de_casas(lance)],
+            )
+        });
+        ordem
+    }
+
+    /// Quando os meios-lances acabam, as capturas seguem até o fim, como na v7 (v7 R11).
+    fn capturas(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        const CASOS: [Etapa; 2] = [Mente::fora_do_xeque, Mente::em_xeque];
+        CASOS[usize::from(posicao.em_xeque())](self, posicao, no, janela)
+    }
+
+    /// Em xeque, não dá para parar: todas as respostas; sem nenhuma, é mate.
+    fn em_xeque(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        Some(posicao.lances_legais())
+            .filter(|lances| !lances.is_empty())
+            .map_or_else(
+                || sem_lance(posicao, no),
+                |lances| {
+                    let ordem = em_ordem(posicao, lances);
+                    self.melhor_entre(posicao, &ordem, no.nas_capturas(), janela, -INFINITO)
+                        .valor
+                },
+            )
+    }
+
+    /// Fora do xeque: parar ou capturar; sem nenhum lance legal, é afogamento.
+    fn fora_do_xeque(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
+        Some(posicao)
+            .filter(|posicao| posicao.tem_lance_legal())
+            .map_or_else(
+                || sem_lance(posicao, no),
+                |posicao| {
+                    let parado = nota(posicao, posicao.vez);
+                    let capturas = GERAR_CAPTURAS[usize::from(parado >= janela.beta)](posicao);
+                    let capturas = self.so_as_que_rendem(posicao, capturas, parado, janela);
+                    self.melhor_entre(posicao, &capturas, no.nas_capturas(), janela, parado)
+                        .valor
+                },
+            )
+    }
+
+    /// Fora as capturas que não alcançam `alfa` nem com folga e as que entregam uma peça maior
+    /// por uma menor defendida (v8 R9).
+    fn so_as_que_rendem(
+        &self,
+        posicao: &Posicao,
+        capturas: Vec<Lance>,
+        parado: i32,
+        janela: Janela,
+    ) -> Vec<Lance> {
+        const PODAS: [PodaDasCapturas; 2] = [|_, capturas, _, _| capturas, sem_as_que_nao_rendem];
+        PODAS[usize::from(self.ajustes.poda)](posicao, capturas, parado, janela)
+    }
+
+    /// Uma rodada na raiz. Cada lance é olhado com a janela logo abaixo do melhor até agora,
+    /// para a poda não esconder os empates, que o desenvolvimento desempata depois.
+    fn rodada(&mut self, posicao: &Posicao, lances: &[Lance], rodada: u8) -> (i32, Vec<Lance>) {
+        let filho = No {
+            restantes: rodada - 1,
+            altura: 1,
+            extensoes: self.ajustes.extensoes,
+            pode_passar: true,
+        };
+        lances
+            .iter()
+            .fold((-INFINITO, Vec::new()), |(melhor, melhores), &lance| {
+                let janela = Janela {
+                    alfa: -INFINITO,
+                    beta: 1 - melhor,
+                };
+                let valor = -self.valor(&posicao.com_lance(lance), filho, janela);
+                somar_aos_melhores((melhor, melhores), valor, lance)
+            })
+    }
+}
+
+/// As capturas a olhar, por parar já cortar a poda: `[gerar, nenhuma]`.
+const GERAR_CAPTURAS: [fn(&Posicao) -> Vec<Lance>; 2] = [capturas_em_ordem, |_| Vec::new()];
+
+/// Como tirar as capturas que não rendem.
+type PodaDasCapturas = fn(&Posicao, Vec<Lance>, i32, Janela) -> Vec<Lance>;
+
+/// Todas as condições valem? Olha todas, sem desviar o caminho da execução.
+fn todas<const N: usize>(condicoes: [bool; N]) -> bool {
+    condicoes == [true; N]
+}
+
+impl No {
+    /// Nas capturas até o fim, não há meios-lances por gastar.
+    const fn nas_capturas(self) -> Self {
+        Self {
+            altura: self.altura + 1,
+            ..self
+        }
+    }
+}
+
+fn indice_na_tabela(chave: u64) -> usize {
+    usize::try_from(chave % TAMANHO_DA_TABELA as u64).unwrap_or_default()
+}
+
+fn altura_na_tabela(no: No) -> usize {
+    usize::try_from(no.altura)
+        .unwrap_or_default()
+        .min(ALTURAS - 1)
+}
+
+fn par_de_casas(lance: Lance) -> usize {
+    lance.origem.indice() * 64 + lance.destino.indice()
+}
+
+/// A folga da poda perto do horizonte.
+fn margem(no: No) -> i32 {
+    MARGEM_POR_MEIO_LANCE * i32::from(no.restantes)
+}
+
+/// Em centipeões, a peça que a captura ganha e a que se arrisca.
+fn ganho_e_risco(posicao: &Posicao, lance: Lance) -> (i32, i32) {
+    let em_centipeoes = |casa| {
+        posicao.tabuleiro.peca_em(casa).map_or(0, |peca| {
+            100 * i32::try_from(valor(peca.tipo)).unwrap_or_default()
+        })
+    };
+    let promovida = lance.promocao.map_or(0, |tipo| {
+        100 * i32::try_from(valor(tipo)).unwrap_or_default()
+    });
+    (
+        em_centipeoes(lance.destino) + promovida,
+        em_centipeoes(lance.origem),
+    )
+}
+
+/// Tira as capturas que não têm como render (v8 R9).
+fn sem_as_que_nao_rendem(
+    posicao: &Posicao,
+    capturas: Vec<Lance>,
+    parado: i32,
+    janela: Janela,
+) -> Vec<Lance> {
+    capturas
+        .into_iter()
+        .filter(|&lance| {
+            let (ganho, risco) = ganho_e_risco(posicao, lance);
+            let alcanca = parado + ganho + MARGEM_DA_CAPTURA > janela.alfa;
+            let defendida = casa_atacada(&posicao.tabuleiro, lance.destino, posicao.vez.oposta());
+            todas([alcanca, !todas([risco > ganho, defendida])])
+        })
+        .collect()
+}
+
+/// Quem tem a vez tem alguma peça além do rei e dos peões?
+fn tem_pecas(posicao: &Posicao) -> bool {
+    posicao.tabuleiro.pecas().any(|(_, peca)| {
+        (peca.cor == posicao.vez) & !matches!(peca.tipo, TipoDePeca::Rei | TipoDePeca::Peao)
+    })
+}
+
+/// Sem lance legal: em xeque é mate, e o mais próximo vale mais; senão, afogamento vale zero.
+fn sem_lance(posicao: &Posicao, no: No) -> i32 {
+    (no.altura - VALOR_DO_MATE) * i32::from(posicao.em_xeque())
+}
+
+/// Aprofunda aos poucos até o orçamento acabar, e vale a última rodada completa (v8 R2 e R3).
+#[must_use]
+pub fn refletir(posicao: &Posicao, ajustes: Ajustes) -> Reflexao {
+    let mut mente = Mente::nova(ajustes);
+    let legais = posicao.lances_legais();
+    let inicio = (
+        legais.clone(),
+        Reflexao {
+            melhores: legais,
+            valor: 0,
+            rodadas: 0,
+        },
+    );
+    let fim = (1..=ajustes.rodadas).try_fold(inicio, |(lances, feita), rodada| {
+        let (valor, melhores) = mente.rodada(posicao, &lances, rodada);
+        let nova = Reflexao {
+            melhores,
+            valor,
+            rodadas: rodada,
+        };
+        let completa = !mente.esgotou();
+        let resultado = [feita, nova][usize::from(completa)].clone();
+        let ordem = primeiro_os_melhores(lances, &resultado.melhores);
+        let acabou = !completa | (valor.abs() >= PERTO_DO_MATE);
+        [ControlFlow::Continue, ControlFlow::Break][usize::from(acabou)]((ordem, resultado))
+    });
+    let (ControlFlow::Continue((_, reflexao)) | ControlFlow::Break((_, reflexao))) = fim;
+    reflexao
+}
+
+/// A rodada seguinte olha primeiro os melhores da anterior (v8 R2).
+fn primeiro_os_melhores(mut lances: Vec<Lance>, melhores: &[Lance]) -> Vec<Lance> {
+    lances.sort_by_key(|lance| !melhores.contains(lance));
+    lances
+}
+
+/// A v8: a nota da v7, pensando mais longe.
+#[derive(Debug, Clone)]
+pub struct PensaMelhor {
+    sorteio: Aleatorio,
+    olhou: u8,
+    valor: i32,
+}
+
+impl PensaMelhor {
+    /// O jogador, com a semente do sorteio entre lances igualmente bons.
+    #[must_use]
+    pub const fn com_semente(semente: u64) -> Self {
+        Self {
+            sorteio: Aleatorio::com_semente(semente),
+            olhou: 0,
+            valor: 0,
+        }
+    }
+}
+
+impl Jogador for PensaMelhor {
+    /// Os lances de maior valor; entre eles, os que mais desenvolvem; o resto é sorteado.
+    fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
+        let reflexao = refletir(posicao, AJUSTES_DA_V8);
+        self.olhou = reflexao.rodadas;
+        self.valor = reflexao.valor;
+        self.sorteio
+            .sortear_entre(&que_mais_desenvolvem(posicao, reflexao.melhores))
+    }
+
+    /// O que a v7 contava, com até onde ela olhou e a nota dessa busca (v8 R8).
+    fn comentar(&self, depois: &Posicao) -> Option<String> {
+        Some(format!(
+            "{} · {}{} · Olhei {} meios-lances: {}",
+            comentario_da_sequencia(depois, CRITERIO_DA_V7),
+            descrever_desenvolvimento(depois),
+            aviso_de_trocas(depois),
+            self.olhou,
+            nota_escrita(self.valor)
+        ))
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::conhecimento::ataque_duplo::valor_do_lance_com;
+    use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE};
+
+    type Erro = Box<dyn std::error::Error>;
+
+    /// Busca completa até a rodada dada, sem limite de posições, sem prolongar e sem podar.
+    const ATE_A_RODADA_4: Ajustes = Ajustes {
+        orcamento: u64::MAX,
+        rodadas: 4,
+        extensoes: 0,
+        tabela: true,
+        poda: false,
+    };
+
+    /// Posições calmas e com trocas, sem mate à vista.
+    const POSICOES: [&str; 3] = [
+        "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+        "r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 w - - 0 1",
+        "4k3/pp3ppp/8/3n4/3P4/2N5/PP3PPP/4K3 b - - 0 1",
+    ];
+
+    /// A posição do lance 9 da partida da v7 contra o nível 20.
+    const LANCE_9: &str = "r1bq1rk1/pp3ppp/n3pb2/2Pp4/8/2NQ1N2/PPP1PPPP/2KR1B1R w - - 3 9";
+
+    /// Duas torres em escada: mate em 3 lances, todos de xeque.
+    const ESCADA: &str = "8/8/6k1/R7/8/8/8/1R2K3 w - - 0 1";
+
+    fn lance(texto: &str) -> Result<Lance, Erro> {
+        Ok(Lance::de_texto(texto)?)
+    }
+
+    fn valor_da_v7(posicao: &Posicao) -> Option<i32> {
+        posicao
+            .lances_legais()
+            .into_iter()
+            .map(|lance| valor_do_lance_com(posicao, lance, CRITERIO_DA_V7))
+            .max()
+    }
+
+    // v8 R2: aprofundar aos poucos chega ao mesmo valor da busca direta da v7.
+    #[test]
+    fn aprofundar_aos_poucos_nao_muda_o_valor() -> Result<(), Erro> {
+        let posicoes = POSICOES
+            .iter()
+            .map(|fen| Posicao::de_fen(fen))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let valores: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| Some(refletir(posicao, ATE_A_RODADA_4).valor))
+            .collect();
+
+        let da_v7: Vec<_> = posicoes.iter().map(valor_da_v7).collect();
+        assert_eq!(valores, da_v7);
+        Ok(())
+    }
+
+    // v8 R3: sem relógio, a mesma busca dá sempre o mesmo lance.
+    #[test]
+    fn o_mesmo_orcamento_da_o_mesmo_lance() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let ajustes = Ajustes {
+            orcamento: 20_000,
+            ..AJUSTES_DA_V8
+        };
+
+        let primeira = refletir(&posicao, ajustes);
+        let segunda = refletir(&posicao, ajustes);
+
+        assert_eq!(primeira.melhores, segunda.melhores);
+        assert_eq!(primeira.rodadas, segunda.rodadas);
+        Ok(())
+    }
+
+    // v8 R3: mesmo sem completar nenhuma rodada, ela tem um lance para jogar.
+    #[test]
+    fn com_orcamento_minimo_ainda_joga() {
+        let posicao = Posicao::inicial();
+        let ajustes = Ajustes {
+            orcamento: 1,
+            ..AJUSTES_DA_V8
+        };
+
+        let reflexao = refletir(&posicao, ajustes);
+
+        assert_eq!(reflexao.melhores, posicao.lances_legais());
+        assert_eq!(reflexao.rodadas, 0);
+    }
+
+    // v8 R4: guardar o que já foi calculado não muda o resultado.
+    #[test]
+    fn a_tabela_nao_muda_o_valor() -> Result<(), Erro> {
+        let sem_tabela = Ajustes {
+            tabela: false,
+            ..ATE_A_RODADA_4
+        };
+
+        let posicoes = POSICOES
+            .iter()
+            .map(|fen| Posicao::de_fen(fen))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let com: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, ATE_A_RODADA_4))
+            .collect();
+        let sem: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, sem_tabela))
+            .collect();
+
+        assert_eq!(com, sem);
+        Ok(())
+    }
+
+    // v8 R5: em xeque, a busca olha um meio-lance a mais e acha o mate além do horizonte.
+    #[test]
+    fn o_xeque_prolonga_a_busca() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(ESCADA)?;
+        let prolongando = Ajustes {
+            extensoes: 4,
+            ..ATE_A_RODADA_4
+        };
+
+        assert!(refletir(&posicao, ATE_A_RODADA_4).valor < PERTO_DO_MATE);
+        assert!(refletir(&posicao, prolongando).valor >= PERTO_DO_MATE);
+        Ok(())
+    }
+
+    // v8 R9: com o mesmo orçamento, podar deixa olhar mais longe.
+    #[test]
+    fn podar_olha_mais_longe() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(LANCE_9)?;
+        let com_poda = Ajustes {
+            orcamento: 100_000,
+            ..AJUSTES_DA_V8
+        };
+        let sem_poda = Ajustes {
+            poda: false,
+            ..com_poda
+        };
+
+        assert!(refletir(&posicao, com_poda).rodadas > refletir(&posicao, sem_poda).rodadas);
+        Ok(())
+    }
+
+    // v8 R9: sem peças além dos peões, passar a vez engana (zugzwang): ela não passa.
+    #[test]
+    fn so_com_peoes_nao_passa_a_vez() -> Result<(), Erro> {
+        // Quem joga precisa sair da frente do peão: as pretas perdem por ter de jogar.
+        let oposicao = Posicao::de_fen("8/8/8/3k4/3P4/3K4/8/8 b - - 0 1")?;
+        let ajustes = Ajustes {
+            rodadas: 8,
+            orcamento: u64::MAX,
+            ..AJUSTES_DA_V8
+        };
+        let exata = Ajustes {
+            poda: false,
+            ..ajustes
+        };
+
+        assert_eq!(
+            refletir(&oposicao, ajustes).valor.signum(),
+            refletir(&oposicao, exata).valor.signum()
+        );
+        Ok(())
+    }
+
+    // v8 R6: com o orçamento padrão, olha 6 meios-lances e não repete o Db5 da partida.
+    #[test]
+    fn nao_repete_a_dama_em_b5() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(LANCE_9)?;
+
+        let reflexao = refletir(&posicao, AJUSTES_DA_V8);
+
+        assert!(reflexao.rodadas >= 6, "{}", reflexao.rodadas);
+        assert!(!reflexao.melhores.contains(&lance("d3b5")?));
+        Ok(())
+    }
+
+    fn escolha(fen: &str) -> Result<Option<Lance>, Erro> {
+        Ok(PensaMelhor::com_semente(1).escolher(&Posicao::de_fen(fen)?))
+    }
+
+    // v8 R7: o que a v7 sabia continua valendo.
+    #[test]
+    fn continua_sabendo_o_que_a_v7_sabia() -> Result<(), Erro> {
+        let diagrama_10 = "r3k3/5ppp/5n2/1N6/8/8/5PPP/5RK1 w - - 0 1";
+        let mate_em_um = "7k/8/6K1/8/8/8/8/Q7 w - - 0 1";
+        let antes_do_mate_do_louco =
+            "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq e6 0 2";
+        let depois_de_cf3_cf6 = "rnbqkb1r/pppppppp/5n2/8/8/5N2/PPPPPPPP/RNBQKB1R w KQkq - 2 2";
+        let sem_plano = [Some(lance("b1a3")?), Some(lance("h1g1")?)];
+
+        assert_eq!(escolha(diagrama_10)?, Some(lance("b5c7")?));
+        assert_eq!(escolha(mate_em_um)?, Some(lance("a1a8")?));
+        assert_ne!(escolha(antes_do_mate_do_louco)?, Some(lance("g2g4")?));
+        assert!(!sem_plano.contains(&escolha(depois_de_cf3_cf6)?));
+        Ok(())
+    }
+
+    #[test]
+    fn sem_lance_legal_nao_joga() -> Result<(), Erro> {
+        assert_eq!(escolha("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1")?, None);
+        assert_eq!(escolha("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")?, None);
+        Ok(())
+    }
+
+    // Afogar não é mate: vale zero, dentro da busca e nas capturas até o fim.
+    #[test]
+    fn nao_afoga_quem_esta_perdendo() -> Result<(), Erro> {
+        let quase_afogado = Posicao::de_fen("7k/8/5K2/6Q1/8/8/8/8 w - - 0 1")?;
+
+        let reflexao = refletir(&quase_afogado, AJUSTES_DA_V8);
+
+        assert!(reflexao.valor >= PERTO_DO_MATE, "{}", reflexao.valor);
+        assert!(!reflexao.melhores.contains(&lance("g5g6")?));
+        Ok(())
+    }
+
+    // v8 R8: o painel conta até onde ela olhou e a nota dessa busca.
+    #[test]
+    fn comenta_ate_onde_olhou() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let mut jogador = PensaMelhor::com_semente(1);
+
+        let escolhido = jogador.escolher(&posicao).ok_or("sem lance")?;
+        let comentario = jogador
+            .comentar(&posicao.com_lance(escolhido))
+            .ok_or("sem comentário")?;
+
+        assert!(comentario.contains(" · Olhei "), "{comentario}");
+        assert!(comentario.contains(" meios-lances: Nota: "), "{comentario}");
+        Ok(())
+    }
+}

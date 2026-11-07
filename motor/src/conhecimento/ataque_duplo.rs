@@ -233,16 +233,25 @@ fn preferido_dele(
 /// melhor até agora, para a poda não esconder os empates (v5 R6).
 #[must_use]
 pub fn melhores_lances_com(posicao: &Posicao, criterio: Criterio) -> Vec<Lance> {
-    const ACUMULAR: [Acumular; 3] = [manter, juntar, recomecar];
     posicao
         .lances_legais()
         .into_iter()
         .fold((-INFINITO, Vec::new()), |(melhor, melhores), lance| {
             let valor = valor_acima_de(posicao, lance, melhor - 1, criterio);
-            let comparacao = usize::try_from(valor.cmp(&melhor) as i8 + 1).unwrap_or_default();
-            ACUMULAR[comparacao](melhor, melhores, valor, lance)
+            somar_aos_melhores((melhor, melhores), valor, lance)
         })
         .1
+}
+
+/// Junta mais um lance aos melhores até agora, pelo valor dele.
+pub(crate) fn somar_aos_melhores(
+    (melhor, melhores): (i32, Vec<Lance>),
+    valor: i32,
+    lance: Lance,
+) -> (i32, Vec<Lance>) {
+    const ACUMULAR: [Acumular; 3] = [manter, juntar, recomecar];
+    let comparacao = usize::try_from(valor.cmp(&melhor) as i8 + 1).unwrap_or_default();
+    ACUMULAR[comparacao](melhor, melhores, valor, lance)
 }
 
 /// Junta mais um lance aos melhores, pelo valor dele: `[pior, igual, melhor]`.

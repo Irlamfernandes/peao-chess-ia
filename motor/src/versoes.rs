@@ -7,6 +7,7 @@ use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::pacote::EstudouOsLivros;
+use crate::conhecimento::pensar::PensaMelhor;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::conhecimento::trocas::TrocaPecas;
 use crate::jogador::{Aleatorio, Jogador};
@@ -15,7 +16,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 8] = [
+const VERSOES: [(&str, Fabrica); 9] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -24,7 +25,18 @@ const VERSOES: [(&str, Fabrica); 8] = [
     ("v5", v5),
     ("v6", v6),
     ("v7", v7),
+    ("v8", v8),
 ];
+
+/// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
+#[must_use]
+pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
+    VERSOES
+        .iter()
+        .find(|(versao, _)| Some(*versao) == nome)
+        .copied()
+        .unwrap_or_else(mais_recente)
+}
 
 /// A v0: só as regras, sorteia um lance legal (ficha no caderno).
 fn v0(semente: u64) -> Box<dyn Jogador> {
@@ -64,6 +76,11 @@ fn v6(semente: u64) -> Box<dyn Jogador> {
 /// A v7: o pacote dos três livros (ficha no caderno, decisão 0015).
 fn v7(semente: u64) -> Box<dyn Jogador> {
     Box::new(EstudouOsLivros::com_semente(semente))
+}
+
+/// A v8: pensar melhor, com a nota da v7 (ficha no caderno).
+fn v8(semente: u64) -> Box<dyn Jogador> {
+    Box::new(PensaMelhor::com_semente(semente))
 }
 
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
@@ -126,8 +143,15 @@ mod testes {
     }
 
     #[test]
+    fn sem_pedido_conhecido_joga_a_mais_recente() {
+        assert_eq!(versao_pedida(Some("v3")).0, "v3");
+        assert_eq!(versao_pedida(Some("v99")).0, mais_recente().0);
+        assert_eq!(versao_pedida(None).0, mais_recente().0);
+    }
+
+    #[test]
     fn lista_as_versoes_conhecidas() {
-        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5, v6, v7");
+        assert_eq!(versoes_conhecidas(), "v0, v1, v2, v3, v4, v5, v6, v7, v8");
     }
 
     #[test]
@@ -202,9 +226,19 @@ mod testes {
     }
 
     #[test]
+    fn a_v8_conta_ate_onde_olhou() -> Result<(), crate::regras::fen::ErroDeFen> {
+        let mate = Posicao::de_fen("Q6k/8/6K1/8/8/8/8/8 b - - 0 1")?;
+
+        let comentario = fabrica_da_versao("v8").and_then(|criar| criar(3).comentar(&mate));
+
+        assert!(comentario.is_some_and(|texto| texto.contains(" · Olhei ")));
+        Ok(())
+    }
+
+    #[test]
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v7");
+        assert_eq!(nome, "v8");
     }
 }

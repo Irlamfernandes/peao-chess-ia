@@ -188,18 +188,17 @@ fn raio(
     origem: Casa,
     (colunas, fileiras): Direcao,
     alcance: usize,
-) -> Vec<Casa> {
-    let mut casas: Vec<Casa> = iter::successors(origem.deslocada(colunas, fileiras), |casa| {
+) -> impl Iterator<Item = Casa> {
+    let mut bateu = false;
+    iter::successors(origem.deslocada(colunas, fileiras), move |casa| {
         casa.deslocada(colunas, fileiras)
     })
     .take(alcance)
-    .collect();
-    let ate_o_bloqueio = casas
-        .iter()
-        .position(|casa| tabuleiro.peca_em(*casa).is_some())
-        .map_or(casas.len(), |indice| indice + 1);
-    casas.truncate(ate_o_bloqueio);
-    casas
+    .take_while(move |casa| {
+        let continua = !bateu;
+        bateu = tabuleiro.peca_em(*casa).is_some();
+        continua
+    })
 }
 
 /// O peão ataca as duas casas da diagonal à sua frente: então olha as diagonais "de trás" da casa.

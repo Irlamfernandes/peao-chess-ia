@@ -1,0 +1,13 @@
+{
+  "versao": "v8",
+  "anterior": "v7",
+  "data": "2026-11-07",
+  "nome": "Pensar melhor",
+  "livro": "nenhum: técnica de busca pedida pelo usuário",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: calcular mais longe no mesmo tempo, com a nota da v7.",
+  "ficha": "docs/ENSINAMENTOS.md#v8--pensar-melhor-busca-mais-rápida-e-mais-funda",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-11-07",
+  "fontes": []
+}

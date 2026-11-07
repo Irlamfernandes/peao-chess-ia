@@ -80,6 +80,14 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
 - R12: a régua roda com um comando só: `peao medir v0`
   - Como verificar: `motor/tests/regua.rs` → `mede_a_v0_contra_um_motor_uci_e_registra_no_historico` (com o próprio Peão como adversário UCI), `explica_quando_o_pedido_esta_errado`; `motor/src/regua/comando.rs` → `le_a_versao_e_o_numero_de_partidas`, `explica_o_que_esta_errado_no_pedido` ✅
 
+- R13: a medição **pode ser retomada**: cada partida terminada fica salva em `dados/andamento-vN.txt`. Rodar o mesmo `peao medir vN` continua da partida seguinte, com a mesma semente. Se o commit ou o número de partidas mudou, o arquivo não vale, e a medição recomeça. Ao registrar no histórico, o arquivo é apagado
+  - De onde vem: o usuário, em 2026-11-07: "o problema é ficar com o pc ligado durante 6 horas ou mais"
+  - Exemplo: desligar o PC no nível 4, partida 6; ao medir de novo, ela joga a partida 7 do nível 4, e o placar conta as 6 anteriores
+  - Como verificar: `motor/src/regua/andamento.rs` → `le_de_volta_o_que_guardou`, `outro_commit_recomeca`, `outro_numero_de_partidas_recomeca`, `uma_linha_cortada_no_meio_e_ignorada`; `motor/src/regua/medicao.rs` → `nao_joga_de_novo_a_partida_ja_guardada`; `motor/src/regua/comando.rs` → `retoma_com_a_semente_guardada_e_apaga_o_andamento` ✅
+- R14: as partidas de um nível são jogadas **ao mesmo tempo**, 3 por vez, cada uma com o seu Stockfish, sem mudar as condições de cada partida (nível, tempo por lance, cor e semente). O total é o mesmo: N partidas por nível
+  - De onde vem: o mesmo pedido do R13. O processador tem 4 núcleos, e cada partida usa um por vez (ela e o Stockfish se alternam), então 3 partidas cabem sem disputar núcleo
+  - Exemplo: as partidas 1, 2 e 3 do nível 1 começam juntas; o placar é o mesmo que seria jogando uma por vez
+  - Como verificar: `motor/src/regua/medicao.rs` → `as_partidas_se_dividem_entre_os_adversarios`, `a_falha_de_um_adversario_interrompe_a_medicao` ✅
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

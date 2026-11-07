@@ -7,15 +7,21 @@ use std::path::{Path, PathBuf};
 use std::fs::{self, OpenOptions};
 use std::process::Command;
 
+use crate::regua::andamento::{
+    Cabecalho, JaJogadas, ler_andamento, linha_da_partida, linha_do_cabecalho,
+};
 use crate::regua::historico::{
     ARQUIVO_DO_HISTORICO, Identificacao, data_do_instante, linha_do_historico,
 };
-use crate::regua::medicao::{AdversarioDaRegua, Condicoes, Medicao, medir};
+use crate::regua::medicao::{AdversarioEmParalelo, Condicoes, Medicao, Retomada, medir};
 use crate::regua::placar::{PARTIDAS_POR_NIVEL, nivel_vencido};
 use crate::versoes::{Fabrica, fabrica_da_versao, versoes_conhecidas};
 
 /// Como usar o comando.
 const USO: &str = "uso: peao medir <versão> [partidas por nível]";
+
+/// Quantas partidas jogam ao mesmo tempo: uma por núcleo, deixando um livre (REGUA R14).
+pub const PARTIDAS_SIMULTANEAS: usize = 3;
 
 /// O commit registrado quando não dá para saber qual é.
 const COMMIT_DESCONHECIDO: &str = "desconhecido";
@@ -110,17 +116,32 @@ pub fn commit_atual(raiz: &Path) -> String {
 pub fn medir_e_registrar(
     pedido: &PedidoDeMedicao,
     ambiente: Ambiente<'_>,
-    adversario: &mut dyn AdversarioDaRegua,
+    adversarios: &mut [AdversarioEmParalelo],
     saida: &mut dyn Write,
 ) -> io::Result<()> {
+    let caminho = caminho_do_andamento(ambiente.raiz, &pedido.versao);
+    let texto = fs::read_to_string(&caminho).unwrap_or_default();
+    let andamento = ler_andamento(&texto, pedido.partidas_por_nivel, ambiente.commit);
+    let semente = andamento
+        .as_ref()
+        .map_or(ambiente.semente, |achado| achado.semente);
+    let jogadas = andamento.map_or_else(JaJogadas::new, |achado| achado.jogadas);
     let condicoes = Condicoes {
         partidas_por_nivel: pedido.partidas_por_nivel,
-        semente: ambiente.semente,
+        semente,
     };
+    let mut arquivo = abrir_andamento(&caminho, &jogadas, condicoes, ambiente.commit)?;
     let fabrica = |semente| (pedido.fabrica)(semente);
     writeln!(saida, "{}", cabecalho(pedido))?;
+    write!(saida, "{}", aviso_de_retomada(jogadas.len()))?;
+    let retomada = Retomada {
+        jogadas: &jogadas,
+        guardar: &mut |nivel, indice, desfecho| {
+            writeln!(arquivo, "{}", linha_da_partida(nivel, indice, desfecho))
+        },
+    };
     // Cada partida aparece assim que termina; uma falha na tela não interrompe a medição.
-    let medicao = medir(&fabrica, adversario, condicoes, &mut |linha| {
+    let medicao = medir(&fabrica, adversarios, condicoes, retomada, &mut |linha| {
         let _ = writeln!(saida, "{linha}");
     })?;
     let data = data_do_instante(ambiente.segundos);
@@ -133,7 +154,41 @@ pub fn medir_e_registrar(
         ambiente.raiz,
         &linha_do_historico(identificacao, condicoes, &medicao),
     )?;
+    fs::remove_file(&caminho)?;
     write!(saida, "{}", conclusao(&medicao))
+}
+
+/// Onde fica o andamento da versão (em `dados/`, fora do git).
+fn caminho_do_andamento(raiz: &Path, versao: &str) -> PathBuf {
+    raiz.join("dados").join(format!("andamento-{versao}.txt"))
+}
+
+/// Abre o arquivo para acrescentar partidas. Sem nada para retomar, ele recomeça.
+fn abrir_andamento(
+    caminho: &Path,
+    jogadas: &JaJogadas,
+    condicoes: Condicoes,
+    commit: &str,
+) -> io::Result<fs::File> {
+    fs::create_dir_all(caminho.parent().unwrap_or(caminho))?;
+    let cabecalho = Cabecalho {
+        semente: condicoes.semente,
+        partidas_por_nivel: condicoes.partidas_por_nivel,
+    };
+    let texto = fs::read_to_string(caminho).unwrap_or_default();
+    let primeira = format!("{}\n", linha_do_cabecalho(cabecalho, commit));
+    let conteudo = [primeira, texto][usize::from(!jogadas.is_empty())].clone();
+    fs::write(caminho, conteudo)?;
+    OpenOptions::new().append(true).open(caminho)
+}
+
+/// Quantas partidas foram aproveitadas, se alguma foi.
+fn aviso_de_retomada(jogadas: usize) -> String {
+    [
+        String::new(),
+        format!("Retomando: {jogadas} partidas já jogadas\n"),
+    ][usize::from(jogadas > 0)]
+    .clone()
 }
 
 /// `Medindo a v0 (10 partidas por nível)`.
@@ -177,6 +232,7 @@ mod testes {
     use crate::regras::lance::Lance;
     use crate::regras::posicao::Posicao;
     use crate::regua::arbitro::Adversario;
+    use crate::regua::medicao::AdversarioDaRegua;
     use crate::regua::motor_externo::MotorExterno;
     use crate::regua::nivel::Nivel;
     use std::io::Cursor;
@@ -277,6 +333,53 @@ mod testes {
         }
     }
 
+    fn ilegal() -> [AdversarioEmParalelo; 1] {
+        [Box::new(SempreIlegal)]
+    }
+
+    /// Uma medição interrompida depois de duas partidas.
+    const ANDAMENTO: &str = "andamento 77 1 abc1234\n1 0 0 7 0 e2e4 fim\n2 0 0 7 0 e2e4 fim\n";
+
+    // REGUA R7: sem nenhuma vitória, ainda não há nível vencido.
+    #[test]
+    fn sem_vitoria_nao_ha_nivel_vencido() {
+        let medicao = Medicao {
+            adversario: "Stockfish".to_owned(),
+            niveis: Vec::new(),
+        };
+
+        assert!(conclusao(&medicao).contains("Nível vencido: nenhum ainda\n"));
+    }
+
+    // REGUA R13: retoma com a semente guardada e, no fim, apaga o andamento.
+    #[test]
+    fn retoma_com_a_semente_guardada_e_apaga_o_andamento() -> Result<(), Erro> {
+        let raiz = pasta_de_teste("retomar");
+        let _ = std::fs::remove_dir_all(&raiz);
+        std::fs::create_dir_all(raiz.join("dados"))?;
+        let arquivo = raiz.join("dados/andamento-v0.txt");
+        std::fs::write(&arquivo, ANDAMENTO)?;
+        let pedido = pedido_de_medicao(&argumentos(&["medir", "v0", "1"]))?;
+        let ambiente = Ambiente {
+            raiz: &raiz,
+            semente: 5,
+            segundos: 0,
+            commit: "abc1234",
+        };
+        let mut saida = Vec::new();
+
+        medir_e_registrar(&pedido, ambiente, &mut ilegal(), &mut saida)?;
+
+        let relato = String::from_utf8(saida)?;
+        let historico = std::fs::read_to_string(raiz.join("relatorios/historico.jsonl"))?;
+        assert!(relato.contains("Retomando: 2 partidas já jogadas\n"));
+        assert!(!relato.contains("Nível 1 · partida 1"));
+        assert!(relato.contains("Nível 3 · partida 1"));
+        assert!(historico.contains("\"semente\":77"));
+        assert!(!arquivo.exists());
+        Ok(())
+    }
+
     // REGUA R9 e R12: relata, diz o nível vencido e acrescenta uma linha ao histórico.
     #[test]
     fn mede_relata_e_acrescenta_ao_historico() -> Result<(), Erro> {
@@ -291,8 +394,8 @@ mod testes {
         };
         let mut saida = Vec::new();
 
-        medir_e_registrar(&pedido, ambiente, &mut SempreIlegal, &mut saida)?;
-        medir_e_registrar(&pedido, ambiente, &mut SempreIlegal, &mut saida)?;
+        medir_e_registrar(&pedido, ambiente, &mut ilegal(), &mut saida)?;
+        medir_e_registrar(&pedido, ambiente, &mut ilegal(), &mut saida)?;
 
         let relato = String::from_utf8(saida)?;
         let historico = std::fs::read_to_string(raiz.join("relatorios/historico.jsonl"))?;
@@ -318,7 +421,10 @@ mod testes {
         };
 
         // Um motor que fecha a conversa logo na apresentação.
-        let mut fechado = MotorExterno::novo(Cursor::new(Vec::new()), Vec::new());
+        let mut fechado: [AdversarioEmParalelo; 1] = [Box::new(MotorExterno::novo(
+            Cursor::new(Vec::new()),
+            Vec::new(),
+        ))];
 
         let resultado = medir_e_registrar(&pedido, ambiente, &mut fechado, &mut Vec::new());
 
@@ -342,7 +448,7 @@ mod testes {
             commit: "abc1234",
         };
 
-        let resultado = medir_e_registrar(&pedido, ambiente, &mut SempreIlegal, &mut Vec::new());
+        let resultado = medir_e_registrar(&pedido, ambiente, &mut ilegal(), &mut Vec::new());
 
         assert!(resultado.is_err());
         Ok(())

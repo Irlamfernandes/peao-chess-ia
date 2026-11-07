@@ -26,9 +26,10 @@ fn mede_a_v0_contra_um_motor_uci_e_registra_no_historico() -> Resultado {
     let relato = String::from_utf8(execucao.stdout)?;
     let historico = std::fs::read_to_string(raiz.join("relatorios/historico.jsonl"))?;
     assert!(execucao.status.success(), "{relato}");
-    assert!(
-        relato.starts_with("Medindo a v0 (2 partidas por nível)\nNível 1 · partida 1 (brancas): ")
-    );
+    // As partidas de um nível jogam ao mesmo tempo: a ordem em que terminam varia.
+    assert!(relato.starts_with("Medindo a v0 (2 partidas por nível)\nNível 1 · partida "));
+    assert!(relato.contains("Nível 1 · partida 1 (brancas): "));
+    assert!(relato.contains("Nível 1 · partida 2 (pretas): "));
     assert!(relato.contains("\nAdversário: Peao v1\n"));
     assert!(relato.contains("\nNível vencido: "));
     assert_eq!(historico.lines().count(), 1);

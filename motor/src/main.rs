@@ -9,12 +9,13 @@ use std::fs::{File, OpenOptions};
 use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufReader, Seek, SeekFrom};
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
 use motor::principal::{self, CABECALHO_DO_PAINEL, VARIAVEL_DO_PAINEL};
 use motor::regua::comando::{self, Ambiente, VARIAVEL_DO_ADVERSARIO};
+use motor::regua::medicao::AdversarioEmParalelo;
 use motor::regua::motor_externo::MotorExterno;
 use motor::{painel, uci, versoes};
 
@@ -63,7 +64,34 @@ fn mostrar_o_painel(_: &[String], caminho: &Path) -> io::Result<()> {
 fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
     let pedido = comando::pedido_de_medicao(argumentos).map_err(io::Error::other)?;
     let caminho = comando::caminho_do_adversario(std::env::var_os(VARIAVEL_DO_ADVERSARIO));
-    let mut processo = Command::new(&caminho)
+    let (processos, mut adversarios): (Vec<_>, Vec<_>) = (0..comando::PARTIDAS_SIMULTANEAS)
+        .map(|_| abrir_adversario(&caminho))
+        .collect::<io::Result<Vec<_>>>()?
+        .into_iter()
+        .unzip();
+    let raiz = std::env::current_dir()?;
+    let segundos = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |duracao| duracao.as_secs());
+    let commit = comando::commit_atual(&raiz);
+    let ambiente = Ambiente {
+        raiz: &raiz,
+        semente: semente_sorteada(),
+        segundos,
+        commit: &commit,
+    };
+    let medido = comando::medir_e_registrar(&pedido, ambiente, &mut adversarios, &mut io::stdout());
+    // Fechar a entrada dos adversários faz eles terminarem.
+    drop(adversarios);
+    processos
+        .into_iter()
+        .try_for_each(|mut processo| processo.wait().map(|_| ()))?;
+    medido
+}
+
+/// Abre um adversário, com o processo dele, para conversar por UCI.
+fn abrir_adversario(caminho: &Path) -> io::Result<(Child, AdversarioEmParalelo)> {
+    let mut processo = Command::new(caminho)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -81,23 +109,10 @@ fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
         .stdin
         .take()
         .ok_or_else(|| io::Error::other("sem entrada"))?;
-    let mut adversario = MotorExterno::novo(BufReader::new(entrada), saida);
-    let raiz = std::env::current_dir()?;
-    let segundos = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |duracao| duracao.as_secs());
-    let commit = comando::commit_atual(&raiz);
-    let ambiente = Ambiente {
-        raiz: &raiz,
-        semente: semente_sorteada(),
-        segundos,
-        commit: &commit,
-    };
-    let medido = comando::medir_e_registrar(&pedido, ambiente, &mut adversario, &mut io::stdout());
-    // Fechar a entrada do adversário faz ele terminar.
-    drop(adversario);
-    processo.wait()?;
-    medido
+    Ok((
+        processo,
+        Box::new(MotorExterno::novo(BufReader::new(entrada), saida)),
+    ))
 }
 
 /// O arquivo do painel, criado se não existir; o motor só acrescenta linhas no fim.

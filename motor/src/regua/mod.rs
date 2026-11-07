@@ -2,6 +2,7 @@
 //!
 //! A régua não ensina nada à IA: só joga contra ela e conta os resultados.
 
+pub mod andamento;
 pub mod arbitro;
 pub mod comando;
 pub mod historico;

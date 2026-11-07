@@ -10,11 +10,11 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v8 (pensar melhor), implementada; a medição está em andamento.
-- **Última versão medida:** v7, com vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
+- **Versão em jogo:** v8 (pensar melhor). Medida pela regra nova: 9 vitórias e 1 empate no nível 1, e a medição parou aí.
+- **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido:** pela regra antiga, **9** (v7). Pela regra nova, recalculado dos placares: **1** (v7, com 10 vitórias no nível 1 e 6 no nível 2); nenhuma versão anterior venceu as 10 de um nível.
-- **Próximo passo:** medir a v8. Depois: v9 (o resto dos livros e o painel), v10 (ajustar os pesos) e v11 (rede pequena), decisão 0016.
+- **Nível vencido:** pela regra antiga, **9** (v7). Pela regra nova, recalculado dos placares: **1** (v7, com 10 vitórias no nível 1 e 6 no nível 2); nenhuma outra versão venceu as 10 de um nível, nem a v8.
+- **Próximo passo:** v9 (o resto dos livros, o painel e evitar a repetição), depois v10 (ajustar os pesos) e v11 (rede pequena), decisão 0016.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -532,8 +532,12 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - A velocidade ainda é baixa, cerca de 45 mil posições por segundo. O tabuleiro de casas foi mantido: trocar por outro formato ficaria para depois.
   - O painel ainda mostra a sequência prevista e o "Material" da busca de 4 meios-lances da v7, enquanto o "Olhei" é da busca nova.
 - **Hipótese:** pela regra nova (decisão 0017), vencer as 10 partidas de pelo menos um nível além do 1, a começar pelo nível 2, onde a v7 fez 6 vitórias. Um tropeço encerra a medição, então o resultado depende bastante do acaso.
-- **Medição:** (em andamento)
-- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "pode ir aprovando, já sabe o nosso plano e o objetivo"). Manifesto: `versoes/v8/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs` e `motor/src/regras/chave.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:** 2026-11-07, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `d260708`, 3 partidas ao mesmo tempo, pela regra nova de subida (decisão 0017).
+  - Resultado: nível 1: **9 vitórias, 1 empate**, 0 derrotas (média 30,6 lances). A medição parou aí. **Nível vencido: nenhum ainda.**
+  - O empate foi por **repetição tripla**, no lance 27 da partida 9. É o limite conhecido desta ficha: a busca não conhece a história da partida. As partidas não ficam salvas (REGUA R10, adiado), então não dá para conferir se ela estava ganhando.
+  - **Comparação com a v7:** 9 V e 1 E contra 10 V no nível 1, e média de 30,6 lances contra 37,3. Com N = 10, isso **pode ser sorte** nos dois sentidos. A medição não mostra se a v8 é mais forte ou mais fraca que a v7: ela não chegou aos níveis onde a v7 perdia. As condições também mudaram (a v7 jogou uma partida por vez, pela regra antiga).
+  - **Hipótese:** não confirmada: ela nem chegou ao nível 2.
+- **Situação:** medida em 2026-11-07. Implementada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando, já sabe o nosso plano e o objetivo"). Manifesto: `versoes/v8/manifesto.json`. Código: `motor/src/conhecimento/pensar.rs` e `motor/src/regras/chave.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

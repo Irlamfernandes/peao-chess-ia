@@ -54,9 +54,9 @@ pub fn abertura(semente: u64, meios_lances: usize) -> Vec<Lance> {
     let mut sorteio = Aleatorio::com_semente(semente);
     (0..meios_lances)
         .scan(Posicao::inicial(), |posicao, _| {
-            let lance = sorteio.escolher(posicao)?;
-            *posicao = posicao.com_lance(lance);
-            Some(lance)
+            sorteio
+                .escolher(posicao)
+                .inspect(|&lance| *posicao = posicao.com_lance(lance))
         })
         .collect()
 }
@@ -133,13 +133,14 @@ impl Duelo {
             chegada
                 .into_iter()
                 .map(|partida| {
-                    let (numero, desfecho) = partida?;
-                    relatar(&relato(numero, total, &desfecho));
-                    Ok(desfecho)
+                    partida.map(|(numero, desfecho)| {
+                        relatar(&relato(numero, total, &desfecho));
+                        desfecho
+                    })
                 })
                 .collect::<io::Result<Vec<_>>>()
-        })?;
-        Ok(Placar::de(&desfechos))
+        });
+        desfechos.map(|desfechos| Placar::de(&desfechos))
     }
 
     /// A partida de número dado: a abertura do par, e A com a cor que lhe cabe.

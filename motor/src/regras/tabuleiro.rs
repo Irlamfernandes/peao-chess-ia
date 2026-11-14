@@ -1,5 +1,7 @@
 //! O tabuleiro: as 64 casas e a peça (ou nada) em cada uma.
 
+use std::sync::LazyLock;
+
 use crate::regras::casa::Casa;
 use crate::regras::cor::Cor;
 use crate::regras::fen::{CampoDoFen, ErroDeFen};
@@ -39,6 +41,11 @@ impl Tabuleiro {
     /// O tabuleiro do começo da partida.
     #[must_use]
     pub fn inicial() -> Self {
+        *INICIAL
+    }
+
+    /// O tabuleiro do começo, montado uma vez só.
+    fn montar_o_inicial() -> Self {
         Self::das_fileiras([
             fileira_de(PECAS_DA_PRIMEIRA_FILEIRA, Cor::Brancas),
             fileira_de([TipoDePeca::Peao; LADO], Cor::Brancas),
@@ -127,6 +134,9 @@ impl Tabuleiro {
             .join("/")
     }
 }
+
+/// O tabuleiro do começo: a nota consulta muitas vezes onde cada peça começou.
+static INICIAL: LazyLock<Tabuleiro> = LazyLock::new(Tabuleiro::montar_o_inicial);
 
 /// Onde fica o mapa da peça: as seis das brancas, depois as seis das pretas.
 const fn indice_do_mapa(peca: Peca) -> usize {

@@ -144,9 +144,10 @@ pub fn duelar_e_relatar(
         semente,
         simultaneas: PARTIDAS_SIMULTANEAS,
     };
-    let placar = duelo.jogar(&mut |linha| {
+    let jogado = duelo.jogar(&mut |linha| {
         let _ = writeln!(saida, "{linha}");
-    })?;
+    });
+    let placar = jogado?;
     writeln!(saida, "{}", relato_do_duelo(&nome_a, &nome_b, placar))
 }
 

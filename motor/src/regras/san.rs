@@ -126,6 +126,13 @@ mod testes {
         Ok(())
     }
 
+    // Sem peça na origem não há lance a escrever: sai como o UCI escreve.
+    #[test]
+    fn sem_peca_na_origem_sai_como_no_uci() -> Result<(), Erro> {
+        assert_eq!(san(crate::regras::posicao::FEN_INICIAL, "e4e5")?, "e4e5");
+        Ok(())
+    }
+
     #[test]
     fn roques() -> Result<(), Erro> {
         let posicao = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1";

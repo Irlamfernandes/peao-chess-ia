@@ -1,11 +1,9 @@
 //! Como cada peça se move e que casas ela ataca (sem olhar se o próprio rei fica em xeque).
 
-use std::iter;
-
 use crate::regras::casa::Casa;
 use crate::regras::cor::Cor;
 use crate::regras::mapas::{
-    self, ataques_do_peao, ataques_em_linha, ataques_na_diagonal, casas_pela_distancia,
+    self, Mapa, ataques_do_peao, ataques_em_linha, ataques_na_diagonal, bit, casas_pela_distancia,
     passos_do_rei, saltos_do_cavalo,
 };
 use crate::regras::peca::{Peca, TipoDePeca};
@@ -121,20 +119,38 @@ pub fn casa_atacada(tabuleiro: &Tabuleiro, casa: Casa, atacante: Cor) -> bool {
 
 /// Rei, dama, torre, bispo e cavalo: as casas alcançadas, menos as das próprias peças.
 fn destinos_comuns(posicao: &Posicao, origem: Casa, peca: Peca) -> Vec<Casa> {
+    const MANEIRAS: [Destinos; 2] = [um_passo, ate_bater];
     let movimento = &MOVIMENTOS[peca.tipo.indice()];
-    alcancadas(
+    let livres = !posicao.tabuleiro.ocupadas_por(peca.cor);
+    MANEIRAS[usize::from(movimento.alcance == LONGE)](
         &posicao.tabuleiro,
         origem,
         movimento.direcoes,
-        movimento.alcance,
+        livres,
     )
-    .filter(|casa| {
-        posicao
-            .tabuleiro
-            .peca_em(*casa)
-            .is_none_or(|outra| outra.cor != peca.cor)
-    })
-    .collect()
+}
+
+/// Os destinos de quem anda numa lista de direções, sem as casas das próprias peças.
+type Destinos = fn(&Tabuleiro, Casa, &[Direcao], Mapa) -> Vec<Casa>;
+
+/// Rei e cavalo: um passo em cada direção, na ordem da tabela.
+fn um_passo(_tabuleiro: &Tabuleiro, origem: Casa, direcoes: &[Direcao], livres: Mapa) -> Vec<Casa> {
+    direcoes
+        .iter()
+        .filter_map(|&(colunas, fileiras)| origem.deslocada(colunas, fileiras))
+        .filter(|&casa| livres & bit(casa) != 0)
+        .collect()
+}
+
+/// Dama, torre e bispo: cada direção até a primeira peça, da casa mais perto à mais longe.
+fn ate_bater(tabuleiro: &Tabuleiro, origem: Casa, direcoes: &[Direcao], livres: Mapa) -> Vec<Casa> {
+    let ocupadas = tabuleiro.ocupadas();
+    direcoes
+        .iter()
+        .flat_map(|&direcao| {
+            casas_pela_distancia(mapas::raio(origem, direcao, ocupadas) & livres, direcao)
+        })
+        .collect()
 }
 
 /// O peão avança uma casa (ou duas, da fileira inicial) se estiver livre, e captura na diagonal.
@@ -167,66 +183,26 @@ fn pode_capturar_com_peao(posicao: &Posicao, casa: Casa, cor: Cor) -> bool {
     adversaria || posicao.en_passant == Some(casa)
 }
 
-/// Todas as casas alcançadas a partir da origem, em cada direção.
-fn alcancadas<'a>(
-    tabuleiro: &'a Tabuleiro,
-    origem: Casa,
-    direcoes: &'a [Direcao],
-    alcance: usize,
-) -> impl Iterator<Item = Casa> + 'a {
-    direcoes
-        .iter()
-        .flat_map(move |&direcao| raio(tabuleiro, origem, direcao, alcance))
-}
-
-/// As casas numa direção até a primeira ocupada (inclusive) ou a borda, da mais perto à mais
-/// longe. As peças longas usam os mapas de bits; o cavalo e o rei dão um passo só.
-fn raio(
-    tabuleiro: &Tabuleiro,
-    origem: Casa,
-    direcao: Direcao,
-    alcance: usize,
-) -> Box<dyn Iterator<Item = Casa> + '_> {
-    const RAIOS: [Raio; 2] = [raio_casa_a_casa, raio_pelos_mapas];
-    RAIOS[usize::from(alcance == LONGE)](tabuleiro, origem, direcao, alcance)
-}
-
-/// Como andar o raio de uma direção.
-type Raio = for<'a> fn(&'a Tabuleiro, Casa, Direcao, usize) -> Box<dyn Iterator<Item = Casa> + 'a>;
-
-/// O raio das peças longas, pelos mapas de bits.
-fn raio_pelos_mapas(
-    tabuleiro: &Tabuleiro,
-    origem: Casa,
-    direcao: Direcao,
-    _alcance: usize,
-) -> Box<dyn Iterator<Item = Casa> + '_> {
-    let mapa = mapas::raio(origem, direcao, tabuleiro.ocupadas());
-    Box::new(casas_pela_distancia(mapa, direcao))
-}
-
-/// O raio andando casa a casa.
-fn raio_casa_a_casa(
-    tabuleiro: &Tabuleiro,
-    origem: Casa,
-    (colunas, fileiras): Direcao,
-    alcance: usize,
-) -> Box<dyn Iterator<Item = Casa> + '_> {
-    let mut bateu = false;
-    let casas = iter::successors(origem.deslocada(colunas, fileiras), move |casa| {
-        casa.deslocada(colunas, fileiras)
-    })
-    .take(alcance)
-    .take_while(move |casa| {
-        let continua = !bateu;
-        bateu = tabuleiro.peca_em(*casa).is_some();
-        continua
-    });
-    Box::new(casas)
-}
-
 #[cfg(test)]
 mod testes {
+    /// O raio andando casa a casa, como era antes dos mapas de bits: a referência do teste.
+    fn raio_casa_a_casa(
+        tabuleiro: &Tabuleiro,
+        origem: Casa,
+        (colunas, fileiras): Direcao,
+    ) -> Vec<Casa> {
+        let mut bateu = false;
+        iter::successors(origem.deslocada(colunas, fileiras), |casa| {
+            casa.deslocada(colunas, fileiras)
+        })
+        .take_while(|casa| {
+            let continua = !bateu;
+            bateu = tabuleiro.peca_em(*casa).is_some();
+            continua
+        })
+        .collect()
+    }
+
     // Os raios pelos mapas de bits dão as mesmas casas, na mesma ordem, que andar casa a casa:
     // assim os lances saem na mesma ordem e as versões antigas jogam igual.
     #[test]
@@ -240,10 +216,12 @@ mod testes {
             let tabuleiro = Posicao::de_fen(fen)?.tabuleiro;
             for origem in Casa::todas() {
                 for direcao in TODAS_AS_DIRECOES {
-                    let pelos_mapas: Vec<_> =
-                        raio_pelos_mapas(&tabuleiro, origem, direcao, LONGE).collect();
-                    let casa_a_casa: Vec<_> =
-                        raio_casa_a_casa(&tabuleiro, origem, direcao, LONGE).collect();
+                    let pelos_mapas: Vec<_> = casas_pela_distancia(
+                        mapas::raio(origem, direcao, tabuleiro.ocupadas()),
+                        direcao,
+                    )
+                    .collect();
+                    let casa_a_casa = raio_casa_a_casa(&tabuleiro, origem, direcao);
                     assert_eq!(pelos_mapas, casa_a_casa, "{fen} {origem} {direcao:?}");
                 }
             }
@@ -252,6 +230,7 @@ mod testes {
     }
 
     use super::*;
+    use std::iter;
 
     type Resultado = Result<(), Box<dyn std::error::Error>>;
 

@@ -5,10 +5,12 @@
 //! dela, para o painel contar a partida (decisão 0012).
 
 use std::io::{self, BufRead, Write};
+use std::rc::Rc;
 
 use crate::acontecimento::{Acontecimento, Autor, Observador};
-use crate::jogador::Jogador;
+use crate::jogador::{Jogador, Prazo, Relogio};
 use crate::narracao::descrever;
+use crate::regras::cor::Cor;
 use crate::regras::lance::Lance;
 use crate::regras::partida::Partida;
 use crate::regras::posicao::Posicao;
@@ -65,6 +67,8 @@ pub struct Sessao {
     em_partida: bool,
     jogador: Box<dyn Jogador>,
     observador: Box<dyn Observador>,
+    /// O relógio do jogo, se houver: sem ele, o jogador pensa pelo orçamento de posições.
+    relogio: Option<Rc<dyn Relogio>>,
 }
 
 impl Sessao {
@@ -78,7 +82,26 @@ impl Sessao {
             em_partida: false,
             jogador,
             observador,
+            relogio: None,
         }
+    }
+
+    /// A mesma sessão, com o relógio que o jogo usa (v11 R1).
+    #[must_use]
+    pub fn com_relogio(mut self, relogio: Rc<dyn Relogio>) -> Self {
+        self.relogio = Some(relogio);
+        self
+    }
+
+    /// Avisa o jogador até quando pensar: só há prazo se o jogo disse o tempo e há relógio.
+    fn dar_o_prazo(&mut self, argumentos: &str, vez: Cor) {
+        let prazo = tempo_do_lance(argumentos, vez)
+            .zip(self.relogio.clone())
+            .map(|(tempo, relogio)| Prazo {
+                ate: relogio.milissegundos() + tempo,
+                relogio,
+            });
+        self.jogador.pensar_ate(prazo);
     }
 
     /// Responde a uma linha que o jogo mandou. Comandos desconhecidos são ignorados, como pede o UCI.
@@ -140,9 +163,42 @@ fn posicionar(sessao: &mut Sessao, argumentos: &str) -> Resposta {
     Resposta::NADA
 }
 
+/// Quanto tempo deixar de folga, para o lance chegar antes de o relógio acabar.
+const MARGEM_DO_RELOGIO: u64 = 50;
+
+/// Em quantos lances dividir o tempo que resta, quando o jogo não diz.
+const LANCES_ATE_O_CONTROLE: u64 = 30;
+
+/// Quanto pensar no lance, pelo `go`: `movetime`, ou o que resta para quem joga dividido pelos
+/// lances até o controle, mais três quartos do incremento, sem passar de um terço do que resta.
+/// Sem tempo informado, `None`: vale o orçamento de posições (v11 R1).
+#[must_use]
+pub fn tempo_do_lance(argumentos: &str, vez: Cor) -> Option<u64> {
+    const RESTANTES: [&str; 2] = ["wtime", "btime"];
+    const INCREMENTOS: [&str; 2] = ["winc", "binc"];
+    let campos: Vec<&str> = argumentos.split_whitespace().collect();
+    let valor = |nome: &str| {
+        campos
+            .windows(2)
+            .find(|par| par[0] == nome)
+            .and_then(|par| par[1].parse::<u64>().ok())
+    };
+    let por_lance = valor("movetime");
+    let pelo_relogio = || {
+        let restante = valor(RESTANTES[vez.indice()])?;
+        let incremento = valor(INCREMENTOS[vez.indice()]).unwrap_or(0);
+        let lances = valor("movestogo").unwrap_or(LANCES_ATE_O_CONTROLE).max(1);
+        Some((restante / lances + incremento * 3 / 4).min(restante / 3))
+    };
+    por_lance
+        .or_else(pelo_relogio)
+        .map(|tempo| tempo.saturating_sub(MARGEM_DO_RELOGIO))
+}
+
 /// Conta ao painel o lance do adversário, escolhe o lance, conta-o também e responde.
-fn jogar(sessao: &mut Sessao, _: &str) -> Resposta {
+fn jogar(sessao: &mut Sessao, argumentos: &str) -> Resposta {
     let posicao = *sessao.partida.posicao();
+    sessao.dar_o_prazo(argumentos, posicao.vez);
     let do_adversario = sessao
         .lance_do_adversario
         .take()
@@ -316,6 +372,67 @@ mod testes {
         sessao.responder("go");
 
         assert_eq!(vistas.get(), 2);
+    }
+
+    // v11 R1: o tempo do lance sai do que resta para quem joga, com uma margem.
+    #[test]
+    fn le_o_tempo_do_lance() {
+        assert_eq!(
+            tempo_do_lance("wtime 60000 btime 50000 winc 0 binc 0", Cor::Brancas),
+            Some(1_950)
+        );
+        assert_eq!(
+            tempo_do_lance(
+                "wtime 60000 btime 3000 winc 0 binc 1000 movestogo 2",
+                Cor::Pretas
+            ),
+            Some(950)
+        );
+        assert_eq!(tempo_do_lance("movetime 500", Cor::Brancas), Some(450));
+    }
+
+    #[test]
+    fn sem_tempo_nao_ha_prazo() {
+        assert_eq!(tempo_do_lance("", Cor::Brancas), None);
+        assert_eq!(tempo_do_lance("depth 5", Cor::Brancas), None);
+        assert_eq!(tempo_do_lance("wtime x", Cor::Brancas), None);
+    }
+
+    /// Um jogador que anota o prazo que recebeu.
+    struct Apressado(Rc<Cell<Option<u64>>>);
+
+    impl Jogador for Apressado {
+        fn pensar_ate(&mut self, prazo: Option<Prazo>) {
+            self.0.set(prazo.map(|prazo| prazo.ate));
+        }
+
+        fn escolher(&mut self, _posicao: &Posicao) -> Option<Lance> {
+            None
+        }
+    }
+
+    /// Um relógio parado.
+    struct Parado;
+
+    impl Relogio for Parado {
+        fn milissegundos(&self) -> u64 {
+            1_000
+        }
+    }
+
+    // v11 R1: com relógio, o UCI passa ao jogador até quando pensar; sem tempo, não passa.
+    #[test]
+    fn o_uci_passa_o_prazo_ao_jogador() {
+        let prazo = Rc::new(Cell::new(None));
+        let (sessao, _) = sessao_com(Apressado(Rc::clone(&prazo)));
+        let mut sessao = sessao.com_relogio(Rc::new(Parado));
+
+        sessao.responder("go");
+        let sem_tempo = prazo.get();
+        sessao.responder("go movetime 500");
+
+        assert_eq!(sem_tempo, None);
+        assert_eq!(prazo.get(), Some(1_450));
     }
 
     // v1 R6: o comentário do jogador vai para o painel logo depois do lance dele.

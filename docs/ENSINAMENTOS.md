@@ -634,6 +634,32 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada: passou do nível 3.
 - **Situação:** medida em 2026-11-14. Implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`. É a versão que joga no PyChess.
 
+### v11 · Pensar pelo relógio e buscar melhor
+
+- **Fonte:** nenhum livro: são as etapas 2 e 3 do plano da decisão 0018 (velocidade e busca).
+- **Citação:** do usuário, em 2026-11-14: "vamos implementar tudo isso que informou" e "vamos seguir".
+- **Ensinamento:** nenhuma teoria nova. Ela usa a nota da v10, pensa pelo relógio quando joga no PyChess e busca melhor: avalia a troca antes de olhar uma captura, olha a raiz com uma janela estreita, lembra o lance que respondeu a cada lance do adversário e olha os xeques no começo das capturas até o fim.
+- **Por quê:** no PyChess, o orçamento fixo de posições a fazia pensar o mesmo tempo em todo lance, e ela podia perder por tempo. Na régua, a v10 venceu 7 de 10 no nível 4: as três derrotas foram por mate, o que pede ver mais longe e com menos desperdício.
+- **Requisitos:**
+  - R1: quando o jogo diz quanto tempo resta (`go wtime ... btime ... winc ... binc ... movestogo ...`, ou `go movetime ...`), ela decide quanto pensar no lance e para quando o tempo acaba, com a última rodada completa. Sem tempo informado, vale o orçamento de posições, como na régua
+    - De onde vem: o protocolo UCI e a decisão 0018
+    - Exemplo: 60 s restando, sem incremento → pensa no máximo cerca de 2 s; `go movetime 500` → no máximo 500 ms, menos uma margem. No programa compilado: partida de 10 s → 0,3 s por lance; 2 min + 2 s → 5,5 s
+    - Como verificar: `motor/src/uci.rs` → `le_o_tempo_do_lance`, `sem_tempo_nao_ha_prazo`, `o_uci_passa_o_prazo_ao_jogador`; `pensar.rs` → `para_quando_o_prazo_acaba`, `sem_prazo_vale_o_orcamento`, `com_prazo_o_orcamento_nao_corta`; `busca_melhor.rs` → `a_v11_obedece_ao_relogio` ✅
+  - R2: o domínio não lê o relógio: quem informa a hora é uma porta (`Relogio`), e os testes usam um relógio de mentira
+    - De onde vem: regra de arquitetura do projeto (domínio puro)
+    - Como verificar: `pensar.rs` → `para_quando_o_prazo_acaba`; `motor/src/jogador.rs` → `o_prazo_se_descreve_e_a_v0_o_ignora` ✅
+  - R3: as versões até a v10 ignoram o relógio e continuam jogando como antes
+    - Como verificar: `pensar.rs` → `a_v10_nao_obedece_ao_relogio` ✅
+  - R4: (a fazer) troca avaliada antes (SEE): uma captura que perde material, contada até o fim na casa, vai para o fim da fila e sai das capturas até o fim
+  - R5: (a fazer) janela estreita na raiz, aberta de novo se o valor cair fora dela, sem mudar o lance escolhido
+  - R6: (a fazer) lance de contra-ataque: o lance calmo que cortou a poda depois de um lance do adversário é olhado cedo da próxima vez
+  - R7: (a fazer) no primeiro meio-lance das capturas até o fim, os xeques também são olhados
+  - R8: tudo o que a v10 sabia continua valendo
+- **Limites:** (a completar na implementação)
+- **Hipótese:** passar do nível 4.
+- **Medição:** (depois da implementação)
+- **Situação:** aprovada em 2026-11-14 (delegada pelo usuário: "vamos seguir"); em implementação
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

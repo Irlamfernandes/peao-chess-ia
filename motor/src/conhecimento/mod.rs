@@ -5,6 +5,7 @@
 
 pub mod apoio;
 pub mod ataque_duplo;
+pub mod busca_melhor;
 pub mod capturas;
 pub mod contar_pontos;
 pub mod desenvolvimento;

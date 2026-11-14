@@ -1,5 +1,8 @@
 //! Quem escolhe o lance (padrão Strategy): cada versão da IA será um jogador diferente.
 
+use std::fmt;
+use std::rc::Rc;
+
 use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
 
@@ -11,6 +14,28 @@ const MISTURA_2: u64 = 0x94D0_49BB_1331_11EB;
 /// Bits descartados de cada sorteio, para o número caber em `usize` em qualquer máquina.
 const BITS_DESCARTADOS: u32 = 33;
 
+/// O relógio de parede, como o domínio o vê (porta): só diz quantos milissegundos passaram desde
+/// um momento qualquer. Quem lê a hora de verdade é o adaptador, fora do domínio (v11 R2).
+pub trait Relogio {
+    /// Milissegundos desde o começo da contagem.
+    fn milissegundos(&self) -> u64;
+}
+
+/// Até quando pensar no lance, pelo relógio dado (v11 R1).
+#[derive(Clone)]
+pub struct Prazo {
+    /// O relógio que diz a hora.
+    pub relogio: Rc<dyn Relogio>,
+    /// A hora, nesse relógio, em que o lance precisa estar escolhido.
+    pub ate: u64,
+}
+
+impl fmt::Debug for Prazo {
+    fn fmt(&self, formatador: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatador, "Prazo até {} ms", self.ate)
+    }
+}
+
 /// Escolhe um lance para quem tem a vez na posição.
 pub trait Jogador {
     /// O lance escolhido, ou `None` se não houver lance legal (mate ou afogamento).
@@ -20,6 +45,10 @@ pub trait Jogador {
     ///
     /// Quem não pensa na repetição ignora.
     fn ver_a_partida(&mut self, _anteriores: &[Posicao]) {}
+
+    /// Diz até quando pensar no próximo lance; `None` quando o jogo não informou o tempo
+    /// (v11 R1). Quem pensa por orçamento de posições, como as versões até a v10, ignora.
+    fn pensar_ate(&mut self, _prazo: Option<Prazo>) {}
 
     /// O que o jogador tem a dizer da posição depois do lance dele, para o painel.
     ///
@@ -69,6 +98,31 @@ impl Jogador for Aleatorio {
 
 #[cfg(test)]
 mod testes {
+    /// Um relógio parado.
+    struct Parado;
+
+    impl Relogio for Parado {
+        fn milissegundos(&self) -> u64 {
+            0
+        }
+    }
+
+    // v11 R1: quem pensa por orçamento ignora o prazo, e o prazo se descreve pela hora.
+    #[test]
+    fn o_prazo_se_descreve_e_a_v0_o_ignora() {
+        let prazo = Prazo {
+            relogio: Rc::new(Parado),
+            ate: 5,
+        };
+        let mut v0 = Aleatorio::com_semente(1);
+
+        v0.pensar_ate(Some(prazo.clone()));
+
+        assert_eq!(format!("{prazo:?}"), "Prazo até 5 ms");
+        assert_eq!(prazo.relogio.milissegundos(), 0);
+        assert!(v0.escolher(&Posicao::inicial()).is_some());
+    }
+
     use super::*;
     use std::collections::HashSet;
 

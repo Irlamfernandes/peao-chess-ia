@@ -12,7 +12,7 @@ use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE, VALOR_DO_MATE, 
 use crate::conhecimento::posicional::nota;
 use crate::conhecimento::resposta::{Avaliacao, comentario_da_resposta};
 use crate::conhecimento::trocas::aviso_de_trocas;
-use crate::jogador::{Aleatorio, Jogador};
+use crate::jogador::{Aleatorio, Jogador, Prazo};
 use crate::narracao::descrever;
 use crate::regras::lance::Lance;
 use crate::regras::movimento::casa_atacada;
@@ -22,6 +22,10 @@ use std::ops::ControlFlow;
 
 /// O quanto a busca pode pensar em cada lance.
 #[derive(Debug, Clone, Copy)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "cada chave liga uma técnica da busca, e os testes desligam uma de cada vez"
+)]
 pub struct Ajustes {
     /// Quantas posições a busca pode visitar (v8 R3).
     pub orcamento: u64,
@@ -37,6 +41,8 @@ pub struct Ajustes {
     pub repeticao: bool,
     /// A nota da posição, para quem tem a vez: a da v7, ou outra (v10 R5).
     pub avaliacao: Avaliacao,
+    /// Se obedece ao relógio do jogo, quando ele informa o tempo (v11 R1).
+    pub relogio: bool,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -48,6 +54,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     poda: true,
     repeticao: false,
     avaliacao: nota,
+    relogio: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -55,6 +62,9 @@ pub const AJUSTES_DA_V9: Ajustes = Ajustes {
     repeticao: true,
     ..AJUSTES_DA_V8
 };
+
+/// De quantas em quantas posições a busca olha o relógio: olhar sempre custaria caro.
+const POSICOES_ENTRE_OLHADAS: u64 = 1_024;
 
 /// Meios-lances sem captura nem lance de peão que empatam a partida (v9 R2).
 const MEIOS_LANCES_DA_REGRA_DOS_50: u32 = 100;
@@ -224,14 +234,21 @@ struct Mente {
     matadores: [[Option<Lance>; 2]; ALTURAS],
     historico: Vec<u32>,
     caminho: Vec<u64>,
+    prazo: Option<Prazo>,
+    limite: u64,
+    parou: bool,
 }
 
 impl Mente {
     /// A mente, com as chaves das posições que contam para a repetição.
-    fn nova(ajustes: Ajustes, caminho: Vec<u64>) -> Self {
+    /// Com prazo, quem manda é o relógio, e o orçamento não corta (v11 R1).
+    fn nova(ajustes: Ajustes, caminho: Vec<u64>, prazo: Option<Prazo>) -> Self {
         Self {
             ajustes,
             caminho,
+            limite: prazo.as_ref().map_or(ajustes.orcamento, |_| u64::MAX),
+            prazo,
+            parou: false,
             tabela: vec![None; TAMANHO_DA_TABELA],
             visitadas: 0,
             matadores: [[None; 2]; ALTURAS],
@@ -240,7 +257,17 @@ impl Mente {
     }
 
     const fn esgotou(&self) -> bool {
-        self.visitadas >= self.ajustes.orcamento
+        (self.visitadas >= self.limite) | self.parou
+    }
+
+    /// De tantas em tantas posições, olha o relógio; passado o prazo, a busca para (v11 R1).
+    fn conferir_o_prazo(&mut self) {
+        let hora_de_olhar = self.visitadas.is_multiple_of(POSICOES_ENTRE_OLHADAS);
+        self.parou |= self
+            .prazo
+            .as_ref()
+            .filter(|_| hora_de_olhar)
+            .is_some_and(|prazo| prazo.relogio.milissegundos() >= prazo.ate);
     }
 
     /// O valor da posição para quem tem a vez. Esgotado o orçamento, a rodada será descartada.
@@ -252,6 +279,7 @@ impl Mente {
             |_, _, _, _| 0,
         ];
         self.visitadas += 1;
+        self.conferir_o_prazo();
         let etapa = usize::from(no.restantes == 0) + 2 * usize::from(self.esgotou());
         ETAPAS[etapa](self, posicao, no, janela)
     }
@@ -680,7 +708,18 @@ pub fn refletir_na_partida(
     anteriores: &[Posicao],
     ajustes: Ajustes,
 ) -> Reflexao {
-    pensar(posicao, anteriores, ajustes).0
+    pensar(posicao, anteriores, ajustes, None).0
+}
+
+/// Como [`refletir_na_partida`], parando pelo relógio quando há prazo (v11 R1).
+#[must_use]
+pub fn refletir_no_prazo(
+    posicao: &Posicao,
+    anteriores: &[Posicao],
+    ajustes: Ajustes,
+    prazo: Option<Prazo>,
+) -> Reflexao {
+    pensar(posicao, anteriores, ajustes, prazo).0
 }
 
 /// As chaves que contam para a repetição: uma captura ou um lance de peão não voltam atrás,
@@ -697,8 +736,13 @@ fn caminho_da_partida(posicao: &Posicao, anteriores: &[Posicao]) -> Vec<u64> {
 }
 
 /// A busca inteira: a conclusão e a mente, que ainda sabe contar a sequência prevista.
-fn pensar(posicao: &Posicao, anteriores: &[Posicao], ajustes: Ajustes) -> (Reflexao, Mente) {
-    let mut mente = Mente::nova(ajustes, caminho_da_partida(posicao, anteriores));
+fn pensar(
+    posicao: &Posicao,
+    anteriores: &[Posicao],
+    ajustes: Ajustes,
+    prazo: Option<Prazo>,
+) -> (Reflexao, Mente) {
+    let mut mente = Mente::nova(ajustes, caminho_da_partida(posicao, anteriores), prazo);
     let legais = posicao.lances_legais();
     let inicio = (
         legais.clone(),
@@ -792,6 +836,7 @@ impl Jogador for PensaMelhor {
 pub struct NaoJogaForaAVitoria {
     sorteio: Aleatorio,
     ajustes: Ajustes,
+    prazo: Option<Prazo>,
     partida: Vec<Posicao>,
     olhou: u8,
     valor: i32,
@@ -811,6 +856,7 @@ impl NaoJogaForaAVitoria {
         Self {
             sorteio: Aleatorio::com_semente(semente),
             ajustes,
+            prazo: None,
             partida: Vec::new(),
             olhou: 0,
             valor: 0,
@@ -846,9 +892,14 @@ impl Jogador for NaoJogaForaAVitoria {
         self.partida = anteriores.to_vec();
     }
 
+    /// Só quem obedece ao relógio guarda o prazo (v11 R1 e R3).
+    fn pensar_ate(&mut self, prazo: Option<Prazo>) {
+        self.prazo = prazo.filter(|_| self.ajustes.relogio);
+    }
+
     /// Os lances de maior valor; entre eles, os que mais desenvolvem; o resto é sorteado.
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
-        let (reflexao, mente) = pensar(posicao, &self.partida, self.ajustes);
+        let (reflexao, mente) = pensar(posicao, &self.partida, self.ajustes, self.prazo.take());
         let candidatos = que_mais_desenvolvem(posicao, reflexao.melhores);
         let escolhido = self.sorteio.sortear_entre(&candidatos);
         self.olhou = reflexao.rodadas;
@@ -877,6 +928,7 @@ mod testes {
     use super::*;
     use crate::conhecimento::ataque_duplo::valor_do_lance_com;
     use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE};
+    use crate::jogador::Relogio;
 
     type Erro = Box<dyn std::error::Error>;
 
@@ -889,6 +941,7 @@ mod testes {
         poda: false,
         repeticao: false,
         avaliacao: nota,
+        relogio: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -1209,6 +1262,91 @@ mod testes {
         let comentario = NaoJogaForaAVitoria::com_semente(1).comentar(&mate);
 
         assert!(comentario.is_some_and(|texto| texto.starts_with("Xeque-mate")));
+        Ok(())
+    }
+
+    /// Um relógio de mentira: cada consulta adianta um milissegundo.
+    struct RelogioDeMentira(std::cell::Cell<u64>);
+
+    impl Relogio for RelogioDeMentira {
+        fn milissegundos(&self) -> u64 {
+            let agora = self.0.get();
+            self.0.set(agora + 1);
+            agora
+        }
+    }
+
+    fn prazo_de(milissegundos: u64) -> Prazo {
+        Prazo {
+            relogio: std::rc::Rc::new(RelogioDeMentira(std::cell::Cell::new(0))),
+            ate: milissegundos,
+        }
+    }
+
+    // v11 R1 e R2: com prazo, ela para quando o relógio passa dele, com a última rodada completa.
+    #[test]
+    fn para_quando_o_prazo_acaba() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+
+        let com_prazo = refletir_no_prazo(&posicao, &[], AJUSTES_DA_V9, Some(prazo_de(3)));
+        let sem_prazo = refletir(&posicao, AJUSTES_DA_V9);
+
+        assert!(
+            com_prazo.rodadas < sem_prazo.rodadas,
+            "{}",
+            com_prazo.rodadas
+        );
+        assert_ne!(com_prazo.melhores.len(), 0);
+        Ok(())
+    }
+
+    // v11 R1: sem prazo, vale o orçamento de posições, como na régua.
+    #[test]
+    fn sem_prazo_vale_o_orcamento() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[1])?;
+        let ajustes = Ajustes {
+            orcamento: 30_000,
+            ..AJUSTES_DA_V9
+        };
+
+        assert_eq!(
+            refletir_no_prazo(&posicao, &[], ajustes, None),
+            refletir(&posicao, ajustes)
+        );
+        Ok(())
+    }
+
+    // v11 R1: com prazo e tempo de sobra, o orçamento não corta a busca.
+    #[test]
+    fn com_prazo_o_orcamento_nao_corta() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[1])?;
+        let pouco = Ajustes {
+            orcamento: 1,
+            ..AJUSTES_DA_V9
+        };
+
+        let reflexao = refletir_no_prazo(&posicao, &[], pouco, Some(prazo_de(2)));
+
+        assert!(reflexao.rodadas >= 1);
+        Ok(())
+    }
+
+    // v11 R3: o jogador da v10 ignora o relógio; o da v11 obedece.
+    #[test]
+    fn a_v10_nao_obedece_ao_relogio() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let olhou = |ajustes: Ajustes| {
+            let mut jogador = NaoJogaForaAVitoria::com_ajustes(1, ajustes);
+            jogador.pensar_ate(Some(prazo_de(3)));
+            jogador.escolher(&posicao);
+            jogador.olhou
+        };
+        let obediente = Ajustes {
+            relogio: true,
+            ..AJUSTES_DA_V9
+        };
+
+        assert!(olhou(obediente) < olhou(AJUSTES_DA_V9));
         Ok(())
     }
 

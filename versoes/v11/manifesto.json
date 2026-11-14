@@ -1,0 +1,13 @@
+{
+  "versao": "v11",
+  "anterior": "v10",
+  "data": "2026-11-14",
+  "nome": "Pensar pelo relógio e buscar melhor",
+  "livro": "nenhum: técnica de busca (decisões 0016 e 0018)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a nota da v10, pensando pelo relógio no jogo e com uma busca mais esperta (troca avaliada antes, janela estreita na raiz, lances de contra-ataque, xeques nas capturas).",
+  "ficha": "docs/ENSINAMENTOS.md#v11--pensar-pelo-relógio-e-buscar-melhor",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-11-14",
+  "fontes": []
+}

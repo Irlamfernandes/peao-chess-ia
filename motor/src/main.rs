@@ -11,9 +11,11 @@ use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufReader, Seek, SeekFrom};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
+use std::rc::Rc;
 use std::thread;
-use std::time::{Duration, SystemTime};
+use std::time::{Duration, Instant, SystemTime};
 
+use motor::jogador::Relogio;
 use motor::principal::{self, CABECALHO_DO_PAINEL, VARIAVEL_DO_PAINEL};
 use motor::regua::comando::{self, Ambiente, VARIAVEL_DO_ADVERSARIO};
 use motor::regua::medicao::AdversarioEmParalelo;
@@ -48,8 +50,18 @@ fn conversar_com_o_jogo(_: &[String], caminho: &Path) -> io::Result<()> {
         versao,
         fabrica(semente_sorteada()),
         principal::observador_do_painel(abrir(caminho)),
-    );
+    )
+    .com_relogio(Rc::new(RelogioDoSistema(Instant::now())));
     uci::conversar(&mut sessao, io::stdin().lock(), &mut io::stdout().lock())
+}
+
+/// O relógio de verdade, para o jogador saber quanto tempo ainda tem no jogo.
+struct RelogioDoSistema(Instant);
+
+impl Relogio for RelogioDoSistema {
+    fn milissegundos(&self) -> u64 {
+        u64::try_from(self.0.elapsed().as_millis()).unwrap_or(u64::MAX)
+    }
 }
 
 fn mostrar_o_painel(_: &[String], caminho: &Path) -> io::Result<()> {

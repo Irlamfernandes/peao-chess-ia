@@ -10,14 +10,14 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v10 (o resto dos livros), implementada; a medição está em andamento.
+- **Versão em jogo:** v10 (o resto dos livros). Medida: **10 vitórias nos níveis 1, 2 e 3**, 7 vitórias no nível 4.
 - **v9:** **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido (regra nova):** **2** (v9, 2026-11-07). Antes dela: 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 3.
+- **Nível vencido (regra nova):** **3** (v10, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** medir a v10. Depois: v11 (ajustar os pesos) e v12 (rede pequena).
+- **Próximo passo:** o plano da decisão 0018 (medir melhor, velocidade, busca, nota, aprendizado). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -623,8 +623,16 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - A cravada relativa (contra a dama ou a torre) não conta: a busca é que tem de vê-la.
   - Os termos novos deixam cada lance cerca de 25% mais lento, e com o mesmo orçamento ela às vezes olha um meio-lance a menos. Na posição do lance 9 da partida contra o nível 20, a v10 joga Db5 com 7 meios-lances (como a v7) e e4 com 8; a v9 joga e4 nos dois casos. Os dois lances ficam quase empatados na nota.
 - **Hipótese:** passar do nível 3, onde a v9 fez 9 vitórias em 10. Como um tropeço encerra a medição, isso depende bastante do acaso.
-- **Medição:** (em andamento)
-- **Situação:** implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:** começou em 2026-11-07 e terminou em 2026-11-14, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `307d595`, 3 partidas ao mesmo tempo, regra nova (decisão 0017). A sessão foi interrompida depois de 13 partidas e a medição foi retomada do mesmo commit (REGUA R13).
+  - Resultado:
+    - nível 1: **10 vitórias** (média 33,7 lances)
+    - nível 2: **10 vitórias** (média 30,6)
+    - nível 3: **10 vitórias** (média 32,2)
+    - nível 4: 7 vitórias, 0 empates, 3 derrotas (média 45,5); as 3 derrotas foram por mate, duas de brancas
+    - **Nível vencido: 3** (a v9 parou no 2).
+  - **Comparação com a v9:** no nível 3, 10 vitórias contra 9; pela regra nova, isso basta para subir um nível, mas uma partida de diferença **pode ser sorte**. Nenhum empate em 40 partidas, como a v9. Para saber de verdade qual é mais forte, o caminho agora é o duelo entre versões (REGUA R15).
+  - **Hipótese:** confirmada: passou do nível 3.
+- **Situação:** medida em 2026-11-14. Implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

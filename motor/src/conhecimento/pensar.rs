@@ -50,6 +50,8 @@ pub struct Ajustes {
     pub aspiracao: bool,
     /// Se lembra o lance que respondeu a cada lance do adversário (v11 R6).
     pub contra_ataque: bool,
+    /// A partir de quantos meios-lances restantes ela pode passar a vez (v8 R9 e v12 R1).
+    pub passe_a_partir_de: u8,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -65,6 +67,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     troca: false,
     aspiracao: false,
     contra_ataque: false,
+    passe_a_partir_de: RESTANTES_PARA_PODAR,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -368,7 +371,7 @@ impl Mente {
         let vale = todas([
             self.ajustes.poda,
             no.pode_passar,
-            no.restantes >= RESTANTES_PARA_PODAR,
+            no.restantes >= self.ajustes.passe_a_partir_de,
             janela.beta < PERTO_DO_MATE,
         ]);
         Some(posicao)
@@ -1047,6 +1050,7 @@ mod testes {
         troca: false,
         aspiracao: false,
         contra_ataque: false,
+        passe_a_partir_de: RESTANTES_PARA_PODAR,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

@@ -17,7 +17,7 @@ As páginas citadas são as **impressas no livro**.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido (regra nova):** **3** (v10, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** o plano da decisão 0018 (medir melhor, velocidade, busca, nota, aprendizado). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
+- **Próximo passo:** v12 (o conserto do passe de vez); depois, o resto do plano da decisão 0018 (nota, aprendizado). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -672,6 +672,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Comparação com a v10:** 9 contra 10 vitórias no nível 1; com N = 10, **pode ser sorte**, mas a derrota veio do defeito, que as duas versões têm. A v10 teve sorte de não cair nele.
   - **Hipótese:** não confirmada: parou no nível 1.
 - **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v11/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs`, `pensar.rs`, `motor/src/uci.rs` e `motor/src/jogador.rs`. 
+
+### v12 · Não passar a vez perto do horizonte
+
+- **Fonte:** nenhum livro: é o conserto do defeito que a medição da v11 mostrou (decisão 0018, etapa da busca).
+- **Citação:** do usuário, em 2026-11-14: "vamos seguir".
+- **Ensinamento:** nenhuma teoria nova. Ela só passa a vez (o lance nulo da v8 R9) quando sobram pelo menos 4 meios-lances, para que, depois do passe, a resposta do adversário ainda seja olhada por inteiro, inclusive os lances calmos que dão mate.
+- **Por quê:** na medição da v11, 13.dxc6?? permitiu um mate em dois (13...Dh4 e 14...Dh2#). Com 3 meios-lances restantes, o passe deixava profundidade zero, e as capturas até o fim não viam o mate.
+- **Requisitos:**
+  - R1: o passe de vez exige pelo menos 4 meios-lances restantes; nas versões até a v11, continua exigindo 3
+    - Como verificar: `motor/src/conhecimento/busca_melhor.rs` → `nao_deixa_o_mate_em_dois_da_v11` ✅
+  - R2: na posição do lance 13 da partida perdida pela v11, `r2qkb1r/pp3p2/2n3p1/3P1p2/8/2NBPp2/P1PP1PP1/R2Q1RK1 w kq - 0 13`, ela não joga dxc6
+    - Como verificar: `busca_melhor.rs` → `nao_deixa_o_mate_em_dois_da_v11` ✅
+  - R3: tudo o que a v11 sabia continua valendo
+    - Como verificar: `busca_melhor.rs` → `com_a_troca_avaliada_continua_sabendo`, repetido com os ajustes da v12 ✅
+- **Limites:** passar a vez menos vezes deixa a busca um pouco mais cara; o corte dos lances inúteis perto do horizonte também esconde ameaças calmas e continua como está.
+- **Hipótese:** vencer as 10 do nível 1 de novo e passar do nível 3, como a v10.
+- **Medição:** (em andamento)
+- **Situação:** implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

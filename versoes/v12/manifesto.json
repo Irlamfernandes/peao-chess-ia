@@ -1,0 +1,13 @@
+{
+  "versao": "v12",
+  "anterior": "v11",
+  "data": "2026-11-14",
+  "nome": "Não passar a vez perto do horizonte",
+  "livro": "nenhum: técnica de busca (decisões 0016 e 0018)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a v11, só passando a vez quando sobra profundidade para ver a resposta inteira.",
+  "ficha": "docs/ENSINAMENTOS.md#v12--não-passar-a-vez-perto-do-horizonte",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-11-14",
+  "fontes": []
+}

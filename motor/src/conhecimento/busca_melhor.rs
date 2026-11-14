@@ -99,6 +99,12 @@ pub const AJUSTES_DA_V11: Ajustes = Ajustes {
     ..AJUSTES_DA_V10
 };
 
+/// Os ajustes com que a v12 joga: os da v11, só passando a vez com 4 meios-lances ou mais (v12 R1).
+pub const AJUSTES_DA_V12: Ajustes = Ajustes {
+    passe_a_partir_de: 4,
+    ..AJUSTES_DA_V11
+};
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -175,10 +181,11 @@ mod testes {
         Ok(())
     }
 
-    fn escolha(
+    fn escolha_com(
+        ajustes: Ajustes,
         fen: &str,
     ) -> Result<Option<crate::regras::lance::Lance>, Box<dyn std::error::Error>> {
-        Ok(NaoJogaForaAVitoria::com_ajustes(1, AJUSTES_DA_V11).escolher(&Posicao::de_fen(fen)?))
+        Ok(NaoJogaForaAVitoria::com_ajustes(1, ajustes).escolher(&Posicao::de_fen(fen)?))
     }
 
     // v11 R4 e R8: com a troca avaliada, ela continua vendo o garfo e o mate, e não entrega a
@@ -190,9 +197,26 @@ mod testes {
         let mate_em_um = "7k/8/6K1/8/8/8/8/Q7 w - - 0 1";
         let peao_defendido = "4k3/8/4p3/3p4/8/8/3Q4/4K3 w - - 0 1";
 
-        assert_eq!(escolha(diagrama_10)?, Some(lance("b5c7")?));
-        assert_eq!(escolha(mate_em_um)?, Some(lance("a1a8")?));
-        assert_ne!(escolha(peao_defendido)?, Some(lance("d2d5")?));
+        // v12 R3: a v12 também.
+        for ajustes in [AJUSTES_DA_V11, AJUSTES_DA_V12] {
+            assert_eq!(escolha_com(ajustes, diagrama_10)?, Some(lance("b5c7")?));
+            assert_eq!(escolha_com(ajustes, mate_em_um)?, Some(lance("a1a8")?));
+            assert_ne!(escolha_com(ajustes, peao_defendido)?, Some(lance("d2d5")?));
+        }
+        Ok(())
+    }
+
+    // v12 R1 e R2: na posição da derrota da v11, ela não abre caminho ao mate em dois.
+    #[test]
+    fn nao_deixa_o_mate_em_dois_da_v11() -> Result<(), Box<dyn std::error::Error>> {
+        let posicao =
+            Posicao::de_fen("r2qkb1r/pp3p2/2n3p1/3P1p2/8/2NBPp2/P1PP1PP1/R2Q1RK1 w kq - 0 13")?;
+        let dxc6 = crate::regras::lance::Lance::de_texto("d5c6")?;
+
+        let da_v12 = NaoJogaForaAVitoria::com_ajustes(1, AJUSTES_DA_V12).escolher(&posicao);
+
+        assert_ne!(da_v12, Some(dxc6));
+        assert_eq!(AJUSTES_DA_V11.passe_a_partir_de, 3);
         Ok(())
     }
 

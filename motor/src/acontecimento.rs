@@ -24,6 +24,10 @@ const NOMES_DAS_CORES: [&str; 2] = ["brancas", "pretas"];
 
 /// Algo que aconteceu na partida.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[expect(
+    clippy::large_enum_variant,
+    reason = "um acontecimento por lance, e o painel precisa do tabuleiro inteiro"
+)]
 pub enum Acontecimento {
     /// O jogo começou uma partida nova.
     NovaPartida,

@@ -8,6 +8,7 @@ pub mod fen;
 pub mod geracao;
 pub mod jogada;
 pub mod lance;
+pub mod mapas;
 pub mod movimento;
 pub mod partida;
 pub mod peca;

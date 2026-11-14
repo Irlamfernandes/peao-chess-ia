@@ -3,6 +3,7 @@
 use crate::regras::casa::Casa;
 use crate::regras::cor::Cor;
 use crate::regras::fen::{CampoDoFen, ErroDeFen};
+use crate::regras::mapas::{Mapa, bit, casas};
 use crate::regras::peca::{Peca, TipoDePeca};
 
 /// Quantas colunas (e quantas fileiras) o tabuleiro tem.
@@ -29,24 +30,57 @@ const PECAS_DA_PRIMEIRA_FILEIRA: [TipoDePeca; LADO] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tabuleiro {
     fileiras: [Fileira; LADO],
+    /// Onde está cada peça, em mapas de 64 bits: `mapas[cor * 6 + tipo]` (sempre de acordo com
+    /// as fileiras; servem para achar ataques depressa).
+    mapas: [Mapa; 12],
 }
 
 impl Tabuleiro {
     /// O tabuleiro do começo da partida.
     #[must_use]
     pub fn inicial() -> Self {
-        Self {
-            fileiras: [
-                fileira_de(PECAS_DA_PRIMEIRA_FILEIRA, Cor::Brancas),
-                fileira_de([TipoDePeca::Peao; LADO], Cor::Brancas),
-                FILEIRA_VAZIA,
-                FILEIRA_VAZIA,
-                FILEIRA_VAZIA,
-                FILEIRA_VAZIA,
-                fileira_de([TipoDePeca::Peao; LADO], Cor::Pretas),
-                fileira_de(PECAS_DA_PRIMEIRA_FILEIRA, Cor::Pretas),
-            ],
-        }
+        Self::das_fileiras([
+            fileira_de(PECAS_DA_PRIMEIRA_FILEIRA, Cor::Brancas),
+            fileira_de([TipoDePeca::Peao; LADO], Cor::Brancas),
+            FILEIRA_VAZIA,
+            FILEIRA_VAZIA,
+            FILEIRA_VAZIA,
+            FILEIRA_VAZIA,
+            fileira_de([TipoDePeca::Peao; LADO], Cor::Pretas),
+            fileira_de(PECAS_DA_PRIMEIRA_FILEIRA, Cor::Pretas),
+        ])
+    }
+
+    /// O tabuleiro com essas fileiras, e os mapas de bits montados a partir delas.
+    fn das_fileiras(fileiras: [Fileira; LADO]) -> Self {
+        let vazio = Self {
+            fileiras: [FILEIRA_VAZIA; LADO],
+            mapas: [0; 12],
+        };
+        Casa::todas().fold(vazio, |tabuleiro, casa| {
+            fileiras[usize::from(casa.fileira())][usize::from(casa.coluna())]
+                .map_or(tabuleiro, |peca| tabuleiro.com(casa, peca))
+        })
+    }
+
+    /// As casas onde está essa peça.
+    #[must_use]
+    pub const fn mapa(&self, peca: Peca) -> Mapa {
+        self.mapas[indice_do_mapa(peca)]
+    }
+
+    /// As casas com alguma peça da cor.
+    #[must_use]
+    pub fn ocupadas_por(&self, cor: Cor) -> Mapa {
+        self.mapas[cor.indice() * 6..cor.indice() * 6 + 6]
+            .iter()
+            .fold(0, |todas, mapa| todas | mapa)
+    }
+
+    /// As casas com alguma peça.
+    #[must_use]
+    pub fn ocupadas(&self) -> Mapa {
+        self.mapas.iter().fold(0, |todas, mapa| todas | mapa)
     }
 
     /// A peça que está na casa, ou `None` se a casa estiver vazia.
@@ -77,9 +111,9 @@ impl Tabuleiro {
             .enumerate()
             .map(|(posicao, parte)| ler_fileira(parte, LADO - posicao))
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(Self {
-            fileiras: std::array::from_fn(|indice| lidas[LADO - 1 - indice]),
-        })
+        Ok(Self::das_fileiras(std::array::from_fn(|indice| {
+            lidas[LADO - 1 - indice]
+        })))
     }
 
     /// Escreve a primeira parte do FEN, juntando as casas vazias seguidas num número.
@@ -92,6 +126,11 @@ impl Tabuleiro {
             .collect::<Vec<_>>()
             .join("/")
     }
+}
+
+/// Onde fica o mapa da peça: as seis das brancas, depois as seis das pretas.
+const fn indice_do_mapa(peca: Peca) -> usize {
+    peca.cor.indice() * 6 + peca.tipo.indice()
 }
 
 fn fileira_de(tipos: [TipoDePeca; LADO], cor: Cor) -> Fileira {
@@ -142,15 +181,21 @@ fn trecho_para_fen(trecho: &[Option<Peca>]) -> String {
 impl Tabuleiro {
     /// Um tabuleiro igual a este, com a peça colocada na casa (substitui o que houver lá).
     #[must_use]
-    pub fn com(mut self, casa: Casa, peca: Peca) -> Self {
-        self.fileiras[usize::from(casa.fileira())][usize::from(casa.coluna())] = Some(peca);
-        self
+    pub fn com(self, casa: Casa, peca: Peca) -> Self {
+        let mut novo = self.sem(casa);
+        novo.fileiras[usize::from(casa.fileira())][usize::from(casa.coluna())] = Some(peca);
+        novo.mapas[indice_do_mapa(peca)] |= bit(casa);
+        novo
     }
 
     /// Um tabuleiro igual a este, com a casa esvaziada.
     #[must_use]
     pub fn sem(mut self, casa: Casa) -> Self {
-        self.fileiras[usize::from(casa.fileira())][usize::from(casa.coluna())] = None;
+        let lugar = &mut self.fileiras[usize::from(casa.fileira())][usize::from(casa.coluna())];
+        let tirada = lugar.take();
+        // Sem peça na casa, a máscara é vazia e nenhum mapa muda.
+        let mascara = tirada.map_or(0, |_| bit(casa));
+        self.mapas[tirada.map_or(0, indice_do_mapa)] &= !mascara;
         self
     }
 
@@ -163,21 +208,45 @@ impl Tabuleiro {
 
     /// Cada peça do tabuleiro com a sua casa, de a1 até h8.
     pub fn pecas(&self) -> impl Iterator<Item = (Casa, Peca)> + '_ {
-        Casa::todas().filter_map(|casa| self.peca_em(casa).map(|peca| (casa, peca)))
+        casas(self.ocupadas()).filter_map(|casa| self.peca_em(casa).map(|peca| (casa, peca)))
     }
 
     /// Onde está o rei da cor (posições de teste podem não ter rei).
     #[must_use]
     pub fn casa_do_rei(&self, cor: Cor) -> Option<Casa> {
-        let rei = Peca::nova(TipoDePeca::Rei, cor);
-        self.pecas()
-            .find(|&(_, peca)| peca == rei)
-            .map(|(casa, _)| casa)
+        casas(self.mapa(Peca::nova(TipoDePeca::Rei, cor))).next()
     }
 }
 
 #[cfg(test)]
 mod testes {
+    use crate::regras::mapas::bit as bit_da_casa;
+
+    // Os mapas de bits dizem sempre o mesmo que as fileiras, depois de colocar e tirar peças.
+    #[test]
+    fn os_mapas_acompanham_as_pecas() -> Result<(), Box<dyn std::error::Error>> {
+        let e4 = Casa::de_texto("e4")?;
+        let e2 = Casa::de_texto("e2")?;
+        let dama = Peca::nova(TipoDePeca::Dama, Cor::Pretas);
+
+        let tabuleiro = Tabuleiro::inicial().mover(e2, e4).com(e4, dama);
+
+        let peao = Peca::nova(TipoDePeca::Peao, Cor::Brancas);
+        assert_eq!(
+            tabuleiro.mapa(dama),
+            bit_da_casa(e4) | bit_da_casa(Casa::de_texto("d8")?)
+        );
+        assert_eq!(
+            tabuleiro.mapa(peao) & (bit_da_casa(e2) | bit_da_casa(e4)),
+            0
+        );
+        // A dama tomou o lugar do peão em e4: continuam 32 peças.
+        assert_eq!(tabuleiro.ocupadas().count_ones(), 32);
+        assert_eq!(tabuleiro.ocupadas_por(Cor::Pretas).count_ones(), 17);
+        assert_eq!(Tabuleiro::de_fen(&tabuleiro.para_fen())?, tabuleiro);
+        Ok(())
+    }
+
     use super::*;
     use crate::regras::casa::ErroDeCasa;
 

@@ -10,14 +10,15 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v10 (o resto dos livros). Medida: **10 vitórias nos níveis 1, 2 e 3**, 7 vitórias no nível 4.
+- **Versão em jogo:** v12 (não passar a vez perto do horizonte). Medida: **10 vitórias nos níveis 1, 2 e 3**, 9 vitórias no nível 4.
+- **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
 - **v9:** **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido (regra nova):** **3** (v10, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
+- **Nível vencido (regra nova):** **3** (v10 e v12, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** v12 (o conserto do passe de vez); depois, o resto do plano da decisão 0018 (nota, aprendizado). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
+- **Próximo passo:** v13, a nota da etapa 4, começando pela segurança do rei; depois, o aprendizado por autojogo (etapa 5). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -688,8 +689,17 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `busca_melhor.rs` → `com_a_troca_avaliada_continua_sabendo`, repetido com os ajustes da v12 ✅
 - **Limites:** passar a vez menos vezes deixa a busca um pouco mais cara; o corte dos lances inúteis perto do horizonte também esconde ameaças calmas e continua como está.
 - **Hipótese:** vencer as 10 do nível 1 de novo e passar do nível 3, como a v10.
-- **Medição:** (em andamento)
-- **Situação:** implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:** 2026-11-14, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `7375d9f`, 3 partidas ao mesmo tempo, regra nova (decisão 0017).
+  - Resultado:
+    - nível 1: **10 vitórias** (média 33,5 lances)
+    - nível 2: **10 vitórias** (média 28,2)
+    - nível 3: **10 vitórias** (média 32,1)
+    - nível 4: **9 vitórias**, 1 derrota (média 37,7)
+    - **Nível vencido: 3**, como a v10, mas a uma partida de passar do 4.
+  - **Comparação com a v10:** no nível 4, 9 vitórias contra 7; com N = 10, **pode ser sorte** (teste exato de Fisher, unilateral: p ≈ 0,29). Para saber de verdade, o duelo entre as duas (REGUA R15).
+  - **A derrota** (`dados/partidas/v12/nivel-04-partida-10.pgn`, de pretas) foi um ataque ao rei. Depois do sacrifício 23.Bxg7, ela afastou a dama do rei (25...Da3, perda de 1,7 peão pelo Stockfish) e capturou o cavalo com 28...Dxb5??, que deixou 29.Dxh6 e o mate 6 lances depois, além do horizonte. É o item "segurança do rei" da etapa 4.
+  - **Hipótese:** confirmada em parte: venceu de novo as 10 do nível 1 (o defeito do passe não apareceu), mas não passou do nível 3.
+- **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

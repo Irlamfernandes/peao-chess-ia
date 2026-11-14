@@ -632,7 +632,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - **Nível vencido: 3** (a v9 parou no 2).
   - **Comparação com a v9:** no nível 3, 10 vitórias contra 9; pela regra nova, isso basta para subir um nível, mas uma partida de diferença **pode ser sorte**. Nenhum empate em 40 partidas, como a v9. Para saber de verdade qual é mais forte, o caminho agora é o duelo entre versões (REGUA R15).
   - **Hipótese:** confirmada: passou do nível 3.
-- **Situação:** medida em 2026-11-14. Implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`. É a versão que joga no PyChess.
+- **Situação:** medida em 2026-11-14. Implementada em 2026-11-07 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v10/manifesto.json`. Código: `motor/src/conhecimento/apoio.rs`.
 
 ### v11 · Pensar pelo relógio e buscar melhor
 
@@ -650,15 +650,23 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `pensar.rs` → `para_quando_o_prazo_acaba`; `motor/src/jogador.rs` → `o_prazo_se_descreve_e_a_v0_o_ignora` ✅
   - R3: as versões até a v10 ignoram o relógio e continuam jogando como antes
     - Como verificar: `pensar.rs` → `a_v10_nao_obedece_ao_relogio` ✅
-  - R4: (a fazer) troca avaliada antes (SEE): uma captura que perde material, contada até o fim na casa, vai para o fim da fila e sai das capturas até o fim
-  - R5: (a fazer) janela estreita na raiz, aberta de novo se o valor cair fora dela, sem mudar o lance escolhido
-  - R6: (a fazer) lance de contra-ataque: o lance calmo que cortou a poda depois de um lance do adversário é olhado cedo da próxima vez
-  - R7: (a fazer) no primeiro meio-lance das capturas até o fim, os xeques também são olhados
+  - R4: troca avaliada antes (SEE): os dois lados recapturam na casa com a peça menos valiosa, cada um podendo parar; a captura que perde material vai para o fim da fila e sai das capturas até o fim
+    - Exemplo: dama por peão defendido → −800; peão por cavalo → +300; a torre de trás entra na troca quando a da frente sai (raio X)
+    - Como verificar: `motor/src/conhecimento/busca_melhor.rs` → `a_troca_conta_quem_recaptura`, `a_peca_de_tras_entra_na_troca`, `quem_recaptura_pode_parar`, `com_a_troca_avaliada_continua_sabendo` ✅
+  - R5: janela estreita na raiz: a partir da 3ª rodada, só valem os lances até 50 centipeões abaixo do valor da rodada anterior; se nenhum chegar lá, a rodada é refeita inteira, sem mudar o lance escolhido
+    - Como verificar: `pensar.rs` → `a_janela_e_o_contra_ataque_nao_mudam_a_escolha` ✅
+  - R6: lance de contra-ataque: o lance calmo que cortou a poda depois de um lance do adversário é olhado cedo, junto dos matadores, quando o adversário jogar aquele lance de novo
+    - Como verificar: `pensar.rs` → `a_janela_e_o_contra_ataque_nao_mudam_a_escolha` ✅
+  - R7: **adiado:** olhar os xeques no primeiro meio-lance das capturas até o fim custaria velocidade em todas as folhas da busca; fica para depois de medir o resto
   - R8: tudo o que a v10 sabia continua valendo
-- **Limites:** (a completar na implementação)
+    - Como verificar: `busca_melhor.rs` → `com_a_troca_avaliada_continua_sabendo` ✅
+- **Limites:**
+  - Na régua, sem relógio, ela pensa pelo orçamento de 200 mil posições, como a v10: o relógio só vale no PyChess.
+  - A busca ainda usa um núcleo só, e a nota é recalculada a cada posição (as duas melhorias ficam para depois).
+  - Ganho de velocidade pequeno: na posição de teste, de 2,6 s para 2,5 s. O que muda mais é a escolha: no lance 9 da partida contra o nível 20, a v11 joga e4 (o melhor, pelo Stockfish), e a v10 jogava Db5.
 - **Hipótese:** passar do nível 4.
 - **Medição:** (depois da implementação)
-- **Situação:** aprovada em 2026-11-14 (delegada pelo usuário: "vamos seguir"); em implementação
+- **Situação:** implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v11/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs`, `pensar.rs`, `motor/src/uci.rs` e `motor/src/jogador.rs`. É a versão que joga no PyChess. Falta medir.
 
 ## Livros
 

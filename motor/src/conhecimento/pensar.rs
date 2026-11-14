@@ -4,6 +4,7 @@
 use crate::conhecimento::ataque_duplo::{
     INFINITO, Janela, comentario_da_sequencia, somar_aos_melhores,
 };
+use crate::conhecimento::busca_melhor::troca;
 use crate::conhecimento::capturas::{capturas_em_ordem, e_captura, em_ordem};
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
@@ -43,6 +44,12 @@ pub struct Ajustes {
     pub avaliacao: Avaliacao,
     /// Se obedece ao relógio do jogo, quando ele informa o tempo (v11 R1).
     pub relogio: bool,
+    /// Se avalia a troca antes de olhar uma captura (v11 R4).
+    pub troca: bool,
+    /// Se olha a raiz com uma janela estreita em volta do valor da rodada anterior (v11 R5).
+    pub aspiracao: bool,
+    /// Se lembra o lance que respondeu a cada lance do adversário (v11 R6).
+    pub contra_ataque: bool,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -55,6 +62,9 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     repeticao: false,
     avaliacao: nota,
     relogio: false,
+    troca: false,
+    aspiracao: false,
+    contra_ataque: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -71,6 +81,13 @@ const MEIOS_LANCES_DA_REGRA_DOS_50: u32 = 100;
 
 /// O aviso de que ela busca trocas, quando a sequência termina à frente (v9 R4).
 const AVISO_DE_TROCAS: &str = " · À frente: busco trocas";
+
+/// A captura perde material na troca? `[não olhar, olhar]`: só se olha quando vale (v11 R4).
+const PERDE_NA_TROCA: [fn(&Posicao, Lance) -> bool; 2] =
+    [|_, _| false, |posicao, lance| troca(posicao, lance) < 0];
+
+/// Onde fica, na ordem dos lances, a captura que perde material: depois dos lances calmos.
+const ULTIMO_GRUPO: u32 = 4;
 
 /// Quantos meios-lances da sequência o painel conta (v9 R4).
 const LANCES_CONTADOS: usize = 3;
@@ -90,6 +107,9 @@ const MARGEM_POR_MEIO_LANCE: i32 = 120;
 
 /// Nas capturas até o fim: quanto além do ganho uma captura ainda pode render.
 const MARGEM_DA_CAPTURA: i32 = 200;
+
+/// Quanto abaixo do valor da rodada anterior começa a janela estreita da raiz (v11 R5).
+const JANELA_DA_RAIZ: i32 = 50;
 
 /// A partir de que posição na ordem um lance calmo é tardio.
 const LANCE_TARDIO: usize = 3;
@@ -162,6 +182,8 @@ struct No {
     altura: i32,
     extensoes: u8,
     pode_passar: bool,
+    /// O lance que levou a este nó, para o contra-ataque (v11 R6).
+    anterior: Option<Lance>,
 }
 
 impl No {
@@ -173,6 +195,15 @@ impl No {
             altura: self.altura + 1,
             extensoes: self.extensoes - prolonga,
             pode_passar: true,
+            anterior: None,
+        }
+    }
+
+    /// O mesmo nó, sabendo o lance que levou a ele.
+    const fn depois_de(self, lance: Lance) -> Self {
+        Self {
+            anterior: Some(lance),
+            ..self
         }
     }
 
@@ -182,6 +213,7 @@ impl No {
             restantes: self.restantes.saturating_sub(REDUCAO_DO_PASSE + 1),
             altura: self.altura + 1,
             pode_passar: false,
+            anterior: None,
             ..self
         }
     }
@@ -233,6 +265,7 @@ struct Mente {
     visitadas: u64,
     matadores: [[Option<Lance>; 2]; ALTURAS],
     historico: Vec<u32>,
+    contra_ataques: Vec<Option<Lance>>,
     caminho: Vec<u64>,
     prazo: Option<Prazo>,
     limite: u64,
@@ -253,6 +286,7 @@ impl Mente {
             visitadas: 0,
             matadores: [[None; 2]; ALTURAS],
             historico: vec![0; PARES_DE_CASAS],
+            contra_ataques: vec![None; PARES_DE_CASAS],
         }
     }
 
@@ -444,6 +478,7 @@ impl Mente {
         janela: Janela,
         melhor: Melhor,
     ) -> i32 {
+        let filho = filho.depois_de(lance);
         let depois = posicao.com_lance(lance);
         let fechada = Janela {
             alfa: -melhor.alfa - 1,
@@ -513,6 +548,11 @@ impl Mente {
             matadores[usize::from(matadores[0] == Some(lance))],
         ];
         self.historico[par_de_casas(lance)] += u32::from(no.restantes).pow(2);
+        // Sem lance anterior ou com a chave desligada, a tabela fica como estava (v11 R6).
+        let lembrar = todas([self.ajustes.contra_ataque, no.anterior.is_some()]);
+        let indice = no.anterior.map_or(0, par_de_casas);
+        let guardado = self.contra_ataques[indice];
+        self.contra_ataques[indice] = [guardado, Some(lance)][usize::from(lembrar)];
     }
 
     /// Primeiro o lance guardado, depois as capturas, os matadores e os calmos pelo histórico.
@@ -525,13 +565,24 @@ impl Mente {
         primeiro: Option<Lance>,
     ) -> Vec<Lance> {
         let matadores = self.matadores[altura_na_tabela(no)];
+        let contra_ataque = no
+            .anterior
+            .and_then(|anterior| self.contra_ataques[par_de_casas(anterior)]);
         let mut ordem = em_ordem(posicao, lances);
         ordem.sort_by_cached_key(|&lance| {
-            let grupo = [3, 2 * u32::from(!matadores.contains(&Some(lance))), 1, 0];
+            let lembrado = [
+                matadores.contains(&Some(lance)),
+                contra_ataque == Some(lance),
+            ]
+            .contains(&true);
+            let grupo = [3, 2 * u32::from(!lembrado), 1, 0];
             let calmo =
                 usize::from(e_captura(posicao, lance)) + 2 * usize::from(primeiro == Some(lance));
+            // Com a troca avaliada, a captura que perde material vai para o fim da fila (v11 R4).
+            let olhar_a_troca = todas([self.ajustes.troca, e_captura(posicao, lance)]);
+            let perde = PERDE_NA_TROCA[usize::from(olhar_a_troca)](posicao, lance);
             (
-                grupo[calmo.min(2) + usize::from(calmo >= 2)],
+                [grupo[calmo.min(2) + usize::from(calmo >= 2)], ULTIMO_GRUPO][usize::from(perde)],
                 u32::MAX - self.historico[par_de_casas(lance)],
             )
         });
@@ -583,29 +634,62 @@ impl Mente {
         parado: i32,
         janela: Janela,
     ) -> Vec<Lance> {
-        const PODAS: [PodaDasCapturas; 2] = [|_, capturas, _, _| capturas, sem_as_que_nao_rendem];
-        PODAS[usize::from(self.ajustes.poda)](posicao, capturas, parado, janela)
+        const PODAS: [PodaDasCapturas; 3] = [
+            |_, capturas, _, _| capturas,
+            sem_as_que_nao_rendem,
+            sem_as_que_perdem,
+        ];
+        let qual = usize::from(self.ajustes.poda) * (1 + usize::from(self.ajustes.troca));
+        PODAS[qual](posicao, capturas, parado, janela)
     }
 
     /// Uma rodada na raiz. Cada lance é olhado com a janela logo abaixo do melhor até agora,
     /// para a poda não esconder os empates, que o desenvolvimento desempata depois.
-    fn rodada(&mut self, posicao: &Posicao, lances: &[Lance], rodada: u8) -> (i32, Vec<Lance>) {
+    fn rodada(
+        &mut self,
+        posicao: &Posicao,
+        lances: &[Lance],
+        rodada: u8,
+        piso: i32,
+    ) -> (i32, Vec<Lance>) {
         let filho = No {
             restantes: rodada - 1,
             altura: 1,
             extensoes: self.ajustes.extensoes,
             pode_passar: true,
+            anterior: None,
         };
         lances
             .iter()
-            .fold((-INFINITO, Vec::new()), |(melhor, melhores), &lance| {
+            .fold((piso, Vec::new()), |(melhor, melhores), &lance| {
                 let janela = Janela {
                     alfa: -INFINITO,
                     beta: 1 - melhor,
                 };
-                let valor = -self.valor(&posicao.com_lance(lance), filho, janela);
+                let valor = -self.valor(&posicao.com_lance(lance), filho.depois_de(lance), janela);
                 somar_aos_melhores((melhor, melhores), valor, lance)
             })
+    }
+
+    /// A rodada com a janela estreita: só valem os lances a partir de um pouco abaixo do valor
+    /// da rodada anterior. Se nenhum chegar lá, a rodada é refeita com a janela inteira, então
+    /// a escolha é a mesma, só mais barata (v11 R5).
+    fn rodada_com_janela(
+        &mut self,
+        posicao: &Posicao,
+        lances: &[Lance],
+        rodada: u8,
+        anterior: i32,
+    ) -> (i32, Vec<Lance>) {
+        let estreita = todas([
+            self.ajustes.aspiracao,
+            rodada > 2,
+            anterior.abs() < PERTO_DO_MATE,
+        ]);
+        let piso = [-INFINITO, anterior - JANELA_DA_RAIZ][usize::from(estreita)];
+        Some(self.rodada(posicao, lances, rodada, piso))
+            .filter(|(_, melhores)| !melhores.is_empty())
+            .unwrap_or_else(|| self.rodada(posicao, lances, rodada, -INFINITO))
     }
 }
 
@@ -683,6 +767,24 @@ fn sem_as_que_nao_rendem(
         .collect()
 }
 
+/// Com a troca avaliada: fora as que não alcançam `alfa` nem com folga e as que perdem
+/// material contando todas as recapturas na casa (v11 R4).
+fn sem_as_que_perdem(
+    posicao: &Posicao,
+    capturas: Vec<Lance>,
+    parado: i32,
+    janela: Janela,
+) -> Vec<Lance> {
+    capturas
+        .into_iter()
+        .filter(|&lance| {
+            let (ganho, _) = ganho_e_risco(posicao, lance);
+            let alcanca = parado + ganho + MARGEM_DA_CAPTURA > janela.alfa;
+            todas([alcanca, troca(posicao, lance) >= 0])
+        })
+        .collect()
+}
+
 /// Quem tem a vez tem alguma peça além do rei e dos peões?
 fn tem_pecas(posicao: &Posicao) -> bool {
     posicao.tabuleiro.pecas().any(|(_, peca)| {
@@ -753,7 +855,7 @@ fn pensar(
         },
     );
     let fim = (1..=ajustes.rodadas).try_fold(inicio, |(lances, feita), rodada| {
-        let (valor, melhores) = mente.rodada(posicao, &lances, rodada);
+        let (valor, melhores) = mente.rodada_com_janela(posicao, &lances, rodada, feita.valor);
         let nova = Reflexao {
             melhores,
             valor,
@@ -942,6 +1044,9 @@ mod testes {
         repeticao: false,
         avaliacao: nota,
         relogio: false,
+        troca: false,
+        aspiracao: false,
+        contra_ataque: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -1347,6 +1452,29 @@ mod testes {
         };
 
         assert!(olhou(obediente) < olhou(AJUSTES_DA_V9));
+        Ok(())
+    }
+
+    // v11 R5 e R6: a janela estreita e o contra-ataque só mudam a velocidade, nunca a escolha.
+    #[test]
+    fn a_janela_e_o_contra_ataque_nao_mudam_a_escolha() -> Result<(), Erro> {
+        let com_tudo = Ajustes {
+            aspiracao: true,
+            contra_ataque: true,
+            ..ATE_A_RODADA_4
+        };
+        let posicoes = POSICOES
+            .iter()
+            .map(|fen| Posicao::de_fen(fen))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        let exatas: Vec<_> = posicoes
+            .iter()
+            .map(|p| refletir(p, ATE_A_RODADA_4))
+            .collect();
+        let mais_rapidas: Vec<_> = posicoes.iter().map(|p| refletir(p, com_tudo)).collect();
+
+        assert_eq!(exatas, mais_rapidas);
         Ok(())
     }
 

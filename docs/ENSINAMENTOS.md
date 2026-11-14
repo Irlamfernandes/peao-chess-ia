@@ -665,8 +665,13 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - A busca ainda usa um núcleo só, e a nota é recalculada a cada posição (as duas melhorias ficam para depois).
   - Ganho de velocidade pequeno: na posição de teste, de 2,6 s para 2,5 s. O que muda mais é a escolha: no lance 9 da partida contra o nível 20, a v11 joga e4 (o melhor, pelo Stockfish), e a v10 jogava Db5.
 - **Hipótese:** passar do nível 4.
-- **Medição:** (depois da implementação)
-- **Situação:** implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v11/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs`, `pensar.rs`, `motor/src/uci.rs` e `motor/src/jogador.rs`. É a versão que joga no PyChess. Falta medir.
+- **Medição:** 2026-11-14, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `05ca329`, 3 partidas ao mesmo tempo, regra nova (decisão 0017).
+  - Resultado: nível 1: **9 vitórias, 1 derrota** (média 29,9 lances). A medição parou aí. **Nível vencido: nenhum ainda.**
+  - **A derrota mostrou um defeito antigo** (a partida está em `dados/partidas/v11/nivel-01-partida-07.pgn`): 13.dxc6?? permitiu 13...Dh4 e 14...Dh2#, um mate em dois que ela não viu com 8 meios-lances. Na mesma posição (`r2qkb1r/pp3p2/2n3p1/3P1p2/8/2NBPp2/P1PP1PP1/R2Q1RK1 w kq - 0 13`), **a v10 também joga dxc6**; a v9 joga g3.
+  - **Diagnóstico** (testes numa cópia descartável do motor, uma poda desligada de cada vez): o culpado é o **passe de vez** (v8 R9). Com 3 meios-lances restantes, depois de passar a vez sobra profundidade zero, e as capturas até o fim não veem um mate com lance calmo; o passe "mostra" que a posição está boa, e a busca corta. Exigindo 4 meios-lances para passar, a v10 e a v11 jogam Dxf3. A correção vai na v12 (as versões medidas não mudam).
+  - **Comparação com a v10:** 9 contra 10 vitórias no nível 1; com N = 10, **pode ser sorte**, mas a derrota veio do defeito, que as duas versões têm. A v10 teve sorte de não cair nele.
+  - **Hipótese:** não confirmada: parou no nível 1.
+- **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v11/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs`, `pensar.rs`, `motor/src/uci.rs` e `motor/src/jogador.rs`. 
 
 ## Livros
 

@@ -18,7 +18,7 @@ As páginas citadas são as **impressas no livro**.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido (regra nova):** **3** (v10 e v12, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** v13, a nota da etapa 4, começando pela segurança do rei; depois, o aprendizado por autojogo (etapa 5). Depois: v11 (ajustar os pesos) e v12 (rede pequena).
+- **Próximo passo:** v13, a nota da etapa 4, começando pela segurança do rei; depois, o aprendizado por autojogo (etapa 5): pesos ajustados e a rede pequena.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)

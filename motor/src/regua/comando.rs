@@ -10,10 +10,12 @@ use std::process::Command;
 use crate::regua::andamento::{
     Cabecalho, JaJogadas, ler_andamento, linha_da_partida, linha_do_cabecalho,
 };
+use crate::regua::duelo::{Duelo, relato_do_duelo};
 use crate::regua::historico::{
     ARQUIVO_DO_HISTORICO, Identificacao, data_do_instante, linha_do_historico,
 };
 use crate::regua::medicao::{AdversarioEmParalelo, Condicoes, Medicao, Retomada, medir};
+use crate::regua::pgn::{Origem, pgn};
 use crate::regua::placar::{PARTIDAS_POR_NIVEL, nivel_vencido};
 use crate::versoes::{Fabrica, fabrica_da_versao, versoes_conhecidas};
 
@@ -68,12 +70,7 @@ pub fn caminho_do_adversario(variavel: Option<OsString>) -> PathBuf {
 /// Uma mensagem em português quando falta a versão, ela não existe ou o número é inválido.
 pub fn pedido_de_medicao(argumentos: &[String]) -> Result<PedidoDeMedicao, String> {
     let versao = argumentos.get(1).ok_or_else(|| USO.to_owned())?;
-    let fabrica = fabrica_da_versao(versao).ok_or_else(|| {
-        format!(
-            "versão desconhecida: '{versao}' (conhecidas: {})",
-            versoes_conhecidas()
-        )
-    })?;
+    let fabrica = fabrica_ou_erro(versao)?;
     let partidas_por_nivel = argumentos
         .get(2)
         .map_or(Ok(PARTIDAS_POR_NIVEL), |texto| ler_partidas(texto))?;
@@ -82,6 +79,75 @@ pub fn pedido_de_medicao(argumentos: &[String]) -> Result<PedidoDeMedicao, Strin
         fabrica,
         partidas_por_nivel,
     })
+}
+
+/// A fábrica da versão, ou a explicação de que ela não existe.
+fn fabrica_ou_erro(versao: &str) -> Result<Fabrica, String> {
+    fabrica_da_versao(versao).ok_or_else(|| {
+        format!(
+            "versão desconhecida: '{versao}' (conhecidas: {})",
+            versoes_conhecidas()
+        )
+    })
+}
+
+/// Quantos pares de partidas o duelo joga, se o pedido não disser (REGUA R15).
+pub const PARES_DO_DUELO: usize = 20;
+
+/// Como pedir um duelo.
+const USO_DO_DUELO: &str = "uso: peao duelo <versão A> <versão B> [pares de partidas]";
+
+/// O duelo que o usuário pediu.
+#[derive(Debug, Clone)]
+pub struct PedidoDeDuelo {
+    /// O nome e a fábrica de cada versão, A e B.
+    pub versoes: [(String, Fabrica); 2],
+    /// Quantos pares de partidas (cada abertura com as duas cores).
+    pub pares: usize,
+}
+
+/// Lê `duelo <versão A> <versão B> [pares]` (REGUA R15).
+///
+/// # Errors
+/// Uma mensagem em português quando falta uma versão, ela não existe ou o número é inválido.
+pub fn pedido_de_duelo(argumentos: &[String]) -> Result<PedidoDeDuelo, String> {
+    let versao = |posicao: usize| -> Result<(String, Fabrica), String> {
+        let nome = argumentos
+            .get(posicao)
+            .ok_or_else(|| USO_DO_DUELO.to_owned())?;
+        Ok((nome.clone(), fabrica_ou_erro(nome)?))
+    };
+    let versoes = [versao(1)?, versao(2)?];
+    let pares = argumentos
+        .get(3)
+        .map_or(Ok(PARES_DO_DUELO), |texto| ler_partidas(texto))?;
+    Ok(PedidoDeDuelo { versoes, pares })
+}
+
+/// Joga o duelo, relata cada partida e termina com o placar e o veredito (REGUA R15).
+///
+/// # Errors
+/// O erro de escrita na saída.
+pub fn duelar_e_relatar(
+    pedido: &PedidoDeDuelo,
+    semente: u64,
+    saida: &mut dyn Write,
+) -> io::Result<()> {
+    let [(nome_a, versao_a), (nome_b, versao_b)] = pedido.versoes.clone();
+    let partidas = 2 * pedido.pares;
+    let cabecalho = format!("Duelo: {nome_a} (A) contra {nome_b} (B), {partidas} partidas");
+    writeln!(saida, "{cabecalho}")?;
+    let duelo = Duelo {
+        versao_a,
+        versao_b,
+        pares: pedido.pares,
+        semente,
+        simultaneas: PARTIDAS_SIMULTANEAS,
+    };
+    let placar = duelo.jogar(&mut |linha| {
+        let _ = writeln!(saida, "{linha}");
+    })?;
+    writeln!(saida, "{}", relato_do_duelo(&nome_a, &nome_b, placar))
 }
 
 fn ler_partidas(texto: &str) -> Result<usize, String> {
@@ -131,12 +197,23 @@ pub fn medir_e_registrar(
         semente,
     };
     let mut arquivo = abrir_andamento(&caminho, &jogadas, condicoes, ambiente.commit)?;
+    let pasta_das_partidas = ambiente.raiz.join("dados/partidas").join(&pedido.versao);
+    fs::create_dir_all(&pasta_das_partidas)?;
+    let data = data_do_instante(ambiente.segundos);
     let fabrica = |semente| (pedido.fabrica)(semente);
     writeln!(saida, "{}", cabecalho(pedido))?;
     write!(saida, "{}", aviso_de_retomada(jogadas.len()))?;
     let retomada = Retomada {
         jogadas: &jogadas,
         guardar: &mut |nivel, indice, desfecho| {
+            let origem = Origem {
+                versao: &pedido.versao,
+                nivel,
+                partida: indice + 1,
+                data: &data,
+            };
+            let destino = pasta_das_partidas.join(nome_do_pgn(nivel, indice));
+            fs::write(destino, pgn(origem, desfecho))?;
             writeln!(arquivo, "{}", linha_da_partida(nivel, indice, desfecho))
         },
     };
@@ -144,7 +221,6 @@ pub fn medir_e_registrar(
     let medicao = medir(&fabrica, adversarios, condicoes, retomada, &mut |linha| {
         let _ = writeln!(saida, "{linha}");
     })?;
-    let data = data_do_instante(ambiente.segundos);
     let identificacao = Identificacao {
         versao: &pedido.versao,
         data: &data,
@@ -156,6 +232,11 @@ pub fn medir_e_registrar(
     )?;
     fs::remove_file(&caminho)?;
     write!(saida, "{}", conclusao(&medicao))
+}
+
+/// `nivel-03-partida-07.pgn`: em ordem alfabética, as partidas ficam em ordem.
+fn nome_do_pgn(nivel: u8, indice: usize) -> String {
+    format!("nivel-{nivel:02}-partida-{:02}.pgn", indice + 1)
 }
 
 /// Onde fica o andamento da versão (em `dados/`, fora do git).
@@ -297,6 +378,39 @@ mod testes {
         );
     }
 
+    // REGUA R15: o duelo lê as duas versões e o número de pares.
+    #[test]
+    fn le_o_pedido_de_duelo() -> Result<(), String> {
+        let padrao = pedido_de_duelo(&argumentos(&["duelo", "v1", "v0"]))?;
+        let com_numero = pedido_de_duelo(&argumentos(&["duelo", "v1", "v0", "3"]))?;
+
+        assert_eq!(padrao.versoes[0].0, "v1");
+        assert_eq!(padrao.versoes[1].0, "v0");
+        assert_eq!(padrao.pares, PARES_DO_DUELO);
+        assert_eq!(com_numero.pares, 3);
+        assert_eq!(
+            pedido_de_duelo(&argumentos(&["duelo", "v1"])).err(),
+            Some("uso: peao duelo <versão A> <versão B> [pares de partidas]".to_owned())
+        );
+        assert!(pedido_de_duelo(&argumentos(&["duelo", "v1", "v99"])).is_err());
+        Ok(())
+    }
+
+    // REGUA R15: o duelo relata as partidas e termina com o veredito.
+    #[test]
+    fn duela_e_relata() -> Result<(), Erro> {
+        let pedido = pedido_de_duelo(&argumentos(&["duelo", "v0", "v0", "1"]))?;
+        let mut saida = Vec::new();
+
+        duelar_e_relatar(&pedido, 9, &mut saida)?;
+
+        let relato = String::from_utf8(saida)?;
+        assert!(relato.starts_with("Duelo: v0 (A) contra v0 (B), 2 partidas\n"));
+        assert!(relato.contains("Partida 2 de 2 · A de pretas: "));
+        assert!(relato.contains("\nv0 contra v0: "));
+        Ok(())
+    }
+
     #[test]
     fn fora_de_um_repositorio_o_commit_e_desconhecido() {
         let pasta = std::env::temp_dir();
@@ -377,6 +491,14 @@ mod testes {
         assert!(relato.contains("Nível 3 · partida 1"));
         assert!(historico.contains("\"semente\":77"));
         assert!(!arquivo.exists());
+        // REGUA R10: cada partida jogada fica salva em PGN.
+        let partida = raiz.join("dados/partidas/v0/nivel-03-partida-01.pgn");
+        assert!(std::fs::read_to_string(partida)?.contains("[Result \"1-0\"]"));
+        assert!(
+            !raiz
+                .join("dados/partidas/v0/nivel-01-partida-01.pgn")
+                .exists()
+        );
         Ok(())
     }
 

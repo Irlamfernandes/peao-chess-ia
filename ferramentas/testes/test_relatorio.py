@@ -1,0 +1,100 @@
+"""Testes do relatório da régua (REGUA R11)."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from ferramentas.relatorio import (
+    gerar,
+    ler_historico,
+    nivel_pela_regra_antiga,
+    nivel_pela_regra_nova,
+    pagina,
+)
+
+
+def nivel(numero: int, vitorias: int, media: float = 30.0) -> dict:
+    """Um nível do histórico, com as outras partidas perdidas."""
+    return {
+        "nivel": numero,
+        "vitorias": vitorias,
+        "empates": 0,
+        "derrotas": 10 - vitorias,
+        "media_de_lances": media,
+    }
+
+
+def medicao(versao: str, niveis: list[dict]) -> dict:
+    """Uma linha do histórico."""
+    return {"versao": versao, "data": "2026-11-14", "commit": "abc1234", "niveis": niveis}
+
+
+HISTORICO = [
+    medicao("v6", [nivel(1, 1, 57.9), nivel(2, 4), nivel(3, 0)]),
+    medicao("v7", [nivel(1, 10, 37.3), nivel(2, 6), nivel(3, 8), nivel(4, 0)]),
+    medicao("v9", [nivel(1, 10, 26.6), nivel(2, 10), nivel(3, 9)]),
+]
+
+
+class TestRegras(unittest.TestCase):
+    """O nível vencido de cada medição, pelas duas regras de subida."""
+
+    def test_regra_antiga_e_o_maior_nivel_com_alguma_vitoria(self) -> None:
+        self.assertEqual(nivel_pela_regra_antiga(HISTORICO[0]["niveis"]), 2)
+        self.assertEqual(nivel_pela_regra_antiga([nivel(1, 0)]), 0)
+
+    def test_regra_nova_exige_todas_as_vitorias_desde_o_nivel_1(self) -> None:
+        self.assertEqual(nivel_pela_regra_nova(HISTORICO[1]["niveis"]), 1)
+        self.assertEqual(nivel_pela_regra_nova(HISTORICO[2]["niveis"]), 2)
+        self.assertEqual(nivel_pela_regra_nova(HISTORICO[0]["niveis"]), 0)
+
+
+class TestHistorico(unittest.TestCase):
+    """A leitura do arquivo de histórico."""
+
+    def test_le_uma_medicao_por_linha_e_ignora_as_vazias(self) -> None:
+        texto = "\n".join(json.dumps(linha) for linha in HISTORICO) + "\n\n"
+
+        self.assertEqual([m["versao"] for m in ler_historico(texto)], ["v6", "v7", "v9"])
+
+
+class TestPagina(unittest.TestCase):
+    """A página com os gráficos e a tabela."""
+
+    def setUp(self) -> None:
+        self.pagina = pagina(HISTORICO)
+
+    def test_tem_um_grafico_por_pergunta_e_a_tabela(self) -> None:
+        self.assertEqual(self.pagina.count("<svg"), 3)
+        self.assertIn("<table", self.pagina)
+
+    def test_cada_versao_aparece_com_o_nivel_e_a_duracao(self) -> None:
+        # A duração é a média de todas as partidas da medição, de todos os níveis.
+        for texto in ("v6", "v7", "v9", "39,3", "28,9"):
+            self.assertIn(texto, self.pagina)
+
+    def test_cada_coluna_diz_o_valor_ao_passar_o_mouse(self) -> None:
+        self.assertIn("<title>v9: nível 2</title>", self.pagina)
+
+    def test_tem_modo_escuro(self) -> None:
+        self.assertIn("prefers-color-scheme: dark", self.pagina)
+
+
+class TestGerar(unittest.TestCase):
+    """O relatório lido do histórico e gravado em relatorios/."""
+
+    def test_le_o_historico_e_grava_a_pagina(self) -> None:
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta)
+            (raiz / "relatorios").mkdir()
+            (raiz / "relatorios/historico.jsonl").write_text(
+                json.dumps(HISTORICO[2]) + "\n", encoding="utf-8"
+            )
+
+            destino = gerar(raiz)
+
+            self.assertEqual(destino, raiz / "relatorios/relatorio.html")
+            self.assertIn("v9", destino.read_text(encoding="utf-8"))

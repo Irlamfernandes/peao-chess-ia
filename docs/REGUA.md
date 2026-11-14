@@ -73,15 +73,21 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - De onde vem: decisão 0010 (experimento controlado)
   - Exemplo: uma linha JSON por medição
   - Como verificar: `motor/src/regua/historico.rs` → `a_linha_registra_as_condicoes_e_o_placar_de_cada_nivel`, `sem_vitoria_o_nivel_vencido_e_nulo_e_aspas_sao_escapadas`, `converte_o_instante_para_a_data`; `motor/src/regua/comando.rs` → `mede_relata_e_acrescenta_ao_historico`, `sem_adversario_nada_vai_para_o_historico`, `avisa_quando_nao_consegue_gravar_o_historico` ✅
-- R10: as partidas ficam salvas em PGN em `dados/partidas/` (fora do git), para rever no PyChess, inclusive a da primeira vitória
-  - De onde vem: o desejo de ver a evolução
-  - Como verificar: teste do PGN de uma partida curta conhecida
-- R11: um **relatório** gerado a partir do histórico: o nível vencido de cada versão, os marcos e o gráfico da duração média das partidas por versão
-  - De onde vem: a visão do projeto ("relatórios, gráficos etc.")
-  - Como verificar: teste de que o relatório contém as versões e os números do histórico
+- R10: as partidas ficam salvas em PGN em `dados/partidas/vN/` (fora do git), uma por arquivo (`nivel-03-partida-07.pgn`), assim que terminam, para rever no PyChess, inclusive a da primeira vitória. Os lances vão na notação algébrica padrão do PGN, com as letras do inglês (K, Q, R, B, N), que é o que o formato exige
+  - De onde vem: o desejo de ver a evolução; retomado em 2026-11-14, na etapa "medir melhor" da decisão 0018
+  - Exemplo: o mate do louco perdido de brancas → `1. f3 e5 2. g4 Qh4# 0-1`
+  - Como verificar: `motor/src/regras/san.rs` → `peao_e_peca_simples`, `capturas_de_peca_de_peao_e_en_passant`, `roques`, `promocao_xeque_e_mate`, `desempata_pela_coluna_pela_fileira_e_pelas_duas`; `motor/src/regua/pgn.rs` → `escreve_o_mate_do_louco`, `de_pretas_e_com_empate`; `motor/src/regua/comando.rs` → `retoma_com_a_semente_guardada_e_apaga_o_andamento` ✅
+- R11: um **relatório** gerado a partir do histórico: `python3 -m ferramentas` grava `relatorios/relatorio.html` (fora do git), com o nível vencido de cada versão pelas duas regras de subida, a duração média das partidas e a tabela com cada medição. Página sem nada de fora, com modo escuro e o valor de cada coluna ao passar o mouse
+  - De onde vem: a visão do projeto ("relatórios, gráficos etc."); retomado em 2026-11-14 (decisão 0018)
+  - Exemplo: v9 → nível 2 pela regra nova, 3 pela antiga, 28,9 lances por partida
+  - Como verificar: `ferramentas/testes/test_relatorio.py` (8 testes; `python3 -m ferramentas testes` mede a cobertura) ✅
 - R12: a régua roda com um comando só: `peao medir v0`
   - Como verificar: `motor/tests/regua.rs` → `mede_a_v0_contra_um_motor_uci_e_registra_no_historico` (com o próprio Peão como adversário UCI), `explica_quando_o_pedido_esta_errado`; `motor/src/regua/comando.rs` → `le_a_versao_e_o_numero_de_partidas`, `explica_o_que_esta_errado_no_pedido` ✅
 
+- R15: **duelo entre versões:** `peao duelo vA vB [pares]` joga pares de partidas entre duas versões (20 pares, 40 partidas, se não disser). Cada par começa com 4 meios-lances sorteados, e A joga uma partida de cada cor. O relato termina com o placar de A, a fração dos pontos, a diferença de força estimada em pontos Elo com a margem de 95% e o veredito: "A é mais forte", "A é mais fraca" ou "pode ser sorte". O duelo só mede: nenhuma versão aprende com ele
+  - De onde vem: decisão 0018 (etapa "medir melhor"); com 10 partidas por nível, quase toda diferença entre versões "pode ser sorte"
+  - Exemplo: 30 vitórias, 10 empates e 10 derrotas → 70% dos pontos → "A é mais forte"; 6 vitórias e 4 derrotas → "pode ser sorte"
+  - Como verificar: `motor/src/regua/duelo.rs` → `a_abertura_e_sorteada_legal_e_repetivel`, `segue_a_abertura_e_depois_pensa`, `o_placar_e_da_versao_a`, `o_rival_sem_lance_perde`, `so_afirma_quando_o_acaso_nao_explica`, `a_diferenca_segue_os_pontos`, `relata_o_duelo_inteiro`, `relata_cada_partida`; `motor/src/regua/comando.rs` → `le_o_pedido_de_duelo`, `duela_e_relata`; `motor/src/principal.rs` → `com_o_argumento_medir_mede_uma_versao` ✅
 - R13: a medição **pode ser retomada**: cada partida terminada fica salva em `dados/andamento-vN.txt`. Rodar o mesmo `peao medir vN` continua da partida seguinte, com a mesma semente. Se o commit ou o número de partidas mudou, o arquivo não vale, e a medição recomeça. Ao registrar no histórico, o arquivo é apagado
   - De onde vem: o usuário, em 2026-11-07: "o problema é ficar com o pc ligado durante 6 horas ou mais"
   - Exemplo: desligar o PC no nível 4, partida 6; ao medir de novo, ela joga a partida 7 do nível 4, e o placar conta as 6 anteriores

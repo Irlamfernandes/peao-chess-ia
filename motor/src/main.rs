@@ -3,6 +3,7 @@
 //! - `peao`: o jogo cadastra este programa como motor e conversa com ele por UCI.
 //! - `peao painel`: abre, em outra janela, a tela que conta a partida.
 //! - `peao medir vN [partidas]`: mede a versão na régua, contra o Stockfish.
+//! - `peao duelo vA vB [pares]`: duas versões jogam entre si, para saber qual é mais forte.
 
 use std::collections::hash_map::RandomState;
 use std::fs::{File, OpenOptions};
@@ -26,7 +27,7 @@ const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
 type Execucao = fn(&[String], &Path) -> io::Result<()>;
 
 /// O que cada modo roda, na ordem de [`principal::Modo`].
-const MODOS: [Execucao; 3] = [conversar_com_o_jogo, mostrar_o_painel, medir];
+const MODOS: [Execucao; 4] = [conversar_com_o_jogo, mostrar_o_painel, medir, duelar];
 
 fn main() -> io::Result<()> {
     let argumentos: Vec<String> = std::env::args().skip(1).collect();
@@ -59,6 +60,11 @@ fn mostrar_o_painel(_: &[String], caminho: &Path) -> io::Result<()> {
         thread::sleep(INTERVALO_DO_PAINEL);
         true
     })
+}
+
+fn duelar(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = comando::pedido_de_duelo(argumentos).map_err(io::Error::other)?;
+    comando::duelar_e_relatar(&pedido, semente_sorteada(), &mut io::stdout())
 }
 
 fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {

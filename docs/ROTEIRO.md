@@ -6,9 +6,15 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v7 implementadas, v0 a v6 medidas. Nível vencido: 4 (v6).
-- **Próximo passo:** v9, não jogar fora a vitória (repetição, 50 lances e painel).
-- **O grande salto (decisão 0016):** v8, pensar melhor (medida); v9, não jogar fora a vitória; v10, o resto dos livros; v11, ajustar os pesos com partidas fornecidas pelo usuário; v12, rede pequena com embeddings, feita do zero.
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v10 implementadas, v0 a v9 medidas. Nível vencido: 2 pela regra nova (v9); 9 pela antiga (v7).
+- **Próximo passo:** terminar a medição da v10; depois, a etapa 1 (medir melhor).
+- **O grande salto (decisões 0016 a 0018):** v8 a v10 feitas. A seguir, até o limite do notebook:
+  1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
+  2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.
+  3. **Busca:** avaliação das trocas (SEE), janelas de aspiração, lances de contra-ataque, podas calibradas, xeques nas capturas.
+  4. **Nota:** abertura e final separados, segurança do rei, mobilidade, finais, o resto dos livros.
+  5. **Aprendizado:** pesos ajustados por partidas (autojogo e as fornecidas) e rede pequena com embeddings, feita do zero e treinada por autojogo.
+  6. **Finais perfeitos:** tabelas Syzygy, só se o usuário fornecer.
 - **Régua:** só sobe de nível quem vence todas as partidas (decisão 0017).
 - **Pendências pequenas:**
   - o FEN aceita casa de en passant em qualquer fileira (o certo é só na 3ª ou na 6ª);

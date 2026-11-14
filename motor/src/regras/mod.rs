@@ -14,4 +14,5 @@ pub mod peca;
 pub mod perft;
 pub mod posicao;
 pub mod roque;
+pub mod san;
 pub mod tabuleiro;

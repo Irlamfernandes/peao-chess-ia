@@ -19,6 +19,8 @@ pub enum Modo {
     Painel,
     /// Medir uma versão na régua, contra o Stockfish (`docs/REGUA.md`).
     Medir,
+    /// Duas versões jogando entre si muitas partidas (`docs/REGUA.md`, R15).
+    Duelo,
 }
 
 /// A variável de ambiente que muda onde fica o arquivo do painel.
@@ -34,7 +36,11 @@ pub const ARQUIVO_DO_PAINEL: &str = "peao-painel.txt";
 pub const CABECALHO_DO_PAINEL: &str = "Painel do Peão: esperando a partida...";
 
 /// Tabela de despacho: o primeiro argumento → o modo (sem argumento conhecido, é UCI).
-const MODOS_POR_ARGUMENTO: [(&str, Modo); 2] = [("painel", Modo::Painel), ("medir", Modo::Medir)];
+const MODOS_POR_ARGUMENTO: [(&str, Modo); 3] = [
+    ("painel", Modo::Painel),
+    ("medir", Modo::Medir),
+    ("duelo", Modo::Duelo),
+];
 
 /// O modo pelo primeiro argumento: `painel`, `medir`, ou UCI para qualquer outra coisa.
 #[must_use]
@@ -79,6 +85,7 @@ mod testes {
     #[test]
     fn com_o_argumento_medir_mede_uma_versao() {
         assert_eq!(modo(&["medir".to_owned(), "v0".to_owned()]), Modo::Medir);
+        assert_eq!(modo(&["duelo".to_owned()]), Modo::Duelo);
     }
 
     #[test]

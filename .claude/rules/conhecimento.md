@@ -10,8 +10,8 @@ paths:
 
 - **Só o usuário decide o que a IA aprende.** Nunca adicione dados, heurísticas ou conhecimento por conta própria. Sugira e espere a aprovação.
 - **A fonte são livros e ensinamentos de xadrez** fornecidos pelo usuário (decisão 0006). Cada versão registra o livro, o capítulo ou trecho e o ensinamento.
-- **Nada de informação de fora:** a IA não consulta bases, motores ou a internet. Sem autojogo para aprender (decisão 0003).
-- **A busca é técnica e pertence à versão** (decisão 0016): não vem de livro, mas tem ficha, manifesto e medição como qualquer versão. Partidas fornecidas pelo usuário podem treinar a IA; autojogo e notas dadas por um motor, não.
+- **Nada de informação de fora:** a IA não consulta bases, motores ou a internet. O **autojogo** é permitido desde a decisão 0018, só no notebook do usuário; o Stockfish nunca dá nota a posições de treino nem escolhe lances (ele é a régua).
+- **A busca é técnica e pertence à versão** (decisão 0016): não vem de livro, mas tem ficha, manifesto e medição como qualquer versão. Partidas fornecidas pelo usuário e partidas de autojogo podem treinar a IA; notas dadas por um motor, não.
 - **Uma informação por versão**, para que o ganho de nível possa ser atribuído a ela. Exceção: um **pacote** com vários ensinamentos, só quando o usuário pede (decisões 0015 e 0016).
 - **Caderno primeiro** (decisão 0013): antes de qualquer código, a versão ganha ficha em `docs/ENSINAMENTOS.md`, com fonte (livro, capítulo, página), o ensinamento em uma frase e **requisitos numerados** (`R1:`, `R2:` ...), cada um verificável por teste. O usuário aprova os requisitos. Um hook bloqueia `motor/src/conhecimento/` sem essa ficha.
 - **Ao ler um livro**, marque no caderno o que foi lido (capítulo e páginas) e o que saiu dele, mesmo que ainda não vire versão.

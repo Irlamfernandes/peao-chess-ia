@@ -13,6 +13,7 @@ Criar do zero uma IA de xadrez que aprenda **desde o básico até o nível de im
 - O conhecimento é **adicionado aos poucos**, até ela conhecer "todas as jogadas que existem no mundo".
 - **Não se coloca tudo de uma vez.** A graça é ver até onde ela chega com cada pedaço de informação.
 - O usuário vai baixar partidas de xadrez para ela jogar e descobrir o nível que alcança com o que sabe.
+- **Mudança em 2026-11-14 (decisão 0018):** o usuário liberou o autojogo, "vamos mudar a regra, mas vamos fazer o que podemos fazer usando o meu notebook, vamos chegar no limite que podemos chegar". Ela pode aprender jogando contra si mesma, no notebook dele; o Stockfish continua sendo só a régua.
 
 ## O que precisa ficar registrado
 

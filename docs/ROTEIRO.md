@@ -6,9 +6,9 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v13 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4); 9 pela antiga (v7).
-- **Próximo passo:** o duelo v13 × v12 deu empate técnico (+17 ± 105); a seguir, o resto da etapa 4 (abertura e final separados, mobilidade) e a etapa 5 (autojogo).
-- **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11 e v12), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v14 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
+- **Próximo passo:** o duelo v14 × v13; a seguir, o resto da etapa 4 (abertura e final separados, mobilidade) e a etapa 5 (autojogo).
+- **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.
   3. **Busca:** avaliação das trocas (SEE), janelas de aspiração, lances de contra-ataque, podas calibradas, xeques nas capturas.

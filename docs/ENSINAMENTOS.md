@@ -10,16 +10,17 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v13 (o rei sem proteção). Medida: **10 vitórias nos níveis 1, 2 e 3**, 9 vitórias no nível 4, o mesmo placar da v12.
+- **Versão em jogo:** v14 (pensar com os quatro núcleos). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 empate no nível 3, sem nenhuma derrota.
+- **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
 - **v9:** **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
+- **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). A v14 parou no 2, por um empate (pode ser sorte). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** o duelo v13 × v12 deu empate técnico (+17 ± 105 Elo). A seguir, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** o duelo v14 × v13, para saber se os quatro núcleos ajudam; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -778,8 +779,16 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - Com ajudantes, a escolha deixa de ser sempre a mesma na mesma posição (depende de qual linha de execução chega primeiro à tabela). A régua continua medindo pelo orçamento de 200 mil posições da busca principal.
   - A nota ainda é recalculada inteira em cada posição (a nota incremental fica para depois).
 - **Hipótese:** vencer as 10 do nível 4.
-- **Medição:** (a fazer)
-- **Situação:** aprovada em 2026-11-15 (aprovação delegada pelo usuário: "vamos implementar tudo").
+- **Medição:** 2026-11-15, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `bf56de5`, **2 partidas ao mesmo tempo** (R5), regra nova (decisão 0017).
+  - Resultado:
+    - nível 1: **10 vitórias** (média 28,8 lances)
+    - nível 2: **10 vitórias** (média 34,0)
+    - nível 3: 9 vitórias, **1 empate**, 0 derrotas (média 35,9)
+    - **Nível vencido: 2** (a v13 chegou ao 3). Nenhuma derrota em 30 partidas.
+  - **O empate** (`dados/partidas/v14/nivel-03-partida-06.pgn`, de pretas, repetição em 13 lances): depois de 4...Bxh3 5.gxh3 e 7.Dxb7, as pretas estavam com dois peões a menos e repetiram Tb8/Ta8 enquanto a dama branca ia de a7 a b7. Na posição do lance 12 (`r2qkb1r/1Qp2ppp/5n2/3p4/1nPPp3/N3P2P/PP3P1P/R1B1KB1R b KQk - 6 12`, com o histórico da partida), a v14 escolhe Tb8 (0,00, 9 meios-lances) e a v13 escolhe Txa3 (+0,09, 8 meios-lances). Mas **a v13 também escolhe Tb8** quando olha 9 meios-lances (orçamento de 800 mil) ou 10 (3 milhões), com um núcleo e sem a tabela funda, sem sorteio. Então **não é defeito da v14**: olhando mais fundo, Txa3 não ganha, e o empate era o melhor que restava. O erro foi da abertura.
+  - **Comparação com a v13:** uma partida de diferença no nível 3 (empate contra vitória): **pode ser sorte**. Para saber de verdade, o duelo v14 × v13.
+  - **Hipótese:** não confirmada: parou no nível 3.
+- **Situação:** medida em 2026-11-15. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos implementar tudo"). Manifesto: `versoes/v14/manifesto.json`. Código: `motor/src/conhecimento/tabela.rs`, `nucleos.rs` e `pensar.rs`; `motor/src/regua/comando.rs` (R5). É a versão que joga no PyChess.
 
 ## Livros
 

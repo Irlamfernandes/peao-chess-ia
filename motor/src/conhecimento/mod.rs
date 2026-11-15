@@ -14,5 +14,6 @@ pub mod material;
 pub mod pacote;
 pub mod pensar;
 pub mod posicional;
+pub mod rei_seguro;
 pub mod resposta;
 pub mod trocas;

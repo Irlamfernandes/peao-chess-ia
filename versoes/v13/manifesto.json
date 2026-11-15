@@ -1,0 +1,23 @@
+{
+  "versao": "v13",
+  "anterior": "v12",
+  "data": "2026-11-14",
+  "nome": "O rei sem proteção",
+  "livro": "Xadrez Vitorioso: Táticas (Yasser Seirawan e Jeremy Silman)",
+  "trechos": [
+    "Táticas cap. 1 p. 18: um Rei fraco (ou aberto), com cobertura de peões frágil ou sem defensores, abre caminho para combinações",
+    "Táticas cap. 5 p. 59 e 60: sem proteção, o Rei costuma perecer; sem peões ao seu redor, é presa certa das Torres",
+    "Táticas cap. 5 p. 65: cuidado especial quando o centro esvazia e as Torres inimigas estão em colunas abertas"
+  ],
+  "ensinamento": "O rei corre perigo quando várias peças inimigas miram as casas em volta dele e quando falta o peão próprio na coluna dele ou nas vizinhas.",
+  "ficha": "docs/ENSINAMENTOS.md#v13--o-rei-sem-proteção",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-11-14",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    }
+  ]
+}

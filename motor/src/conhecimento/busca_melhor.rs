@@ -78,7 +78,7 @@ fn menor_atacante(
 }
 
 /// De onde uma peça do tipo, do lado dado, alcança a casa.
-fn alcance(tipo: TipoDePeca, casa: Casa, ocupadas: Mapa, lado: Cor) -> Mapa {
+pub(crate) fn alcance(tipo: TipoDePeca, casa: Casa, ocupadas: Mapa, lado: Cor) -> Mapa {
     const ALCANCES: [fn(Casa, Mapa, Cor) -> Mapa; 6] = [
         |casa, _, _| passos_do_rei(casa),
         |casa, ocupadas, _| ataques_em_linha(casa, ocupadas) | ataques_na_diagonal(casa, ocupadas),

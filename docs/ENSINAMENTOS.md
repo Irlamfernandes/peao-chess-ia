@@ -701,6 +701,47 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada em parte: venceu de novo as 10 do nível 1 (o defeito do passe não apareceu), mas não passou do nível 3.
 - **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. É a versão que joga no PyChess.
 
+### v13 · O rei sem proteção
+
+- **Fonte:** *Xadrez Vitorioso: Táticas*, Seirawan e Silman, cap. 1 p. 18 e cap. 5 p. 59, 60 e 65
+- **Citação:**
+  - *Táticas* p. 18: "Um Rei fraco (ou aberto). Quando o Rei tem uma cobertura de peões frágil, não conta com defensores ou se encontra enfraquecido por algum outro motivo, provavelmente alguma combinação será possível."
+  - *Táticas* p. 59 e 60: "Quando fica circulando pelo centro, sem proteção, o Rei costuma perecer, pois as peças inimigas podem caçá-lo com facilidade."
+  - *Táticas* p. 60: "O Rei negro está enfraquecido pela ausência do peão g7 [...] Sem peões ao seu redor, o Rei preto é presa certa das Torres brancas."
+  - *Táticas* p. 65: "Tome cuidado especial quando o centro do tabuleiro começar a esvaziar e as Torres inimigas estiverem em colunas abertas."
+- **Ensinamento:** o rei fica em perigo quando várias peças inimigas miram as casas em volta dele, e quando falta o peão próprio na coluna dele ou nas vizinhas, porque a coluna aberta é o caminho das torres e da dama até ele.
+- **Por quê:** a única derrota da v12 no nível 4 foi um ataque ao rei. Depois de 23.Bxg7, com a coluna g aberta, o bispo de a1 mirando g7 e a dama de c1 mirando h6, ela jogou 28...Dxb5??, e 29.Dxh6 levou ao mate. A nota da v7 só olha os peões na frente do rei rocado; não vê quem ataca o rei nem as colunas abertas.
+- **Pesos (nossos, não do livro):**
+  - zona do rei: as casas em volta do rei, a do próprio rei e as três casas à frente dessas, do lado do adversário;
+  - cada peça inimiga que alcança pelo menos uma casa da zona soma unidades de ataque: dama 5, torre 3, bispo 2, cavalo 2;
+  - a nota perde `unidades × fator`, com o fator pelo número de atacantes: 1 → 0, 2 → 5, 3 → 8, 4 → 10, 5 ou mais → 12 centipeões;
+  - cada coluna do rei, ou vizinha dele, sem peão próprio: −15;
+  - os dois termos só valem com a dama adversária no tabuleiro.
+- **Requisitos:**
+  - R1: com duas ou mais peças inimigas mirando a zona do rei, a nota perde pontos, mais quanto mais e maiores forem os atacantes; com uma só, nada
+    - De onde vem: *Táticas* p. 18 e 59
+    - Exemplo: rei preto em g8; a dama branca em d3 sozinha não tira nada; com a dama em d3 e um bispo em b2 mirando g7, tira (5 + 2) × 5 = 35
+    - Como verificar: `motor/src/conhecimento/rei_seguro.rs` → `um_atacante_so_nao_preocupa`, `dois_atacantes_tiram_pontos`, `mais_atacantes_tiram_mais` ✅
+  - R2: cada coluna do rei, ou vizinha dele, sem peão próprio tira 15 pontos
+    - De onde vem: *Táticas* p. 60 e 65
+    - Exemplo: rei preto em g8 com peões em f7 e h7 e sem peão na coluna g: −15; sem os peões de f e g: −30
+    - Como verificar: `rei_seguro.rs` → `a_coluna_aberta_perto_do_rei_tira_pontos` ✅
+  - R3: sem a dama adversária no tabuleiro, nenhum dos dois termos conta (no final, o rei pode e deve andar, v7 R9)
+    - Como verificar: `rei_seguro.rs` → `sem_a_dama_dele_o_rei_nao_corre_perigo` ✅
+  - R4: a busca da v13 é a da v12, com a nota da v10 mais estes termos; a nota continua simétrica; a v12 continua jogando como antes
+    - De onde vem: decisão 0016
+    - Como verificar: `rei_seguro.rs` → `a_nota_da_v13_e_simetrica`, `a_v13_pensa_com_a_nota_nova` ✅
+  - R5: na posição do lance 28 da partida perdida pela v12, `r3r1k1/1pp2p2/1p2b2p/nNqp4/8/3P3P/2P2PP1/B1Q1RBK1 b - - 6 28`, ela não joga Dxb5
+    - De onde vem: a partida `dados/partidas/v12/nivel-04-partida-10.pgn`
+    - Como verificar: `rei_seguro.rs` → `nao_pega_o_cavalo_com_o_rei_aberto` ✅
+- **Limites:**
+  - Os pesos são nossos. Os defensores do rei (*Táticas* p. 18, "não conta com defensores") não contam, nem as casas da zona atacadas mais de uma vez.
+  - A primeira fileira fraca e o luft (*Táticas* p. 65) ficam de fora: a busca é que vê o mate na primeira fileira.
+  - Os termos custam um pouco de velocidade em cada posição.
+- **Hipótese:** vencer as 10 do nível 4, onde a v12 fez 9 e perdeu justamente por um ataque ao rei.
+- **Medição:** (a fazer)
+- **Situação:** aprovada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -733,7 +774,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 | 2. O ataque duplo | até a p. 34 (ataques e xeques descobertos, xeques duplos, garfos de cada peça, garfos como combinação) | o ataque duplo: "o ataque simultâneo a duas peças ou peões, situação em que apenas um pode ser defendido" (p. 19), v5; "não deixe suas peças desprotegidas" (p. 24); "nunca dê o xeque apenas porque ele está disponível" (p. 33) |
 | 3. A cravada | p. 39 | cravada absoluta e relativa (p. 39, v10: a absoluta) |
 | 4. O espeto | não | |
-| 5. O Rei: táticas e combinações | não | |
+| 5. O Rei: táticas e combinações | p. 59 a 61 e 65 a 66 (como destruir a proteção do rei; a primeira fileira fraca e o luft) | o rei sem proteção é caçado; sem peões em volta, é presa das torres; cuidado com as torres inimigas em colunas abertas (v13); dar luft contra o mate na primeira fileira (ainda sem versão) |
 | 6. A deflexão | não | |
 | 7. A bateria numa diagonal ou coluna aberta | não | |
 | 8. O poder dos peões | não | |

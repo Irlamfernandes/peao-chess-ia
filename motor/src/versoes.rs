@@ -10,6 +10,7 @@ use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::pacote::EstudouOsLivros;
 use crate::conhecimento::pensar::{NaoJogaForaAVitoria, PensaMelhor};
+use crate::conhecimento::rei_seguro::AJUSTES_DA_V13;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::conhecimento::trocas::TrocaPecas;
 use crate::jogador::{Aleatorio, Jogador};
@@ -18,7 +19,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 13] = [
+const VERSOES: [(&str, Fabrica); 14] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -32,6 +33,7 @@ const VERSOES: [(&str, Fabrica); 13] = [
     ("v10", v10),
     ("v11", v11),
     ("v12", v12),
+    ("v13", v13),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -109,6 +111,11 @@ fn v12(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V12))
 }
 
+/// A v13: o rei sem proteção (ficha no caderno).
+fn v13(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V13))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -179,7 +186,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13"
         );
     }
 
@@ -274,6 +281,7 @@ mod testes {
         assert!(comentario("v10").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v11").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v12").is_some_and(|texto| texto.starts_with("Xeque-mate")));
+        assert!(comentario("v13").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         Ok(())
     }
 
@@ -281,6 +289,6 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v12");
+        assert_eq!(nome, "v13");
     }
 }

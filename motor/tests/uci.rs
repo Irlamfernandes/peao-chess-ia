@@ -28,7 +28,7 @@ fn a_versao_mais_recente_joga_e_conta_ao_painel() -> Resultado {
     assert_eq!(
         respostas[..4],
         [
-            "id name Peao v12",
+            "id name Peao v13",
             "id author Irlam Fernandes",
             "uciok",
             "readyok"

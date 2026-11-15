@@ -10,15 +10,16 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v12 (não passar a vez perto do horizonte). Medida: **10 vitórias nos níveis 1, 2 e 3**, 9 vitórias no nível 4.
+- **Versão em jogo:** v13 (o rei sem proteção). Medida: **10 vitórias nos níveis 1, 2 e 3**, 9 vitórias no nível 4, o mesmo placar da v12.
+- **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
 - **v9:** **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 derrota no nível 3.
 - **v8, pela regra nova:** 9 vitórias e 1 empate no nível 1, e a medição parou aí.
 - **v7, pela regra antiga:** vitórias do nível 1 ao 9 e 10 derrotas no nível 10.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
-- **Nível vencido (regra nova):** **3** (v10 e v12, 2026-11-14). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
+- **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** v13, a nota da etapa 4, começando pela segurança do rei; depois, o aprendizado por autojogo (etapa 5): pesos ajustados e a rede pequena.
+- **Próximo passo:** o duelo v13 contra v12, para saber se a nota do rei ajuda; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -699,7 +700,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Comparação com a v10:** no nível 4, 9 vitórias contra 7; com N = 10, **pode ser sorte** (teste exato de Fisher, unilateral: p ≈ 0,29). Para saber de verdade, o duelo entre as duas (REGUA R15).
   - **A derrota** (`dados/partidas/v12/nivel-04-partida-10.pgn`, de pretas) foi um ataque ao rei. Depois do sacrifício 23.Bxg7, ela afastou a dama do rei (25...Da3, perda de 1,7 peão pelo Stockfish) e capturou o cavalo com 28...Dxb5??, que deixou 29.Dxh6 e o mate 6 lances depois, além do horizonte. É o item "segurança do rei" da etapa 4.
   - **Hipótese:** confirmada em parte: venceu de novo as 10 do nível 1 (o defeito do passe não apareceu), mas não passou do nível 3.
-- **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. É a versão que joga no PyChess.
+- **Situação:** medida em 2026-11-14. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v12/manifesto.json`. Código: `motor/src/conhecimento/busca_melhor.rs` e `pensar.rs`. 
 
 ### v13 · O rei sem proteção
 
@@ -739,8 +740,17 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - A primeira fileira fraca e o luft (*Táticas* p. 65) ficam de fora: a busca é que vê o mate na primeira fileira.
   - Os termos custam um pouco de velocidade em cada posição.
 - **Hipótese:** vencer as 10 do nível 4, onde a v12 fez 9 e perdeu justamente por um ataque ao rei.
-- **Medição:** (a fazer)
-- **Situação:** aprovada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir").
+- **Medição:** de 2026-11-14 a 2026-11-15, Stockfish 16, 10 partidas por nível, 100 ms por lance, commit `112a7fc`, 3 partidas ao mesmo tempo, regra nova (decisão 0017).
+  - Resultado:
+    - nível 1: **10 vitórias** (média 29,5 lances)
+    - nível 2: **10 vitórias** (média 33,4)
+    - nível 3: **10 vitórias** (média 33,5)
+    - nível 4: **9 vitórias**, 1 derrota (média 46,8)
+    - **Nível vencido: 3**, como a v12 e a v10.
+  - **Comparação com a v12:** o mesmo placar em todos os níveis (9 contra 9 no nível 4). A medição não mostra diferença; só o duelo entre as duas (REGUA R15) pode dizer se a nota nova ajuda.
+  - **A derrota** (`dados/partidas/v13/nivel-04-partida-07.pgn`, de brancas, em 93 lances): com uma torre a mais, ela deixou abrir o próprio rei (19...Bxf3 20.gxf3) e, em 26.Kg2, não viu que 26...Tf6 prendia a dama: 27.Dxf6 entregou a dama por uma torre, e o final com duas torres e cavalo contra dama, bispo e cavalo terminou em mate. Em 26.Kg2 ela dava nota 0,00, como se as pretas fossem repetir os xeques. **A v12 joga os mesmos 26.Kg2 e 27.Dxf6** nessas posições: o erro não é da nota nova, é de profundidade (a dama presa fica além do horizonte).
+  - **Hipótese:** não confirmada: não passou do nível 3. No lance 28 da derrota da v12, ela escolhe diferente (R5), mas a medição não teve ataque ao rei igual para conferir.
+- **Situação:** medida em 2026-11-15. Implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v13/manifesto.json`. Código: `motor/src/conhecimento/rei_seguro.rs`. É a versão que joga no PyChess.
 
 ## Livros
 

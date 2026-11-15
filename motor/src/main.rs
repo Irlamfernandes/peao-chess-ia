@@ -82,7 +82,8 @@ fn duelar(argumentos: &[String], _: &Path) -> io::Result<()> {
 fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
     let pedido = comando::pedido_de_medicao(argumentos).map_err(io::Error::other)?;
     let caminho = comando::caminho_do_adversario(std::env::var_os(VARIAVEL_DO_ADVERSARIO));
-    let (processos, mut adversarios): (Vec<_>, Vec<_>) = (0..comando::PARTIDAS_SIMULTANEAS)
+    let simultaneas = comando::partidas_simultaneas(&[pedido.fabrica]);
+    let (processos, mut adversarios): (Vec<_>, Vec<_>) = (0..simultaneas)
         .map(|_| abrir_adversario(&caminho))
         .collect::<io::Result<Vec<_>>>()?
         .into_iter()

@@ -25,6 +25,22 @@ const USO: &str = "uso: peao medir <versão> [partidas por nível]";
 /// Quantas partidas jogam ao mesmo tempo: uma por núcleo, deixando um livre (REGUA R14).
 pub const PARTIDAS_SIMULTANEAS: usize = 3;
 
+/// As linhas de execução do notebook do usuário (4 núcleos, 8 linhas), divididas entre as
+/// partidas simultâneas e o Stockfish (v14 R5).
+const LINHAS_DO_NOTEBOOK: usize = 8;
+
+/// Quantas partidas jogam ao mesmo tempo: as que cabem no notebook com a versão que usa mais
+/// núcleos, até [`PARTIDAS_SIMULTANEAS`] (v14 R5).
+#[must_use]
+pub fn partidas_simultaneas(fabricas: &[Fabrica]) -> usize {
+    let mais_nucleos = fabricas
+        .iter()
+        .map(|fabrica| fabrica(0).nucleos())
+        .max()
+        .unwrap_or(1);
+    (LINHAS_DO_NOTEBOOK / mais_nucleos.max(1)).clamp(1, PARTIDAS_SIMULTANEAS)
+}
+
 /// O commit registrado quando não dá para saber qual é.
 const COMMIT_DESCONHECIDO: &str = "desconhecido";
 
@@ -142,7 +158,7 @@ pub fn duelar_e_relatar(
         versao_b,
         pares: pedido.pares,
         semente,
-        simultaneas: PARTIDAS_SIMULTANEAS,
+        simultaneas: partidas_simultaneas(&[versao_a, versao_b]),
     };
     let jogado = duelo.jogar(&mut |linha| {
         let _ = writeln!(saida, "{linha}");
@@ -365,7 +381,7 @@ mod testes {
         assert_eq!(
             erro(&["medir", "v99"]),
             Some(
-                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13)"
+                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14)"
                     .to_owned()
             )
         );
@@ -377,6 +393,17 @@ mod testes {
             erro(&["medir", "v0", "0"]),
             Some("número de partidas inválido: '0' (use um número maior que 0)".to_owned())
         );
+    }
+
+    // v14 R5: só jogam ao mesmo tempo as partidas que cabem nas 8 linhas do notebook, até 3.
+    #[test]
+    fn as_partidas_simultaneas_cabem_no_notebook() {
+        let simultaneas =
+            |versao| fabrica_ou_erro(versao).map(|fabrica| partidas_simultaneas(&[fabrica]));
+
+        assert_eq!(simultaneas("v13"), Ok(3));
+        assert_eq!(simultaneas("v14"), Ok(2));
+        assert_eq!(partidas_simultaneas(&[]), 3);
     }
 
     // REGUA R15: o duelo lê as duas versões e o número de pares.

@@ -752,6 +752,35 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** não confirmada: não passou do nível 3. No lance 28 da derrota da v12, ela escolhe diferente (R5), mas a medição não teve ataque ao rei igual para conferir.
 - **Situação:** medida em 2026-11-15. Implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v13/manifesto.json`. Código: `motor/src/conhecimento/rei_seguro.rs`. É a versão que joga no PyChess.
 
+### v14 · Pensar com os quatro núcleos
+
+- **Fonte:** nenhum livro: é a etapa 2 do plano da decisão 0018 (velocidade), até o limite do notebook do usuário (4 núcleos, 8 linhas de execução).
+- **Citação:** do usuário, em 2026-11-15: "vamos implementar tudo para podermos deixar nossa IA a melhor que tem em xadrez".
+- **Ensinamento:** nenhuma teoria nova. Ela usa a nota da v13, mas pensa com quatro linhas de execução ao mesmo tempo, que dividem a mesma tabela de posições; e aproveita da tabela o que já foi calculado com mais profundidade do que a pedida.
+- **Por quê:** as derrotas da v12 e da v13 no nível 4 foram perigos além do horizonte (o mate depois de 29.Dxh6; a dama presa por 26...Tf6). O duelo v13 × v12 deu empate (+17 ± 105): afinar a nota rende pouco; enxergar mais longe no mesmo tempo é o que falta. Até a v13, três dos quatro núcleos ficavam parados durante o lance.
+- **Requisitos:**
+  - R1: a tabela de posições pode ser lida e escrita por várias linhas de execução ao mesmo tempo, sem travas; uma posição guardada volta igual (valor, profundidade, limite e lance, com promoção e com mate), e uma entrada gravada pela metade nunca é lida como se fosse de outra posição
+    - Como verificar: `motor/src/conhecimento/tabela.rs` → `guarda_e_devolve_igual`, `outra_chave_nao_le`, `entrada_rasgada_nao_vale`, `apagar_esvazia`, `outra_linha_de_execucao_le_o_que_foi_guardado` ✅
+  - R2: as versões até a v13 continuam jogando como antes com a tabela nova
+    - Como verificar: os testes de `pensar.rs` (`o_mesmo_orcamento_da_o_mesmo_lance`, `a_tabela_nao_muda_o_valor` e os demais) e os de cada versão, sem mudança ✅
+  - R3: a v14 usa da tabela um valor calculado com mais meios-lances restantes que os pedidos; a mesma rodada custa menos posições
+    - Exemplo: na posição do lance 9 da partida contra o nível 20 e numa abertura, até a rodada 6
+    - Como verificar: `motor/src/conhecimento/pensar.rs` → `a_tabela_funda_economiza_posicoes` ✅
+    - Correção na implementação: a primeira versão deste requisito dizia que, com um núcleo só, ela olharia um meio-lance a mais que a v13; o teste mostrou que não (7 e 7 nas duas posições). A economia existe, mas não chega a um meio-lance inteiro sozinha.
+  - R4: com N núcleos, N − 1 ajudantes pensam na mesma posição, com a mesma tabela (os de número ímpar, um meio-lance mais fundo), e param quando a busca principal termina; quem escolhe o lance é a principal, com o orçamento dela
+    - Como verificar: `pensar.rs` → `os_ajudantes_pensam_junto`; `nucleos.rs` → `os_ajudantes_param_com_a_principal`, `com_ajudantes_continua_sabendo` ✅
+  - R5: a régua e o duelo jogam ao mesmo tempo só as partidas que cabem no notebook: `min(3, 8 ÷ núcleos)` (com a v14, 2; com as anteriores, 3, como antes), para o Stockfish, que joga pelo tempo, não ficar sem processador
+    - Como verificar: `motor/src/regua/comando.rs` → `as_partidas_simultaneas_cabem_no_notebook`; `motor/src/jogador.rs` → `o_jogador_usa_um_nucleo_se_nao_disser` ✅
+  - R6: tudo o que a v13 sabia continua valendo
+    - Como verificar: `nucleos.rs` → `com_ajudantes_continua_sabendo` ✅
+- **Antes de medir** (mesmo orçamento de 200 mil posições, no mesmo tempo, cerca de 2,5 s): no lance 28 da derrota da v12, 8 meios-lances contra 7 da v13; no lance 27 da derrota da v13, 11 contra 8; depois de 1.e4, 8 contra 7; no lance 9 da partida contra o nível 20, 7 e 7.
+- **Limites:**
+  - Com ajudantes, a escolha deixa de ser sempre a mesma na mesma posição (depende de qual linha de execução chega primeiro à tabela). A régua continua medindo pelo orçamento de 200 mil posições da busca principal.
+  - A nota ainda é recalculada inteira em cada posição (a nota incremental fica para depois).
+- **Hipótese:** vencer as 10 do nível 4.
+- **Medição:** (a fazer)
+- **Situação:** aprovada em 2026-11-15 (aprovação delegada pelo usuário: "vamos implementar tudo").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

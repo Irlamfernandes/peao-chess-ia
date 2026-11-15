@@ -50,6 +50,12 @@ pub trait Jogador {
     /// (v11 R1). Quem pensa por orçamento de posições, como as versões até a v10, ignora.
     fn pensar_ate(&mut self, _prazo: Option<Prazo>) {}
 
+    /// Quantas linhas de execução ele usa para pensar, para a régua não lotar o processador
+    /// (v14 R5). Até a v13, uma.
+    fn nucleos(&self) -> usize {
+        1
+    }
+
     /// O que o jogador tem a dizer da posição depois do lance dele, para o painel.
     ///
     /// Quem não sabe nada (a v0) não tem o que dizer.
@@ -159,6 +165,12 @@ mod testes {
         );
         assert_eq!(sorteador.sortear_entre(&[]), None);
         Ok(())
+    }
+
+    // v14 R5: quem não diz quantos núcleos usa, usa um.
+    #[test]
+    fn o_jogador_usa_um_nucleo_se_nao_disser() {
+        assert_eq!(Aleatorio::com_semente(1).nucleos(), 1);
     }
 
     #[test]

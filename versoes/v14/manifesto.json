@@ -1,0 +1,13 @@
+{
+  "versao": "v14",
+  "anterior": "v13",
+  "data": "2026-11-15",
+  "nome": "Pensar com os quatro núcleos",
+  "livro": "nenhum: técnica de busca (decisões 0016 e 0018)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a v13, pensando com quatro linhas de execução que dividem a mesma tabela, e aproveitando da tabela o que já foi calculado mais fundo.",
+  "ficha": "docs/ENSINAMENTOS.md#v14--pensar-com-os-quatro-núcleos",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-11-15",
+  "fontes": []
+}

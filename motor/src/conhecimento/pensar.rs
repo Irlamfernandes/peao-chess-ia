@@ -12,6 +12,7 @@ use crate::conhecimento::material::{descrever_material, saldo, valor};
 use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE, VALOR_DO_MATE, nota_escrita};
 use crate::conhecimento::posicional::nota;
 use crate::conhecimento::resposta::{Avaliacao, comentario_da_resposta};
+use crate::conhecimento::tabela::{Guardada, Limite, Tabela};
 use crate::conhecimento::trocas::aviso_de_trocas;
 use crate::jogador::{Aleatorio, Jogador, Prazo};
 use crate::narracao::descrever;
@@ -20,6 +21,9 @@ use crate::regras::movimento::casa_atacada;
 use crate::regras::peca::TipoDePeca;
 use crate::regras::posicao::Posicao;
 use std::ops::ControlFlow;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread;
 
 /// O quanto a busca pode pensar em cada lance.
 #[derive(Debug, Clone, Copy)]
@@ -52,6 +56,10 @@ pub struct Ajustes {
     pub contra_ataque: bool,
     /// A partir de quantos meios-lances restantes ela pode passar a vez (v8 R9 e v12 R1).
     pub passe_a_partir_de: u8,
+    /// Se aproveita da tabela o valor calculado com mais meios-lances que os pedidos (v14 R3).
+    pub tabela_funda: bool,
+    /// Quantas linhas de execução pensam no lance: a principal e os ajudantes (v14 R4).
+    pub nucleos: u8,
 }
 
 /// Os ajustes com que a v8 joga.
@@ -68,6 +76,8 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     aspiracao: false,
     contra_ataque: false,
     passe_a_partir_de: RESTANTES_PARA_PODAR,
+    tabela_funda: false,
+    nucleos: 1,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -138,24 +148,6 @@ pub struct Reflexao {
     pub valor: i32,
     /// Quantas rodadas se completaram: é até onde ela olhou, em meios-lances.
     pub rodadas: u8,
-}
-
-/// O que um valor guardado garante: `[no máximo, exato, no mínimo]`.
-#[derive(Debug, Clone, Copy)]
-enum Limite {
-    Superior,
-    Exato,
-    Inferior,
-}
-
-/// Uma posição já calculada.
-#[derive(Debug, Clone, Copy)]
-struct Guardada {
-    chave: u64,
-    restantes: u8,
-    valor: i32,
-    limite: Limite,
-    lance: Lance,
 }
 
 impl Guardada {
@@ -264,7 +256,7 @@ type EtapaComChave = fn(&mut Mente, &Posicao, No, Janela, u64) -> i32;
 /// só depende da posição (v8 R3).
 struct Mente {
     ajustes: Ajustes,
-    tabela: Vec<Option<Guardada>>,
+    tabela: Arc<Tabela>,
     visitadas: u64,
     matadores: [[Option<Lance>; 2]; ALTURAS],
     historico: Vec<u32>,
@@ -273,19 +265,55 @@ struct Mente {
     prazo: Option<Prazo>,
     limite: u64,
     parou: bool,
+    /// O aviso, dividido com os ajudantes, de que a busca principal terminou (v14 R4).
+    terminou: Arc<AtomicBool>,
+    /// Quantas posições os ajudantes visitaram (v14 R4).
+    dos_ajudantes: u64,
 }
 
 impl Mente {
     /// A mente, com as chaves das posições que contam para a repetição.
     /// Com prazo, quem manda é o relógio, e o orçamento não corta (v11 R1).
     fn nova(ajustes: Ajustes, caminho: Vec<u64>, prazo: Option<Prazo>) -> Self {
+        Self::com_a_tabela(
+            ajustes,
+            caminho,
+            prazo,
+            (
+                Arc::new(Tabela::nova(TAMANHO_DA_TABELA)),
+                Arc::new(AtomicBool::new(false)),
+            ),
+        )
+    }
+
+    /// Um ajudante: sem orçamento nem relógio, para quando a principal avisa (v14 R4).
+    fn ajudante(
+        ajustes: Ajustes,
+        caminho: Vec<u64>,
+        dividido: (Arc<Tabela>, Arc<AtomicBool>),
+    ) -> Self {
+        Self {
+            limite: u64::MAX,
+            ..Self::com_a_tabela(ajustes, caminho, None, dividido)
+        }
+    }
+
+    /// A mente com a tabela e o aviso de fim que ela divide com as outras.
+    fn com_a_tabela(
+        ajustes: Ajustes,
+        caminho: Vec<u64>,
+        prazo: Option<Prazo>,
+        (tabela, terminou): (Arc<Tabela>, Arc<AtomicBool>),
+    ) -> Self {
         Self {
             ajustes,
             caminho,
             limite: prazo.as_ref().map_or(ajustes.orcamento, |_| u64::MAX),
             prazo,
             parou: false,
-            tabela: vec![None; TAMANHO_DA_TABELA],
+            terminou,
+            dos_ajudantes: 0,
+            tabela,
             visitadas: 0,
             matadores: [[None; 2]; ALTURAS],
             historico: vec![0; PARES_DE_CASAS],
@@ -293,8 +321,8 @@ impl Mente {
         }
     }
 
-    const fn esgotou(&self) -> bool {
-        (self.visitadas >= self.limite) | self.parou
+    fn esgotou(&self) -> bool {
+        (self.visitadas >= self.limite) | self.parou | self.terminou.load(Ordering::Relaxed)
     }
 
     /// De tantas em tantas posições, olha o relógio; passado o prazo, a busca para (v11 R1).
@@ -341,7 +369,7 @@ impl Mente {
     fn sem_empate(&mut self, posicao: &Posicao, no: No, janela: Janela, chave: u64) -> i32 {
         let guardada = self.consultar(chave);
         guardada
-            .filter(|guardada| guardada.restantes == no.restantes)
+            .filter(|guardada| self.serve(guardada, no))
             .and_then(|guardada| guardada.resolve(no, janela))
             .or_else(|| self.nota_ja_decide(posicao, no, janela))
             .or_else(|| self.passar_a_vez(posicao, no, janela))
@@ -390,9 +418,17 @@ impl Mente {
             .filter(|&valor| valor >= janela.beta)
     }
 
+    /// A posição guardada serve se foi calculada com os mesmos meios-lances (v8 R4) ou, com a
+    /// tabela funda, com mais (v14 R3).
+    fn serve(&self, guardada: &Guardada, no: No) -> bool {
+        [
+            guardada.restantes == no.restantes,
+            guardada.restantes >= no.restantes,
+        ][usize::from(self.ajustes.tabela_funda)]
+    }
+
     fn consultar(&self, chave: u64) -> Option<Guardada> {
-        self.tabela[indice_na_tabela(chave)]
-            .filter(|guardada| todas([self.ajustes.tabela, guardada.chave == chave]))
+        self.tabela.consultar(chave).filter(|_| self.ajustes.tabela)
     }
 
     /// Olha os lances ou, sem nenhum, conclui que é mate ou afogamento.
@@ -529,13 +565,16 @@ impl Mente {
     ) {
         let limite = [Limite::Superior, Limite::Exato, Limite::Inferior]
             [usize::from(melhor.valor > janela.alfa) + usize::from(melhor.valor >= janela.beta)];
-        self.tabela[indice_na_tabela(chave)] = melhor.lance.map(|lance| Guardada {
+        self.tabela.guardar(
             chave,
-            restantes: no.restantes,
-            valor: valor_para_guardar(melhor.valor, no.altura),
-            limite,
-            lance,
-        });
+            melhor.lance.map(|lance| Guardada {
+                chave,
+                restantes: no.restantes,
+                valor: valor_para_guardar(melhor.valor, no.altura),
+                limite,
+                lance,
+            }),
+        );
         melhor
             .lance
             .filter(|&lance| (melhor.valor >= janela.beta) & !e_captura(posicao, lance))
@@ -717,10 +756,6 @@ impl No {
     }
 }
 
-fn indice_na_tabela(chave: u64) -> usize {
-    usize::try_from(chave % TAMANHO_DA_TABELA as u64).unwrap_or_default()
-}
-
 fn altura_na_tabela(no: No) -> usize {
     usize::try_from(no.altura)
         .unwrap_or_default()
@@ -848,6 +883,34 @@ fn pensar(
     prazo: Option<Prazo>,
 ) -> (Reflexao, Mente) {
     let mut mente = Mente::nova(ajustes, caminho_da_partida(posicao, anteriores), prazo);
+    let dividido = (Arc::clone(&mente.tabela), Arc::clone(&mente.terminou));
+    let (reflexao, dos_ajudantes) = thread::scope(|escopo| {
+        let ajudantes: Vec<_> = (1..ajustes.nucleos)
+            .map(|numero| {
+                let caminho = mente.caminho.clone();
+                let dividido = (Arc::clone(&dividido.0), Arc::clone(&dividido.1));
+                escopo.spawn(move || {
+                    let mut ajudante = Mente::ajudante(ajustes, caminho, dividido);
+                    aprofundar(&mut ajudante, posicao, numero % 2);
+                    ajudante.visitadas
+                })
+            })
+            .collect();
+        let reflexao = aprofundar(&mut mente, posicao, 0);
+        dividido.1.store(true, Ordering::Relaxed);
+        let visitadas = ajudantes
+            .into_iter()
+            .map(|ajudante| ajudante.join().unwrap_or_default())
+            .sum::<u64>();
+        (reflexao, visitadas)
+    });
+    mente.dos_ajudantes = dos_ajudantes;
+    (reflexao, mente)
+}
+
+/// Aprofunda rodada a rodada; os ajudantes de número ímpar olham um meio-lance a mais (v14 R4).
+fn aprofundar(mente: &mut Mente, posicao: &Posicao, a_mais: u8) -> Reflexao {
+    let ajustes = mente.ajustes;
     let legais = posicao.lances_legais();
     let inicio = (
         legais.clone(),
@@ -858,7 +921,8 @@ fn pensar(
         },
     );
     let fim = (1..=ajustes.rodadas).try_fold(inicio, |(lances, feita), rodada| {
-        let (valor, melhores) = mente.rodada_com_janela(posicao, &lances, rodada, feita.valor);
+        let (valor, melhores) =
+            mente.rodada_com_janela(posicao, &lances, rodada + a_mais, feita.valor);
         let nova = Reflexao {
             melhores,
             valor,
@@ -871,7 +935,7 @@ fn pensar(
         [ControlFlow::Continue, ControlFlow::Break][usize::from(acabou)]((ordem, resultado))
     });
     let (ControlFlow::Continue((_, reflexao)) | ControlFlow::Break((_, reflexao))) = fim;
-    (reflexao, mente)
+    reflexao
 }
 
 impl Mente {
@@ -993,6 +1057,10 @@ impl NaoJogaForaAVitoria {
 }
 
 impl Jogador for NaoJogaForaAVitoria {
+    fn nucleos(&self) -> usize {
+        usize::from(self.ajustes.nucleos)
+    }
+
     fn ver_a_partida(&mut self, anteriores: &[Posicao]) {
         self.partida = anteriores.to_vec();
     }
@@ -1051,6 +1119,8 @@ mod testes {
         aspiracao: false,
         contra_ataque: false,
         passe_a_partir_de: RESTANTES_PARA_PODAR,
+        tabela_funda: false,
+        nucleos: 1,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -1495,6 +1565,51 @@ mod testes {
 
         assert!(comentario.contains(" · Olhei "), "{comentario}");
         assert!(comentario.contains(" meios-lances: Nota: "), "{comentario}");
+        Ok(())
+    }
+
+    // v14 R3: com a tabela funda, a mesma rodada custa menos posições.
+    #[test]
+    fn a_tabela_funda_economiza_posicoes() -> Result<(), Erro> {
+        let ate_a_rodada_6 = |tabela_funda| Ajustes {
+            orcamento: u64::MAX,
+            rodadas: 6,
+            tabela_funda,
+            nucleos: 1,
+            ..crate::conhecimento::rei_seguro::AJUSTES_DA_V13
+        };
+        let visitadas = |fen, tabela_funda| -> Result<u64, Erro> {
+            let posicao = Posicao::de_fen(fen)?;
+            Ok(pensar(&posicao, &[], ate_a_rodada_6(tabela_funda), None)
+                .1
+                .visitadas)
+        };
+
+        let rasa = (visitadas(LANCE_9, false)?, visitadas(POSICOES[0], false)?);
+        let funda = (visitadas(LANCE_9, true)?, visitadas(POSICOES[0], true)?);
+
+        assert!(
+            funda.0 < rasa.0 && funda.1 < rasa.1,
+            "rasa {rasa:?}, funda {funda:?}"
+        );
+        Ok(())
+    }
+
+    // v14 R4: com quatro núcleos, os ajudantes também pensam; com um, não há ajudante.
+    #[test]
+    fn os_ajudantes_pensam_junto() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(LANCE_9)?;
+        let com = |nucleos| Ajustes {
+            orcamento: 20_000,
+            nucleos,
+            ..crate::conhecimento::nucleos::AJUSTES_DA_V14
+        };
+
+        let sozinha = pensar(&posicao, &[], com(1), None).1.dos_ajudantes;
+        let com_ajudantes = pensar(&posicao, &[], com(4), None).1.dos_ajudantes;
+
+        assert_eq!(sozinha, 0);
+        assert!(com_ajudantes > 0);
         Ok(())
     }
 }

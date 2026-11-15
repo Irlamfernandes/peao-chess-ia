@@ -19,7 +19,7 @@ As páginas citadas são as **impressas no livro**.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** o duelo v13 contra v12, para saber se a nota do rei ajuda; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** o duelo v13 × v12 deu empate técnico (+17 ± 105 Elo). A seguir, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -747,7 +747,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - nível 3: **10 vitórias** (média 33,5)
     - nível 4: **9 vitórias**, 1 derrota (média 46,8)
     - **Nível vencido: 3**, como a v12 e a v10.
-  - **Comparação com a v12:** o mesmo placar em todos os níveis (9 contra 9 no nível 4). A medição não mostra diferença; só o duelo entre as duas (REGUA R15) pode dizer se a nota nova ajuda.
+  - **Comparação com a v12:** o mesmo placar em todos os níveis (9 contra 9 no nível 4). A medição não mostra diferença; só o duelo entre as duas (REGUA R15) pode dizer se a nota nova ajuda. **Duelo v13 × v12** (2026-11-15, 40 partidas, aberturas sorteadas de 4 meios-lances, troca de cor, 200 mil posições por lance): 19 vitórias, 4 empates, 17 derrotas, 52,5% dos pontos, diferença de **+17 ± 105** Elo: **pode ser sorte**. A nota do rei não piorou o jogo, mas também não mostrou ganho.
   - **A derrota** (`dados/partidas/v13/nivel-04-partida-07.pgn`, de brancas, em 93 lances): com uma torre a mais, ela deixou abrir o próprio rei (19...Bxf3 20.gxf3) e, em 26.Kg2, não viu que 26...Tf6 prendia a dama: 27.Dxf6 entregou a dama por uma torre, e o final com duas torres e cavalo contra dama, bispo e cavalo terminou em mate. Em 26.Kg2 ela dava nota 0,00, como se as pretas fossem repetir os xeques. **A v12 joga os mesmos 26.Kg2 e 27.Dxf6** nessas posições: o erro não é da nota nova, é de profundidade (a dama presa fica além do horizonte).
   - **Hipótese:** não confirmada: não passou do nível 3. No lance 28 da derrota da v12, ela escolhe diferente (R5), mas a medição não teve ataque ao rei igual para conferir.
 - **Situação:** medida em 2026-11-15. Implementada em 2026-11-14 (aprovação delegada pelo usuário: "vamos seguir"). Manifesto: `versoes/v13/manifesto.json`. Código: `motor/src/conhecimento/rei_seguro.rs`. É a versão que joga no PyChess.

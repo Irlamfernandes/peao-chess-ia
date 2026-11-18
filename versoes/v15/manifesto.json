@@ -1,0 +1,23 @@
+{
+  "versao": "v15",
+  "anterior": "v14",
+  "data": "2026-11-18",
+  "nome": "As torres ativas e as baterias",
+  "livro": "Xadrez Vitorioso: Táticas (Yasser Seirawan e Jeremy Silman)",
+  "trechos": [
+    "Táticas cap. 7 p. 75: diagonais e colunas abertas são essenciais para que Torres e Bispos desempenhem um papel ativo; as baterias são os poderosos murros do xadrez",
+    "Táticas cap. 7 p. 75 e 76: faça sempre tudo o que puder para garantir a atividade das Torres",
+    "Táticas cap. 7 p. 76: mais forte ainda do que uma Torre na sétima fileira, são duas Torres na sétima"
+  ],
+  "ensinamento": "A torre vale mais quanto mais casas alcança; duas peças pesadas na mesma coluna sem nada entre elas, ou a dama e um bispo na mesma diagonal, formam uma bateria; e duas torres na sétima valem mais que a soma de cada uma.",
+  "ficha": "docs/ENSINAMENTOS.md#v15--as-torres-ativas-e-as-baterias",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-11-18",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Táticas.pdf",
+      "sha256": "33352e1df6fca42a671ad82f2ab60439166ed5494689254f02413eb54e19845a",
+      "bytes": 1034472
+    }
+  ]
+}

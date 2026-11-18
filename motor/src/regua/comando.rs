@@ -381,7 +381,7 @@ mod testes {
         assert_eq!(
             erro(&["medir", "v99"]),
             Some(
-                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14)"
+                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15)"
                     .to_owned()
             )
         );
@@ -403,6 +403,7 @@ mod testes {
 
         assert_eq!(simultaneas("v13"), Ok(3));
         assert_eq!(simultaneas("v14"), Ok(2));
+        assert_eq!(simultaneas("v15"), Ok(2));
         assert_eq!(partidas_simultaneas(&[]), 3);
     }
 

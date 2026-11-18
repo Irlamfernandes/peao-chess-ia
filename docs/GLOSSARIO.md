@@ -84,6 +84,8 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Cravada | `cravada` | Peça que não pode sair da linha sem expor uma mais valiosa; contra o rei, é a cravada absoluta (v10) |
 | Zona do rei | `zona_do_rei` | As casas em volta do rei, a dele e as três à frente delas; quem mira ali ataca o rei (v13) |
 | Coluna aberta | `coluna_aberta` | Coluna sem peões; perto do rei, sem peão próprio, é o caminho das torres até ele (v13) |
+| Bateria | `bateria` | Duas peças da mesma cor numa linha, sem nada entre elas, a da frente apoiada pela de trás: torres ou torre e dama numa coluna, dama e bispo numa diagonal (v15) |
+| Sétima fileira | `setima` | A segunda fileira do adversário (a 7ª para as brancas, a 2ª para as pretas), onde a torre ataca os peões que ainda não saíram (v7, v15) |
 | Plano suposto | `plano_suposto` | O que a IA acha que o adversário quer fazer |
 | Valor da peça | `valor` | Os pontos de cada peça no livro: peão 1, cavalo 3, bispo 3, torre 5, dama 9 (v1) |
 | Pontos / saldo de material | `pontos`, `saldo` | A soma dos valores de um lado; os meus pontos menos os do adversário (v1) |

@@ -823,7 +823,7 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Limites:** os pesos são nossos; as baterias contra uma peça cravada e o ataque descoberto pela bateria (p. 78 e 79) ficam para a busca.
 - **Hipótese:** pouca diferença sozinha (como a v13); o ganho maior virá quando os pesos forem ajustados por autojogo (etapa 5).
 - **Medição:** (a fazer)
-- **Situação:** proposta em 2026-11-18; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"). A busca de base é a da v14, que venceu o duelo contra a v13 (+168 ± 105).
+- **Situação:** proposta em 2026-11-18; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"). A busca de base é a da v14, que venceu o duelo contra a v13 (+168 ± 105). Implementada no mesmo dia. Manifesto: `versoes/v15/manifesto.json`. Código: `motor/src/conhecimento/baterias.rs`.
 
 ## Livros
 

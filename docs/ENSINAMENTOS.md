@@ -20,7 +20,8 @@ As páginas citadas são as **impressas no livro**.
 - **Regra de subida:** desde 2026-11-07, só sobe de nível quem vence **todas** as partidas (decisão 0017). As versões até a v7 foram medidas pela regra antiga (pelo menos uma vitória).
 - **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). A v14 parou no 2, por um empate (pode ser sorte). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
-- **Próximo passo:** o duelo v14 × v13, para saber se os quatro núcleos ajudam; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **v14 × v13 (duelo):** 24 vitórias, 10 empates, 6 derrotas, **+168 ± 105**: a v14 é mais forte.
+- **Próximo passo:** a v15 (torres ativas e baterias, *Táticas* cap. 7) sobre a busca da v14; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -786,9 +787,43 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - nível 3: 9 vitórias, **1 empate**, 0 derrotas (média 35,9)
     - **Nível vencido: 2** (a v13 chegou ao 3). Nenhuma derrota em 30 partidas.
   - **O empate** (`dados/partidas/v14/nivel-03-partida-06.pgn`, de pretas, repetição em 13 lances): depois de 4...Bxh3 5.gxh3 e 7.Dxb7, as pretas estavam com dois peões a menos e repetiram Tb8/Ta8 enquanto a dama branca ia de a7 a b7. Na posição do lance 12 (`r2qkb1r/1Qp2ppp/5n2/3p4/1nPPp3/N3P2P/PP3P1P/R1B1KB1R b KQk - 6 12`, com o histórico da partida), a v14 escolhe Tb8 (0,00, 9 meios-lances) e a v13 escolhe Txa3 (+0,09, 8 meios-lances). Mas **a v13 também escolhe Tb8** quando olha 9 meios-lances (orçamento de 800 mil) ou 10 (3 milhões), com um núcleo e sem a tabela funda, sem sorteio. Então **não é defeito da v14**: olhando mais fundo, Txa3 não ganha, e o empate era o melhor que restava. O erro foi da abertura.
-  - **Comparação com a v13:** uma partida de diferença no nível 3 (empate contra vitória): **pode ser sorte**. Para saber de verdade, o duelo v14 × v13.
+  - **Comparação com a v13:** uma partida de diferença no nível 3 (empate contra vitória): **pode ser sorte**. Para saber de verdade, o duelo v14 × v13. **Duelo v14 × v13** (2026-11-18, 40 partidas, aberturas sorteadas de 4 meios-lances, troca de cor, 200 mil posições por lance): 24 vitórias, 10 empates, 6 derrotas, 72,5% dos pontos, diferença de **+168 ± 105** Elo: **a v14 é mais forte** (a diferença passa da margem). Os quatro núcleos ajudam de verdade; o empate no nível 3 foi sorte do sorteio.
   - **Hipótese:** não confirmada: parou no nível 3.
 - **Situação:** medida em 2026-11-15. Implementada no mesmo dia (aprovação delegada pelo usuário: "vamos implementar tudo"). Manifesto: `versoes/v14/manifesto.json`. Código: `motor/src/conhecimento/tabela.rs`, `nucleos.rs` e `pensar.rs`; `motor/src/regua/comando.rs` (R5). É a versão que joga no PyChess.
+
+### v15 · As torres ativas e as baterias
+
+- **Fonte:** *Xadrez Vitorioso: Táticas*, Seirawan e Silman, cap. 7 "A bateria numa diagonal ou coluna aberta", p. 75 a 78
+- **Citação:**
+  - *Táticas* p. 75: "diagonais e colunas abertas são essenciais para que Torres e Bispos desempenhem um papel ativo na partida. [...] Ao colocar duas Torres numa coluna ou uma Dama e um Bispo numa diagonal, criam-se situações em que a peça líder pode passear pelo território inimigo sob a proteção atenta da peça que lhe dá suporte. [...] As baterias são os poderosos murros do xadrez, e o jogador deve cultivar todas as oportunidades de criá-las."
+  - *Táticas* p. 75 e 76: "Faça sempre tudo o que puder para garantir a atividade delas. São freqüentes demais as situações em que os jogadores tentam desenvolver seus Bispos, Cavalos e a Dama, mas pouco fazem para envolver as Torres na batalha."
+  - *Táticas* p. 76: "Mais forte ainda do que uma Torre na sétima fileira, são duas Torres na sétima."
+- **Ensinamento:** a torre vale mais quanto mais casas alcança; duas peças pesadas na mesma coluna sem nada entre elas, ou a dama e um bispo na mesma diagonal, formam uma bateria; e duas torres na sétima valem mais que a soma de cada uma.
+- **Por quê:** a nota da v7 já conta a torre na coluna aberta e na sétima (v7 R5) e as casas do bispo (v7 R6), mas não a atividade da torre nem as peças que se apoiam numa linha. É o capítulo 7 do *Táticas*, ainda não lido.
+- **Pesos (nossos, não do livro):** torre: 2 por casa alcançada (como o bispo da v7); bateria numa coluna sem peão próprio: 15; bateria numa diagonal: 10; duas torres na sétima: 20 a mais.
+- **Requisitos:**
+  - R1: a torre ganha 2 pontos por casa que alcança
+    - De onde vem: *Táticas* p. 75 e 76
+    - Exemplo: torre em d1 numa coluna livre vale mais que torre em a1 presa pelos próprios peões e pelo cavalo
+    - Como verificar: `motor/src/conhecimento/baterias.rs` → `a_torre_ativa_vale_mais` 
+  - R2: duas peças pesadas (torre ou dama) da mesma cor na mesma coluna, sem peça entre elas e sem peão próprio na coluna, ganham 15 pontos
+    - De onde vem: *Táticas* p. 75 e 77
+    - Exemplo: torres brancas em d1 e d2 com a coluna d sem peão branco
+    - Como verificar: `baterias.rs` → `a_bateria_na_coluna_ganha_pontos`, `com_peca_no_meio_nao_e_bateria` 
+  - R3: a dama e um bispo da mesma cor na mesma diagonal, sem peça entre eles, ganham 10 pontos
+    - De onde vem: *Táticas* p. 75
+    - Exemplo: dama em d3 e bispo em c2 na diagonal b1-h7
+    - Como verificar: `baterias.rs` → `a_bateria_na_diagonal_ganha_pontos` 
+  - R4: duas torres da mesma cor na sétima fileira (a segunda, para as pretas) ganham 20 pontos além dos 20 de cada uma (v7 R5)
+    - De onde vem: *Táticas* p. 76
+    - Exemplo: o Diagrama 72, torres brancas em d7 e e7
+    - Como verificar: `baterias.rs` → `duas_torres_na_setima_valem_mais` 
+  - R5: a busca é a da v14, com a nota anterior mais estes termos; a nota continua simétrica; as versões anteriores jogam como antes
+    - Como verificar: `baterias.rs` → `a_nota_da_v15_e_simetrica`, `a_v15_pensa_com_a_nota_nova` 
+- **Limites:** os pesos são nossos; as baterias contra uma peça cravada e o ataque descoberto pela bateria (p. 78 e 79) ficam para a busca.
+- **Hipótese:** pouca diferença sozinha (como a v13); o ganho maior virá quando os pesos forem ajustados por autojogo (etapa 5).
+- **Medição:** (a fazer)
+- **Situação:** proposta em 2026-11-18; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"). A busca de base é a da v14, que venceu o duelo contra a v13 (+168 ± 105).
 
 ## Livros
 
@@ -824,7 +859,7 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 | 4. O espeto | não | |
 | 5. O Rei: táticas e combinações | p. 59 a 61 e 65 a 66 (como destruir a proteção do rei; a primeira fileira fraca e o luft) | o rei sem proteção é caçado; sem peões em volta, é presa das torres; cuidado com as torres inimigas em colunas abertas (v13); dar luft contra o mate na primeira fileira (ainda sem versão) |
 | 6. A deflexão | não | |
-| 7. A bateria numa diagonal ou coluna aberta | não | |
+| 7. A bateria numa diagonal ou coluna aberta | p. 75 a 80 | colunas e diagonais abertas tornam torres e bispos ativos; baterias na coluna e na diagonal; torre na sétima e duas torres na sétima (v15, proposta) |
 | 8. O poder dos peões | não | |
 | 9. A isca | não | |
 | 10. O sacrifício de desobstrução | não | |

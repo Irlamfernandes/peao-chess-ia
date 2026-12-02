@@ -192,10 +192,20 @@ impl Duelo {
     /// # Errors
     /// Não há comunicação com processos de fora; o erro existe para o árbitro, que é comum à régua.
     pub fn jogar(&self, relatar: &mut dyn FnMut(&str)) -> io::Result<Placar> {
+        self.jogar_e_guardar(relatar)
+            .map(|desfechos| Placar::de(&desfechos))
+    }
+
+    /// Como [`Duelo::jogar`], devolvendo cada partida jogada, na ordem em que terminaram
+    /// (REGUA R17).
+    ///
+    /// # Errors
+    /// Não há comunicação com processos de fora; o erro existe para o árbitro, que é comum à régua.
+    pub fn jogar_e_guardar(&self, relatar: &mut dyn FnMut(&str)) -> io::Result<Vec<Desfecho>> {
         let total = 2 * self.pares;
         let vagas = self.simultaneas.max(1);
         let (envio, chegada) = mpsc::channel::<PartidaDoDuelo>();
-        let desfechos = thread::scope(|escopo| {
+        thread::scope(|escopo| {
             (0..vagas).for_each(|vaga| {
                 let envio = envio.clone();
                 escopo.spawn(move || {
@@ -217,8 +227,7 @@ impl Duelo {
                     })
                 })
                 .collect::<io::Result<Vec<_>>>()
-        });
-        desfechos.map(|desfechos| Placar::de(&desfechos))
+        })
     }
 
     /// O jogador com o tempo por lance do ritmo, se houver.
@@ -408,6 +417,30 @@ mod testes {
                 .iter()
                 .any(|linha| linha.contains("A de pretas: derrota"))
         );
+        Ok(())
+    }
+
+    // REGUA R17: o duelo devolve cada partida jogada, com os lances e a cor de A.
+    #[test]
+    fn devolve_cada_partida_jogada() -> io::Result<()> {
+        let duelo = Duelo {
+            versao_a: aleatorio,
+            versao_b: desistente,
+            pares: 2,
+            semente: 1,
+            simultaneas: 2,
+            ritmo: SEM_PRESSA,
+        };
+
+        let partidas = duelo.jogar_e_guardar(&mut |_| ())?;
+
+        assert_eq!(partidas.len(), 4);
+        assert!(
+            partidas
+                .iter()
+                .any(|partida| partida.cor_da_ia == Cor::Pretas)
+        );
+        assert!(partidas.iter().all(|partida| !partida.lances.is_empty()));
         Ok(())
     }
 

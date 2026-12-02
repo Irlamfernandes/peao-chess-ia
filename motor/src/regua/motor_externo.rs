@@ -8,6 +8,7 @@ use std::io::{self, BufRead, Write};
 use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
 use crate::regua::arbitro::Adversario;
+use crate::regua::conferencia::{Juiz, PROFUNDIDADE_DO_JUIZ, nota_da_resposta};
 use crate::regua::medicao::AdversarioDaRegua;
 use crate::regua::nivel::Nivel;
 
@@ -68,6 +69,17 @@ impl<R: BufRead, W: Write> MotorExterno<R, W> {
             })
     }
 
+    /// Apresenta-se ao motor (`uci`) e espera ficar pronto, com a força total: assim ele é juiz
+    /// (REGUA R18).
+    ///
+    /// # Errors
+    /// Quando o motor fecha a conversa.
+    pub fn preparar_como_juiz(&mut self) -> io::Result<()> {
+        self.enviar(&["uci".to_owned()])?;
+        self.ler_ate("uciok")?;
+        self.esperar_ficar_pronto()
+    }
+
     /// Devolve a ponta de escrita, para conferir o que foi mandado.
     pub fn saida(self) -> W {
         self.saida
@@ -106,6 +118,19 @@ impl<R: BufRead, W: Write> Adversario for MotorExterno<R, W> {
             .and_then(|linha| linha.split_whitespace().nth(1))
             .unwrap_or_default()
             .to_owned())
+    }
+}
+
+impl<R: BufRead, W: Write> Juiz for MotorExterno<R, W> {
+    /// A nota na profundidade do juiz, para quem tem a vez (REGUA R18).
+    fn nota(&mut self, lances: &[Lance]) -> io::Result<i32> {
+        let pedido = [
+            posicao_uci(lances),
+            format!("go depth {PROFUNDIDADE_DO_JUIZ}"),
+        ];
+        self.enviar(&pedido)?;
+        self.ler_ate("bestmove")
+            .map(|resposta| nota_da_resposta(&resposta))
     }
 }
 
@@ -191,6 +216,24 @@ mod testes {
 
         assert_eq!(resposta, "e7e5");
         assert!(enviado(motor)?.ends_with("isready\nposition startpos moves e2e4\ngo depth 3\n"));
+        Ok(())
+    }
+
+    // REGUA R18: como juiz, o motor joga com força total e dá a nota na profundidade 10.
+    #[test]
+    fn pede_a_nota_na_profundidade_dez() -> Result<(), Erro> {
+        let mut motor = motor(&format!(
+            "{APRESENTACAO}info depth 10 score cp -45 pv e7e5\nbestmove e7e5\n"
+        ));
+        motor.preparar_como_juiz()?;
+
+        let nota = motor.nota(&[Lance::de_texto("e2e4")?])?;
+
+        assert_eq!(nota, -45);
+        assert_eq!(
+            enviado(motor)?,
+            "uci\nisready\nposition startpos moves e2e4\ngo depth 10\n"
+        );
         Ok(())
     }
 

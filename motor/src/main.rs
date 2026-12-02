@@ -6,11 +6,11 @@
 //! - `peao duelo vA vB [pares]`: duas versões jogam entre si, para saber qual é mais forte.
 
 use std::collections::hash_map::RandomState;
-use std::fs::{File, OpenOptions};
+use std::fs::{self, File, OpenOptions};
 use std::hash::{BuildHasher, Hasher};
 use std::io::{self, BufReader, Seek, SeekFrom};
 use std::path::Path;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::thread;
@@ -30,12 +30,13 @@ const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
 type Execucao = fn(&[String], &Path) -> io::Result<()>;
 
 /// O que cada modo roda, na ordem de [`principal::Modo`].
-const MODOS: [Execucao; 5] = [
+const MODOS: [Execucao; 6] = [
     conversar_com_o_jogo,
     mostrar_o_painel,
     medir,
     duelar,
     duelar_rapido,
+    conferir,
 ];
 
 fn main() -> io::Result<()> {
@@ -97,12 +98,53 @@ fn milissegundos_desde_o_inicio() -> u64 {
 
 fn duelar_rapido(argumentos: &[String], _: &Path) -> io::Result<()> {
     let pedido = comando::pedido_de_duelo_rapido(argumentos).map_err(io::Error::other)?;
+    let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
+    let caminho =
+        comando::caminho_das_partidas(&std::env::current_dir()?, &[nome_a.clone(), nome_b.clone()]);
+    if let Some(pasta) = caminho.parent() {
+        fs::create_dir_all(pasta)?;
+    }
+    let mut guardadas = File::create(&caminho)?;
     comando::duelar_rapido_e_relatar(
         &pedido,
         semente_sorteada(),
         milissegundos_desde_o_inicio,
         &mut io::stdout(),
-    )
+        &mut guardadas,
+    )?;
+    println!("Partidas guardadas em {}", caminho.display());
+    Ok(())
+}
+
+/// Quantos Stockfish conferem as jogadas ao mesmo tempo: um por núcleo (REGUA R18).
+const JUIZES: usize = 4;
+
+fn conferir(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = comando::pedido_de_conferencia(argumentos).map_err(io::Error::other)?;
+    let caminho = comando::caminho_das_partidas(&std::env::current_dir()?, &pedido.versoes);
+    let guardadas = fs::read_to_string(&caminho).unwrap_or_default();
+    let adversario = comando::caminho_do_adversario(std::env::var_os(VARIAVEL_DO_ADVERSARIO));
+    let (processos, mut juizes): (Vec<_>, Vec<_>) = (0..JUIZES)
+        .map(|_| abrir_motor(&adversario))
+        .collect::<io::Result<Vec<_>>>()?
+        .into_iter()
+        .unzip();
+    juizes
+        .iter_mut()
+        .try_for_each(MotorExterno::preparar_como_juiz)?;
+    let conferido = comando::conferir_e_relatar(
+        &pedido,
+        &guardadas,
+        &mut juizes,
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+    );
+    // Fechar a entrada dos juízes faz eles terminarem.
+    drop(juizes);
+    processos
+        .into_iter()
+        .try_for_each(|mut processo| processo.wait().map(|_| ()))?;
+    conferido
 }
 
 fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
@@ -136,6 +178,15 @@ fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
 
 /// Abre um adversário, com o processo dele, para conversar por UCI.
 fn abrir_adversario(caminho: &Path) -> io::Result<(Child, AdversarioEmParalelo)> {
+    let (processo, motor) = abrir_motor(caminho)?;
+    Ok((processo, Box::new(motor)))
+}
+
+/// O motor externo pelos canais do processo.
+type MotorDoProcesso = MotorExterno<BufReader<ChildStdout>, ChildStdin>;
+
+/// Abre um motor externo, com o processo dele, para conversar por UCI.
+fn abrir_motor(caminho: &Path) -> io::Result<(Child, MotorDoProcesso)> {
     let mut processo = Command::new(caminho)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -154,10 +205,7 @@ fn abrir_adversario(caminho: &Path) -> io::Result<(Child, AdversarioEmParalelo)>
         .stdin
         .take()
         .ok_or_else(|| io::Error::other("sem entrada"))?;
-    Ok((
-        processo,
-        Box::new(MotorExterno::novo(BufReader::new(entrada), saida)),
-    ))
+    Ok((processo, MotorExterno::novo(BufReader::new(entrada), saida)))
 }
 
 /// O arquivo do painel, criado se não existir; o motor só acrescenta linhas no fim.

@@ -50,6 +50,23 @@ com **Peao v0** de um lado e **stockfish** do outro.
 os 13 primeiros meios-lances **no lugar dos motores**: o Peão só entra no lance 7, depois de um
 começo que ele não sabe fazer. Isso seria informação de fora (regra 6) e inflaria a medição.
 
+## Ver a evolução em até 10 minutos (decisão 0019)
+
+Na raiz do projeto, depois de compilar:
+
+```bash
+./target/release/peao rapido v15 v14     # duelo rápido: 100 ms por lance, para em 10 minutos
+./target/release/peao conferir v15 v14   # o Stockfish confere os lances desse duelo (uns 3 minutos)
+```
+
+- O **duelo rápido** diz o placar de A contra B e se a diferença é real ou "pode ser sorte". As
+  partidas ficam em `dados/duelos/rapido-v15-v14.txt`.
+- A **conferência** dá, para cada versão, quantos centipeões ela perde por lance em média e
+  quantos erros (perda de 100 a 299) e erros graves (300 ou mais) faz por partida. Menos é
+  melhor. O Stockfish só confere: a nota dele nunca ensina a IA.
+- A medição longa contra os níveis do Stockfish (`peao medir vN`) leva horas; rode só quando
+  quiser, por exemplo à noite. Ela retoma de onde parou.
+
 ## O que esperar da v0
 
 Ela só conhece as regras: sorteia um lance legal a cada vez. Deve perder sempre, mas

@@ -8,15 +8,18 @@ use std::fs::{self, OpenOptions};
 use std::process::Command;
 
 use crate::regua::andamento::{
-    Cabecalho, JaJogadas, ler_andamento, linha_da_partida, linha_do_cabecalho,
+    Cabecalho, JaJogadas, ler_andamento, ler_partidas_guardadas, linha_da_partida,
+    linha_do_cabecalho,
 };
+use crate::regua::arbitro::Desfecho;
+use crate::regua::conferencia::{Hora, Juiz, PROFUNDIDADE_DO_JUIZ, conferir, relato_da_qualidade};
 use crate::regua::duelo::{Duelo, Ritmo, SEM_PRESSA, relato_do_duelo};
 use crate::regua::historico::{
     ARQUIVO_DO_HISTORICO, Identificacao, data_do_instante, linha_do_historico,
 };
 use crate::regua::medicao::{AdversarioEmParalelo, Condicoes, Medicao, Retomada, medir};
 use crate::regua::pgn::{Origem, pgn};
-use crate::regua::placar::{PARTIDAS_POR_NIVEL, nivel_vencido};
+use crate::regua::placar::{PARTIDAS_POR_NIVEL, Placar, nivel_vencido};
 use crate::versoes::{Fabrica, fabrica_da_versao, versoes_conhecidas};
 
 /// Como usar o comando.
@@ -176,18 +179,20 @@ pub fn duelar_e_relatar(
     let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
     let partidas = 2 * pedido.pares;
     let cabecalho = format!("Duelo: {nome_a} (A) contra {nome_b} (B), {partidas} partidas");
-    duelar_no_ritmo(pedido, semente, SEM_PRESSA, &cabecalho, saida)
+    duelar_no_ritmo(pedido, semente, SEM_PRESSA, &cabecalho, saida).map(|_| ())
 }
 
 /// O duelo rápido: 100 ms por lance e nenhuma partida nova depois de 9 minutos (REGUA R16).
+/// Cada partida vai para `guardadas`, uma por linha (REGUA R17).
 ///
 /// # Errors
-/// O erro de escrita na saída.
+/// O erro de escrita na saída ou nas partidas guardadas.
 pub fn duelar_rapido_e_relatar(
     pedido: &PedidoDeDuelo,
     semente: u64,
     agora: fn() -> u64,
     saida: &mut dyn Write,
+    guardadas: &mut dyn Write,
 ) -> io::Result<()> {
     let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
     let cabecalho = format!(
@@ -199,17 +204,23 @@ pub fn duelar_rapido_e_relatar(
         por_lance: Some(MILISSEGUNDOS_POR_LANCE),
         parar_em: agora() + PARAR_DE_COMECAR_EM,
     };
-    duelar_no_ritmo(pedido, semente, ritmo, &cabecalho, saida)
+    duelar_no_ritmo(pedido, semente, ritmo, &cabecalho, saida)?
+        .iter()
+        .enumerate()
+        .try_for_each(|(numero, desfecho)| {
+            writeln!(guardadas, "{}", linha_da_partida(0, numero, desfecho))
+        })
 }
 
-/// Escreve o cabeçalho, joga no ritmo dado, relata cada partida e termina com o veredito.
+/// Escreve o cabeçalho, joga no ritmo dado, relata cada partida, termina com o veredito e
+/// devolve as partidas jogadas.
 fn duelar_no_ritmo(
     pedido: &PedidoDeDuelo,
     semente: u64,
     ritmo: Ritmo,
     cabecalho: &str,
     saida: &mut dyn Write,
-) -> io::Result<()> {
+) -> io::Result<Vec<Desfecho>> {
     let [(nome_a, versao_a), (nome_b, versao_b)] = pedido.versoes.clone();
     writeln!(saida, "{cabecalho}")?;
     let duelo = Duelo {
@@ -220,11 +231,80 @@ fn duelar_no_ritmo(
         simultaneas: partidas_simultaneas(&[versao_a, versao_b]),
         ritmo,
     };
-    let jogado = duelo.jogar(&mut |linha| {
+    let jogadas = duelo.jogar_e_guardar(&mut |linha| {
         let _ = writeln!(saida, "{linha}");
-    });
-    let placar = jogado?;
-    writeln!(saida, "{}", relato_do_duelo(&nome_a, &nome_b, placar))
+    })?;
+    let placar = Placar::de(&jogadas);
+    writeln!(saida, "{}", relato_do_duelo(&nome_a, &nome_b, placar))?;
+    Ok(jogadas)
+}
+
+/// Como pedir a conferência das jogadas.
+const USO_DA_CONFERENCIA: &str = "uso: peao conferir <versão A> <versão B>";
+
+/// Depois de quanto tempo, em milissegundos, nenhuma partida nova é conferida (REGUA R18).
+const PARAR_DE_CONFERIR_EM: u64 = 9 * 60 * 1_000;
+
+/// A conferência que o usuário pediu: os nomes de A e de B.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PedidoDeConferencia {
+    /// Os nomes das duas versões do duelo rápido, A e B.
+    pub versoes: [String; 2],
+}
+
+/// Lê `conferir <versão A> <versão B>` (REGUA R18).
+///
+/// # Errors
+/// Uma mensagem em português quando falta uma versão ou ela não existe.
+pub fn pedido_de_conferencia(argumentos: &[String]) -> Result<PedidoDeConferencia, String> {
+    let pedido = pedido_com(argumentos, USO_DA_CONFERENCIA, 1)?;
+    let [(nome_a, _), (nome_b, _)] = pedido.versoes;
+    Ok(PedidoDeConferencia {
+        versoes: [nome_a, nome_b],
+    })
+}
+
+/// Onde o duelo rápido entre as duas versões guarda as partidas (REGUA R17).
+#[must_use]
+pub fn caminho_das_partidas(raiz: &Path, versoes: &[String; 2]) -> PathBuf {
+    let [a, b] = versoes;
+    raiz.join("dados")
+        .join("duelos")
+        .join(format!("rapido-{a}-{b}.txt"))
+}
+
+/// Confere as partidas guardadas com os juízes e relata a qualidade de A e de B (REGUA R18).
+///
+/// # Errors
+/// Sem partidas guardadas, a mensagem diz o que rodar antes; e os erros de conversa e de escrita.
+pub fn conferir_e_relatar<J: Juiz + Send>(
+    pedido: &PedidoDeConferencia,
+    guardadas: &str,
+    juizes: &mut [J],
+    agora: fn() -> u64,
+    saida: &mut dyn Write,
+) -> io::Result<()> {
+    let [a, b] = &pedido.versoes;
+    let partidas = ler_partidas_guardadas(guardadas);
+    let quantas = partidas.len();
+    (quantas > 0).then_some(()).ok_or_else(|| {
+        io::Error::other(format!(
+            "nenhuma partida guardada: rode antes `peao rapido {a} {b}`"
+        ))
+    })?;
+    let cabecalho = format!(
+        "Conferência: {a} (A) e {b} (B), {quantas} partida{} do duelo rápido, Stockfish na \
+         profundidade {PROFUNDIDADE_DO_JUIZ}",
+        ["", "s"][usize::from(quantas > 1)]
+    );
+    writeln!(saida, "{cabecalho}")?;
+    let hora = Hora {
+        agora,
+        parar_em: agora() + PARAR_DE_CONFERIR_EM,
+    };
+    let [de_a, de_b] = conferir(&partidas, juizes, hora)?;
+    writeln!(saida, "{}", relato_da_qualidade(a, de_a))?;
+    writeln!(saida, "{}", relato_da_qualidade(b, de_b))
 }
 
 fn ler_partidas(texto: &str) -> Result<usize, String> {
@@ -390,6 +470,7 @@ mod testes {
     use crate::regras::lance::Lance;
     use crate::regras::posicao::Posicao;
     use crate::regua::arbitro::Adversario;
+    use crate::regua::conferencia::Juiz;
     use crate::regua::medicao::AdversarioDaRegua;
     use crate::regua::motor_externo::MotorExterno;
     use crate::regua::nivel::Nivel;
@@ -522,15 +603,21 @@ mod testes {
         RELOGIO_DE_MINUTOS.fetch_add(60_000, std::sync::atomic::Ordering::Relaxed)
     }
 
-    // REGUA R16: o duelo rápido diz o ritmo, para na hora e termina com o veredito.
+    // REGUA R16 e R17: o duelo rápido diz o ritmo, para na hora, termina com o veredito e
+    // guarda cada partida.
     #[test]
     fn duela_rapido_e_relata() -> Result<(), Erro> {
         let pedido = pedido_de_duelo_rapido(&argumentos(&["rapido", "v0", "v0"]))?;
         let mut saida = Vec::new();
+        let mut guardadas = Vec::new();
 
-        duelar_rapido_e_relatar(&pedido, 9, um_minuto_por_consulta, &mut saida)?;
+        let relogio = um_minuto_por_consulta;
+        duelar_rapido_e_relatar(&pedido, 9, relogio, &mut saida, &mut guardadas)?;
 
         let relato = String::from_utf8(saida)?;
+        let partidas = ler_partidas_guardadas(&String::from_utf8(guardadas)?);
+        assert_eq!(partidas.len(), relato.matches("Partida ").count());
+        assert_ne!(partidas.len(), 0);
         assert!(
             relato.starts_with(
                 "Duelo rápido: v0 (A) contra v0 (B), 100 ms por lance, até 10 minutos\n"
@@ -538,6 +625,78 @@ mod testes {
         );
         assert!(relato.contains("\nv0 contra v0: "));
         assert!(relato.lines().count() < 20);
+        Ok(())
+    }
+
+    // REGUA R18: a conferência lê as duas versões e acha o arquivo do duelo rápido entre elas.
+    #[test]
+    fn le_o_pedido_de_conferencia() -> Result<(), String> {
+        let pedido = pedido_de_conferencia(&argumentos(&["conferir", "v15", "v14"]))?;
+
+        assert_eq!(pedido.versoes, ["v15".to_owned(), "v14".to_owned()]);
+        assert_eq!(
+            caminho_das_partidas(Path::new("/projeto"), &pedido.versoes),
+            Path::new("/projeto/dados/duelos/rapido-v15-v14.txt")
+        );
+        assert_eq!(
+            pedido_de_conferencia(&argumentos(&["conferir", "v15"])).err(),
+            Some("uso: peao conferir <versão A> <versão B>".to_owned())
+        );
+        assert!(pedido_de_conferencia(&argumentos(&["conferir", "v15", "v99"])).is_err());
+        Ok(())
+    }
+
+    /// Um juiz que vê toda posição com +50 para quem tem a vez: todo lance perde 100.
+    struct JuizSempreCinquenta;
+
+    impl Juiz for JuizSempreCinquenta {
+        fn nota(&mut self, _lances: &[Lance]) -> io::Result<i32> {
+            Ok(50)
+        }
+    }
+
+    // REGUA R18: confere as partidas guardadas e relata a qualidade de cada versão.
+    #[test]
+    fn confere_e_relata() -> Result<(), Erro> {
+        let pedido = pedido_de_conferencia(&argumentos(&["conferir", "v15", "v14"]))?;
+        let partida = Desfecho {
+            resultado: crate::regua::arbitro::Resultado::Empate,
+            motivo: crate::regua::arbitro::Motivo::RepeticaoTripla,
+            cor_da_ia: crate::regras::cor::Cor::Brancas,
+            lances: vec![Lance::de_texto("e2e4")?; 6],
+        };
+        let guardadas = format!("{}\n", linha_da_partida(0, 0, &partida));
+        let mut saida = Vec::new();
+
+        let juizes = &mut [JuizSempreCinquenta];
+        conferir_e_relatar(&pedido, &guardadas, juizes, || 0, &mut saida)?;
+
+        assert_eq!(
+            String::from_utf8(saida)?,
+            "Conferência: v15 (A) e v14 (B), 1 partida do duelo rápido, Stockfish na profundidade 10\n\
+             v15: 100,0 centipeões perdidos por lance · 1,0 erro e 0,0 erro grave por partida (1 lances)\n\
+             v14: 100,0 centipeões perdidos por lance · 1,0 erro e 0,0 erro grave por partida (1 lances)\n"
+        );
+        Ok(())
+    }
+
+    // REGUA R18: sem partidas guardadas, diz o que rodar antes.
+    #[test]
+    fn sem_partidas_pede_o_duelo_rapido_antes() -> Result<(), String> {
+        let pedido = pedido_de_conferencia(&argumentos(&["conferir", "v15", "v14"]))?;
+
+        let erro = conferir_e_relatar(
+            &pedido,
+            "",
+            &mut [JuizSempreCinquenta],
+            || 0,
+            &mut Vec::new(),
+        );
+
+        assert_eq!(
+            erro.map_err(|erro| erro.to_string()),
+            Err("nenhuma partida guardada: rode antes `peao rapido v15 v14`".to_owned())
+        );
         Ok(())
     }
 

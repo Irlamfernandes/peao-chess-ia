@@ -5,6 +5,7 @@
 pub mod andamento;
 pub mod arbitro;
 pub mod comando;
+pub mod conferencia;
 pub mod duelo;
 pub mod historico;
 pub mod medicao;

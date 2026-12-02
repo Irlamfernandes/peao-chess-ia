@@ -101,6 +101,14 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - Exemplo: v15 contra v14 joga umas 90 partidas em 10 minutos e diz "A é mais forte", "A é mais fraca" ou "pode ser sorte"
   - Limite: as versões até a v10 não obedecem ao relógio (pensam pelo orçamento de posições)
   - Como verificar: `motor/src/regua/duelo.rs` → `com_prazo_cada_lance_tem_o_seu_tempo`, `para_de_comecar_partidas_na_hora_marcada`; `motor/src/regua/comando.rs` → `le_o_pedido_de_duelo_rapido`, `duela_rapido_e_relata`; `motor/src/principal.rs` → `com_o_argumento_medir_mede_uma_versao`
+- R17: o duelo rápido **guarda as partidas** em `dados/duelos/rapido-vA-vB.txt`, uma linha por partida, no mesmo formato do andamento (R13): resultado de A, motivo, cor de A e os lances. Um duelo novo entre as mesmas versões substitui o arquivo
+  - De onde vem: decisão 0019 ("ver a evolução em jogadas"): para conferir os lances, é preciso guardá-los
+  - Como verificar: `motor/src/regua/andamento.rs` → `le_as_partidas_guardadas`; `motor/src/regua/duelo.rs` → `devolve_cada_partida_jogada`; `motor/src/regua/comando.rs` → `duela_rapido_e_relata`
+- R18: **qualidade das jogadas:** `peao conferir vA vB` lê as partidas do R17 e pede ao Stockfish, com força total e **profundidade 10**, a nota de cada posição, do ponto de vista de quem tem a vez, limitada a ±1000 centipeões (mate conta como ±1000). A **perda** de um lance é quanto a nota de quem jogou caiu: `max(0, nota antes + nota depois)`, porque a nota depois é do adversário. Os 4 meios-lances sorteados da abertura não contam. Para cada versão, o relato dá a **perda média por lance**, os **erros** (perda de 100 a 299) e os **erros graves** (perda de 300 ou mais) por partida. 4 Stockfish trabalham ao mesmo tempo, e depois de 9 minutos nenhuma partida nova é conferida. O Stockfish só confere: a nota dele nunca treina a IA (decisão 0018)
+  - De onde vem: decisão 0019, do usuário: "ver a evolução em jogadas"
+  - Exemplo: "v15: 37,9 centipeões perdidos por lance · 6,5 erro e 1,0 erro grave por partida (4582 lances)"
+  - Limites: os limites de erro (100 e 300) e a profundidade 10 são nossos; a profundidade 10 do Stockfish joga muito mais forte que o Peão, o bastante para servir de juiz
+  - Como verificar: `motor/src/regua/conferencia.rs` → `le_a_nota_do_stockfish`, `o_mate_vale_o_limite`, `a_perda_e_a_queda_da_nota_de_quem_jogou`, `a_abertura_sorteada_nao_conta`, `separa_os_lances_de_cada_versao`, `relata_a_qualidade_de_cada_versao`, `para_de_conferir_na_hora_marcada`; `motor/src/regua/motor_externo.rs` → `pede_a_nota_na_profundidade_dez`; `motor/src/regua/comando.rs` → `le_o_pedido_de_conferencia`, `confere_e_relata`
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

@@ -826,8 +826,31 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Medição:**
   - **Régua longa** (2026-11-18, commit `38a63e7`, interrompida pela decisão 0019): nível 1, **10 vitórias**; nível 2, **10 vitórias**; nível 3, 1 vitória em 1 partida. Guardada em `dados/andamento-v15.txt`; retoma de onde parou quando o usuário pedir.
   - **Duelo rápido v15 × v14** (2026-12-02, REGUA R16, 100 ms por lance, 9 min 08 s, 36 MB): 75 partidas, 30 vitórias, 12 empates, 33 derrotas, 48,0% dos pontos, diferença de **−14 ± 73**: **pode ser sorte**.
+  - **Segundo duelo rápido v15 × v14, com conferência** (2026-12-02, REGUA R17 e R18): 65 partidas em 9 min 01 s, 20 vitórias, 16 empates, 29 derrotas, **−48 ± 75**: pode ser sorte. Conferência pelo Stockfish (profundidade 10, 1 min 31 s, 156 MB): **v15, 37,9 centipeões perdidos por lance**, 6,5 erros e 1,0 erro grave por partida (4582 lances); **v14, 37,1**, 6,5 erros e 1,0 erro grave (4588 lances). As duas jogam quase igual, lance a lance.
   - **Hipótese:** confirmada: sozinhos, os termos novos não mudam a força. Os pesos são chutes nossos; o ajuste por autojogo é quem vai dizer quanto vale cada um.
 - **Situação:** proposta em 2026-11-18; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"). A busca de base é a da v14, que venceu o duelo contra a v13 (+168 ± 105). Implementada no mesmo dia. Manifesto: `versoes/v15/manifesto.json`. Código: `motor/src/conhecimento/baterias.rs`.
+
+### v16 · Os pesos que a experiência ajusta
+
+- **Fonte:** nenhum livro novo. É a etapa 5 do plano da decisão 0018 (aprendizado por autojogo), em ciclos de até 10 minutos (decisão 0019).
+- **Ensinamento:** nenhuma teoria nova: a nota da v15, reescrita como **características × pesos**. Os livros dizem *o que* importa (cada característica vem de um ensinamento da v1 à v15, com a ficha dela); a experiência dirá *quanto* importa (os pesos).
+- **Por quê:** os pesos de hoje são os números dos livros ou chutes nossos (os da v13 e da v15). Os duelos v13 × v12 (+17 ± 105) e v15 × v14 (−14 ± 73 e −48 ± 75) mostram que acrescentar termos com pesos chutados não muda a força. Para a IA aprender de verdade, ela precisa poder mudar os próprios números com o que viveu nas partidas.
+- **Requisitos:**
+  - R1: as características de uma posição são uma lista fixa de números, das brancas menos as pretas (por exemplo: diferença de cavalos, de peões dobrados, de casas alcançadas pelas torres); a nota é a soma de cada característica vezes o seu peso, do ponto de vista de quem pediu
+    - Como verificar: `motor/src/conhecimento/pesos.rs` → `a_nota_e_a_soma_das_caracteristicas_vezes_os_pesos`, `a_nota_da_v16_e_simetrica`
+  - R2: com os **pesos dos livros**, a nota da v16 é **igual** à da v15 em todas as posições conferidas (as posições de teste das versões anteriores e as de uma partida inteira de autojogo). As partes da nota que não são lineares (o fator pelo número de atacantes do rei, o "só com a dama dele", o final) entram como uma característica só, com peso inicial 1
+    - Como verificar: `pesos.rs` → `com_os_pesos_dos_livros_e_a_nota_da_v15`
+  - R3: a v16 joga com a busca da v15 e a nota da R2; as versões anteriores jogam como antes
+    - Como verificar: `pesos.rs` → `a_v16_joga_como_a_v15`
+  - R4: **autojogo:** `peao autojogo vN` joga partidas da versão contra ela mesma, com aberturas sorteadas de 4 meios-lances, 4 partidas ao mesmo tempo (um núcleo cada), 100 ms por lance, e para em 5 minutos. Guarda em `dados/autojogo/vN.txt` as posições depois da abertura que não estão em xeque, cada uma com o resultado final da partida (1 para as brancas, ½ empate, 0 para as pretas). Nenhuma nota de motor de fora entra (decisão 0018)
+    - Como verificar: `motor/src/aprendizado/autojogo.rs` → testes a escrever junto com o código
+  - R5: **ajuste:** `peao ajustar vN` lê as posições, calcula as características de cada uma uma vez só, acha a escala K com que `1 / (1 + 10^(−K·nota/400))` melhor prevê os resultados, e então muda os pesos pela descida do gradiente para diminuir o erro quadrático médio. O peso do peão fica fixo em 100 (a régua dos outros). Para em 3 minutos e mostra, para cada peso, o valor antigo, o novo e o erro antes e depois
+    - Como verificar: `motor/src/aprendizado/ajuste.rs` → testes a escrever junto com o código
+  - R6: cada ajuste aceito vira uma **versão nova** (v17, v18...), com ficha curta (de onde vieram as posições, o erro antes e depois, os pesos que mais mudaram), medida pelo duelo rápido contra a anterior e pela conferência
+- **Limites:** a nota continua uma soma (não é rede neural); a rede pequena vem depois, aproveitando o autojogo e o ajuste daqui. As posições de autojogo de uma versão fraca ensinam pouco no começo; por isso cada ciclo usa as partidas da versão mais recente.
+- **Hipótese:** a v16 joga igual à v15 (duelo rápido: pode ser sorte). O ganho vem a partir da v17.
+- **Medição:** (a fazer)
+- **Situação:** proposta em 2026-12-02; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"; pedido do usuário: ciclos com espera de no máximo 10 minutos).
 
 ## Livros
 

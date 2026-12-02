@@ -94,6 +94,16 @@ pub fn ler_andamento(texto: &str, partidas_por_nivel: usize, commit: &str) -> Op
     })
 }
 
+/// As partidas de um arquivo de partidas, em ordem; as linhas estragadas não contam (REGUA R17).
+#[must_use]
+pub fn ler_partidas_guardadas(texto: &str) -> Vec<Desfecho> {
+    texto
+        .lines()
+        .filter_map(ler_partida)
+        .map(|(_, desfecho)| desfecho)
+        .collect()
+}
+
 /// Lê uma linha de partida; uma linha cortada ou estragada não conta.
 fn ler_partida(linha: &str) -> Option<((u8, usize), Desfecho)> {
     let campos: [&str; 7] = linha.split(' ').collect::<Vec<_>>().try_into().ok()?;
@@ -153,6 +163,21 @@ mod testes {
 
         assert_eq!(andamento.semente, 42);
         assert_eq!(andamento.jogadas.get(&(4, 5)), Some(&desfecho()?));
+        Ok(())
+    }
+
+    // REGUA R17: as partidas guardadas voltam em ordem, sem cabeçalho e sem as linhas estragadas.
+    #[test]
+    fn le_as_partidas_guardadas() -> Result<(), Erro> {
+        let guardadas = format!(
+            "{}\n{}\nlinha estragada\n",
+            linha_da_partida(0, 0, &desfecho()?),
+            linha_da_partida(0, 1, &desfecho()?)
+        );
+
+        let partidas = ler_partidas_guardadas(&guardadas);
+
+        assert_eq!(partidas, vec![desfecho()?, desfecho()?]);
         Ok(())
     }
 

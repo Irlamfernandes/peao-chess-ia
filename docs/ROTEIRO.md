@@ -10,7 +10,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 - **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
-  2. **qualidade das jogadas:** o Stockfish, só como régua, confere os lances do duelo e conta a perda média e os erros graves por partida, para ver a evolução lance a lance;
+  2. ~~**qualidade das jogadas**~~: `peao conferir vA vB` (REGUA R18), 1 min 31 s para 65 partidas; v15 perde 37,9 centipeões por lance e a v14, 37,1, com 1 erro grave por partida cada;
   3. **ajuste dos pesos por autojogo:** gerar posições (uns 5 minutos), ajustar os pesos dos livros pelo resultado das partidas (uns 3 minutos) e conferir no duelo rápido; cada ciclo é uma versão;
   4. depois, a rede neural pequena treinada do mesmo jeito, e as técnicas de busca que faltam (xeques nas capturas, abertura e final separados).
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:

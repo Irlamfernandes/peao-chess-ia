@@ -10,7 +10,7 @@ use std::process::Command;
 use crate::regua::andamento::{
     Cabecalho, JaJogadas, ler_andamento, linha_da_partida, linha_do_cabecalho,
 };
-use crate::regua::duelo::{Duelo, relato_do_duelo};
+use crate::regua::duelo::{Duelo, Ritmo, SEM_PRESSA, relato_do_duelo};
 use crate::regua::historico::{
     ARQUIVO_DO_HISTORICO, Identificacao, data_do_instante, linha_do_historico,
 };
@@ -127,16 +127,40 @@ pub struct PedidoDeDuelo {
 /// # Errors
 /// Uma mensagem em português quando falta uma versão, ela não existe ou o número é inválido.
 pub fn pedido_de_duelo(argumentos: &[String]) -> Result<PedidoDeDuelo, String> {
+    pedido_com(argumentos, USO_DO_DUELO, PARES_DO_DUELO)
+}
+
+/// No duelo rápido, quem para é o relógio: os pares, sem número, nunca acabam antes dele (REGUA R16).
+pub const PARES_DO_RAPIDO: usize = 1_000;
+
+/// Como pedir um duelo rápido.
+const USO_DO_RAPIDO: &str = "uso: peao rapido <versão A> <versão B> [pares de partidas]";
+
+/// Quantos milissegundos cada lance pode levar no duelo rápido (REGUA R16).
+const MILISSEGUNDOS_POR_LANCE: u64 = 100;
+
+/// Depois de quanto tempo, em milissegundos, nenhuma partida nova começa: 9 minutos, para as
+/// que estão em jogo terminarem antes dos 10 (REGUA R16).
+const PARAR_DE_COMECAR_EM: u64 = 9 * 60 * 1_000;
+
+/// Lê `rapido <versão A> <versão B> [pares]` (REGUA R16).
+///
+/// # Errors
+/// Uma mensagem em português quando falta uma versão, ela não existe ou o número é inválido.
+pub fn pedido_de_duelo_rapido(argumentos: &[String]) -> Result<PedidoDeDuelo, String> {
+    pedido_com(argumentos, USO_DO_RAPIDO, PARES_DO_RAPIDO)
+}
+
+/// Lê as duas versões e os pares, com o uso e o número padrão de cada comando.
+fn pedido_com(argumentos: &[String], uso: &str, pares: usize) -> Result<PedidoDeDuelo, String> {
     let versao = |posicao: usize| -> Result<(String, Fabrica), String> {
-        let nome = argumentos
-            .get(posicao)
-            .ok_or_else(|| USO_DO_DUELO.to_owned())?;
+        let nome = argumentos.get(posicao).ok_or_else(|| uso.to_owned())?;
         Ok((nome.clone(), fabrica_ou_erro(nome)?))
     };
     let versoes = [versao(1)?, versao(2)?];
     let pares = argumentos
         .get(3)
-        .map_or(Ok(PARES_DO_DUELO), |texto| ler_partidas(texto))?;
+        .map_or(Ok(pares), |texto| ler_partidas(texto))?;
     Ok(PedidoDeDuelo { versoes, pares })
 }
 
@@ -149,9 +173,44 @@ pub fn duelar_e_relatar(
     semente: u64,
     saida: &mut dyn Write,
 ) -> io::Result<()> {
-    let [(nome_a, versao_a), (nome_b, versao_b)] = pedido.versoes.clone();
+    let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
     let partidas = 2 * pedido.pares;
     let cabecalho = format!("Duelo: {nome_a} (A) contra {nome_b} (B), {partidas} partidas");
+    duelar_no_ritmo(pedido, semente, SEM_PRESSA, &cabecalho, saida)
+}
+
+/// O duelo rápido: 100 ms por lance e nenhuma partida nova depois de 9 minutos (REGUA R16).
+///
+/// # Errors
+/// O erro de escrita na saída.
+pub fn duelar_rapido_e_relatar(
+    pedido: &PedidoDeDuelo,
+    semente: u64,
+    agora: fn() -> u64,
+    saida: &mut dyn Write,
+) -> io::Result<()> {
+    let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
+    let cabecalho = format!(
+        "Duelo rápido: {nome_a} (A) contra {nome_b} (B), {MILISSEGUNDOS_POR_LANCE} ms por lance, \
+         até 10 minutos"
+    );
+    let ritmo = Ritmo {
+        agora,
+        por_lance: Some(MILISSEGUNDOS_POR_LANCE),
+        parar_em: agora() + PARAR_DE_COMECAR_EM,
+    };
+    duelar_no_ritmo(pedido, semente, ritmo, &cabecalho, saida)
+}
+
+/// Escreve o cabeçalho, joga no ritmo dado, relata cada partida e termina com o veredito.
+fn duelar_no_ritmo(
+    pedido: &PedidoDeDuelo,
+    semente: u64,
+    ritmo: Ritmo,
+    cabecalho: &str,
+    saida: &mut dyn Write,
+) -> io::Result<()> {
+    let [(nome_a, versao_a), (nome_b, versao_b)] = pedido.versoes.clone();
     writeln!(saida, "{cabecalho}")?;
     let duelo = Duelo {
         versao_a,
@@ -159,6 +218,7 @@ pub fn duelar_e_relatar(
         pares: pedido.pares,
         semente,
         simultaneas: partidas_simultaneas(&[versao_a, versao_b]),
+        ritmo,
     };
     let jogado = duelo.jogar(&mut |linha| {
         let _ = writeln!(saida, "{linha}");
@@ -437,6 +497,47 @@ mod testes {
         assert!(relato.starts_with("Duelo: v0 (A) contra v0 (B), 2 partidas\n"));
         assert!(relato.contains("Partida 2 de 2 · A de pretas: "));
         assert!(relato.contains("\nv0 contra v0: "));
+        Ok(())
+    }
+
+    // REGUA R16: o duelo rápido lê as duas versões; sem número, o relógio é quem para.
+    #[test]
+    fn le_o_pedido_de_duelo_rapido() -> Result<(), String> {
+        let pedido = pedido_de_duelo_rapido(&argumentos(&["rapido", "v15", "v14"]))?;
+
+        assert_eq!(pedido.versoes[0].0, "v15");
+        assert_eq!(pedido.versoes[1].0, "v14");
+        assert_eq!(pedido.pares, PARES_DO_RAPIDO);
+        assert_eq!(
+            pedido_de_duelo_rapido(&argumentos(&["rapido", "v15"])).err(),
+            Some("uso: peao rapido <versão A> <versão B> [pares de partidas]".to_owned())
+        );
+        Ok(())
+    }
+
+    /// Um relógio que anda um minuto cada vez que é consultado.
+    static RELOGIO_DE_MINUTOS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    fn um_minuto_por_consulta() -> u64 {
+        RELOGIO_DE_MINUTOS.fetch_add(60_000, std::sync::atomic::Ordering::Relaxed)
+    }
+
+    // REGUA R16: o duelo rápido diz o ritmo, para na hora e termina com o veredito.
+    #[test]
+    fn duela_rapido_e_relata() -> Result<(), Erro> {
+        let pedido = pedido_de_duelo_rapido(&argumentos(&["rapido", "v0", "v0"]))?;
+        let mut saida = Vec::new();
+
+        duelar_rapido_e_relatar(&pedido, 9, um_minuto_por_consulta, &mut saida)?;
+
+        let relato = String::from_utf8(saida)?;
+        assert!(
+            relato.starts_with(
+                "Duelo rápido: v0 (A) contra v0 (B), 100 ms por lance, até 10 minutos\n"
+            )
+        );
+        assert!(relato.contains("\nv0 contra v0: "));
+        assert!(relato.lines().count() < 20);
         Ok(())
     }
 

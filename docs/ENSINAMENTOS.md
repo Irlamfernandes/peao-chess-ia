@@ -21,7 +21,8 @@ As páginas citadas são as **impressas no livro**.
 - **Nível vencido (regra nova):** **3** (v10, v12 e v13; a v13 em 2026-11-15). A v14 parou no 2, por um empate (pode ser sorte). Antes: 2 (v9); 1 (v7, recalculado dos placares); a v8 e as anteriores, nenhum. O próximo marco são as 10 vitórias no nível 4.
 - **Pela regra antiga:** 9 (v7).
 - **v14 × v13 (duelo):** 24 vitórias, 10 empates, 6 derrotas, **+168 ± 105**: a v14 é mais forte.
-- **Próximo passo:** a v15 (torres ativas e baterias, *Táticas* cap. 7) sobre a busca da v14; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **v15 × v14 (duelo rápido, decisão 0019):** 30 vitórias, 12 empates, 33 derrotas, −14 ± 73: pode ser sorte.
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): a qualidade das jogadas conferida pelo Stockfish e o ajuste dos pesos por autojogo; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -822,7 +823,10 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `baterias.rs` → `a_nota_da_v15_e_simetrica`, `a_v15_pensa_com_a_nota_nova` 
 - **Limites:** os pesos são nossos; as baterias contra uma peça cravada e o ataque descoberto pela bateria (p. 78 e 79) ficam para a busca.
 - **Hipótese:** pouca diferença sozinha (como a v13); o ganho maior virá quando os pesos forem ajustados por autojogo (etapa 5).
-- **Medição:** (a fazer)
+- **Medição:**
+  - **Régua longa** (2026-11-18, commit `38a63e7`, interrompida pela decisão 0019): nível 1, **10 vitórias**; nível 2, **10 vitórias**; nível 3, 1 vitória em 1 partida. Guardada em `dados/andamento-v15.txt`; retoma de onde parou quando o usuário pedir.
+  - **Duelo rápido v15 × v14** (2026-12-02, REGUA R16, 100 ms por lance, 9 min 08 s, 36 MB): 75 partidas, 30 vitórias, 12 empates, 33 derrotas, 48,0% dos pontos, diferença de **−14 ± 73**: **pode ser sorte**.
+  - **Hipótese:** confirmada: sozinhos, os termos novos não mudam a força. Os pesos são chutes nossos; o ajuste por autojogo é quem vai dizer quanto vale cada um.
 - **Situação:** proposta em 2026-11-18; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"). A busca de base é a da v14, que venceu o duelo contra a v13 (+168 ± 105). Implementada no mesmo dia. Manifesto: `versoes/v15/manifesto.json`. Código: `motor/src/conhecimento/baterias.rs`.
 
 ## Livros

@@ -12,6 +12,7 @@ use std::io::{self, BufReader, Seek, SeekFrom};
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::rc::Rc;
+use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -29,7 +30,13 @@ const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
 type Execucao = fn(&[String], &Path) -> io::Result<()>;
 
 /// O que cada modo roda, na ordem de [`principal::Modo`].
-const MODOS: [Execucao; 4] = [conversar_com_o_jogo, mostrar_o_painel, medir, duelar];
+const MODOS: [Execucao; 5] = [
+    conversar_com_o_jogo,
+    mostrar_o_painel,
+    medir,
+    duelar,
+    duelar_rapido,
+];
 
 fn main() -> io::Result<()> {
     let argumentos: Vec<String> = std::env::args().skip(1).collect();
@@ -77,6 +84,25 @@ fn mostrar_o_painel(_: &[String], caminho: &Path) -> io::Result<()> {
 fn duelar(argumentos: &[String], _: &Path) -> io::Result<()> {
     let pedido = comando::pedido_de_duelo(argumentos).map_err(io::Error::other)?;
     comando::duelar_e_relatar(&pedido, semente_sorteada(), &mut io::stdout())
+}
+
+/// O instante em que o programa começou, para o relógio do duelo rápido.
+static INICIO: OnceLock<Instant> = OnceLock::new();
+
+/// Os milissegundos desde o começo do programa.
+fn milissegundos_desde_o_inicio() -> u64 {
+    let inicio = INICIO.get_or_init(Instant::now);
+    u64::try_from(inicio.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+fn duelar_rapido(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = comando::pedido_de_duelo_rapido(argumentos).map_err(io::Error::other)?;
+    comando::duelar_rapido_e_relatar(
+        &pedido,
+        semente_sorteada(),
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+    )
 }
 
 fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {

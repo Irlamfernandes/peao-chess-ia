@@ -96,6 +96,11 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - De onde vem: o mesmo pedido do R13. O processador tem 4 núcleos, e cada partida usa um por vez (ela e o Stockfish se alternam), então 3 partidas cabem sem disputar núcleo
   - Exemplo: as partidas 1, 2 e 3 do nível 1 começam juntas; o placar é o mesmo que seria jogando uma por vez
   - Como verificar: `motor/src/regua/medicao.rs` → `as_partidas_se_dividem_entre_os_adversarios`, `a_falha_de_um_adversario_interrompe_a_medicao` ✅
+- R16: **duelo rápido:** `peao rapido vA vB` é o duelo do R15 com **100 ms por lance** para cada versão, pelo relógio de verdade, e **para em 10 minutos**: depois de 9 minutos nenhuma partida nova começa, e as que estão em jogo terminam. O relato começa dizendo o ritmo e termina como o do R15 (placar, fração dos pontos, diferença de força com a margem e o veredito)
+  - De onde vem: decisão 0019, do usuário: "tempo de espera de no máximo 10 minutos"
+  - Exemplo: v15 contra v14 joga umas 90 partidas em 10 minutos e diz "A é mais forte", "A é mais fraca" ou "pode ser sorte"
+  - Limite: as versões até a v10 não obedecem ao relógio (pensam pelo orçamento de posições)
+  - Como verificar: `motor/src/regua/duelo.rs` → `com_prazo_cada_lance_tem_o_seu_tempo`, `para_de_comecar_partidas_na_hora_marcada`; `motor/src/regua/comando.rs` → `le_o_pedido_de_duelo_rapido`, `duela_rapido_e_relata`; `motor/src/principal.rs` → `com_o_argumento_medir_mede_uma_versao`
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

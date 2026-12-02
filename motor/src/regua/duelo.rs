@@ -7,7 +7,9 @@ use std::io;
 use std::sync::mpsc;
 use std::thread;
 
-use crate::jogador::{Aleatorio, Jogador};
+use std::rc::Rc;
+
+use crate::jogador::{Aleatorio, Jogador, Prazo, Relogio};
 use crate::regras::cor::Cor;
 use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
@@ -43,6 +45,79 @@ pub struct Duelo {
     pub semente: u64,
     /// Quantas partidas jogam ao mesmo tempo.
     pub simultaneas: usize,
+    /// O tempo de cada lance e a hora de parar (REGUA R16).
+    pub ritmo: Ritmo,
+}
+
+/// O tempo do duelo: quanto cada lance pode levar e quando não começa mais partida (REGUA R16).
+#[derive(Debug, Clone, Copy)]
+pub struct Ritmo {
+    /// Os milissegundos de agora, no relógio do duelo.
+    pub agora: fn() -> u64,
+    /// Quantos milissegundos cada lance pode levar; `None` deixa cada versão com o seu orçamento.
+    pub por_lance: Option<u64>,
+    /// A hora, nesse relógio, a partir da qual nenhuma partida nova começa.
+    pub parar_em: u64,
+}
+
+/// O duelo sem relógio: cada versão pensa pelo seu orçamento e todas as partidas são jogadas.
+pub const SEM_PRESSA: Ritmo = Ritmo {
+    agora: sem_relogio,
+    por_lance: None,
+    parar_em: u64::MAX,
+};
+
+/// O relógio parado do duelo sem pressa.
+const fn sem_relogio() -> u64 {
+    0
+}
+
+/// O relógio do duelo, como o jogador espera ver.
+struct RelogioDoDuelo(fn() -> u64);
+
+impl Relogio for RelogioDoDuelo {
+    fn milissegundos(&self) -> u64 {
+        (self.0)()
+    }
+}
+
+/// Um jogador que, antes de cada lance, recebe o prazo de agora mais o tempo por lance
+/// (REGUA R16).
+pub struct ComPrazo {
+    jogador: Box<dyn Jogador>,
+    relogio: Rc<RelogioDoDuelo>,
+    por_lance: u64,
+}
+
+impl ComPrazo {
+    /// O jogador, o relógio e quantos milissegundos cada lance pode levar.
+    #[must_use]
+    pub fn novo(jogador: Box<dyn Jogador>, agora: fn() -> u64, por_lance: u64) -> Self {
+        Self {
+            jogador,
+            relogio: Rc::new(RelogioDoDuelo(agora)),
+            por_lance,
+        }
+    }
+}
+
+impl Jogador for ComPrazo {
+    fn ver_a_partida(&mut self, anteriores: &[Posicao]) {
+        self.jogador.ver_a_partida(anteriores);
+    }
+
+    fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
+        let ate = self.relogio.milissegundos() + self.por_lance;
+        self.jogador.pensar_ate(Some(Prazo {
+            relogio: self.relogio.clone(),
+            ate,
+        }));
+        self.jogador.escolher(posicao)
+    }
+
+    fn nucleos(&self) -> usize {
+        self.jogador.nucleos()
+    }
 }
 
 /// Uma partida do duelo terminada, com o número dela.
@@ -124,9 +199,12 @@ impl Duelo {
             (0..vagas).for_each(|vaga| {
                 let envio = envio.clone();
                 escopo.spawn(move || {
-                    let _ = (vaga..total).step_by(vagas).try_for_each(|numero| {
-                        envio.send(self.partida(numero).map(|d| (numero, d)))
-                    });
+                    let _ = (vaga..total)
+                        .step_by(vagas)
+                        .take_while(|_| (self.ritmo.agora)() < self.ritmo.parar_em)
+                        .try_for_each(|numero| {
+                            envio.send(self.partida(numero).map(|d| (numero, d)))
+                        });
                 });
             });
             drop(envio);
@@ -143,13 +221,27 @@ impl Duelo {
         desfechos.map(|desfechos| Placar::de(&desfechos))
     }
 
+    /// O jogador com o tempo por lance do ritmo, se houver.
+    fn no_ritmo(&self, jogador: Box<dyn Jogador>) -> Box<dyn Jogador> {
+        let agora = self.ritmo.agora;
+        self.ritmo
+            .por_lance
+            .into_iter()
+            .fold(jogador, |jogador, por_lance| {
+                Box::new(ComPrazo::novo(jogador, agora, por_lance))
+            })
+    }
+
     /// A partida de número dado: a abertura do par, e A com a cor que lhe cabe.
     fn partida(&self, numero: usize) -> io::Result<Desfecho> {
         let par = (numero / 2) as u64;
         let semente = self.semente.wrapping_add(par);
         let abertura = abertura(semente, MEIOS_LANCES_DA_ABERTURA);
-        let mut a = Roteirizado::novo(abertura.clone(), (self.versao_a)(semente));
-        let mut b = Rival(Roteirizado::novo(abertura, (self.versao_b)(semente)));
+        let mut a = Roteirizado::novo(abertura.clone(), self.no_ritmo((self.versao_a)(semente)));
+        let mut b = Rival(Roteirizado::novo(
+            abertura,
+            self.no_ritmo((self.versao_b)(semente)),
+        ));
         arbitrar(&mut a, &mut b, CORES_DO_PAR[numero % 2])
     }
 }
@@ -237,6 +329,9 @@ pub fn relato_do_duelo(nome_a: &str, nome_b: &str, placar: Placar) -> String {
 mod testes {
     use super::*;
     use crate::regua::arbitro::Resultado;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     // REGUA R15: a abertura é sorteada, legal e sempre a mesma para a mesma semente.
     #[test]
@@ -300,6 +395,7 @@ mod testes {
             pares: 3,
             semente: 1,
             simultaneas: 2,
+            ritmo: SEM_PRESSA,
         };
         let mut relatos = Vec::new();
 
@@ -324,11 +420,90 @@ mod testes {
             pares: 1,
             semente: 1,
             simultaneas: 1,
+            ritmo: SEM_PRESSA,
         };
 
         let placar = duelo.jogar(&mut |_| ())?;
 
         assert_eq!(placar.vitorias, 2);
+        Ok(())
+    }
+
+    /// Um jogador que anota os prazos e as vezes que viu a partida, e nunca joga.
+    #[derive(Default)]
+    struct Anotador {
+        prazos: Rc<RefCell<Vec<u64>>>,
+        vistas: Rc<RefCell<usize>>,
+    }
+
+    impl Jogador for Anotador {
+        fn escolher(&mut self, _posicao: &Posicao) -> Option<Lance> {
+            None
+        }
+
+        fn ver_a_partida(&mut self, _anteriores: &[Posicao]) {
+            *self.vistas.borrow_mut() += 1;
+        }
+
+        fn pensar_ate(&mut self, prazo: Option<Prazo>) {
+            self.prazos
+                .borrow_mut()
+                .extend(prazo.map(|prazo| prazo.ate));
+        }
+
+        fn nucleos(&self) -> usize {
+            4
+        }
+    }
+
+    fn mil_milissegundos() -> u64 {
+        1_000
+    }
+
+    // REGUA R16: antes de cada lance, o jogador recebe o prazo de agora mais o tempo por lance;
+    // o resto ele faz como faria sem prazo.
+    #[test]
+    fn com_prazo_cada_lance_tem_o_seu_tempo() {
+        let anotador = Anotador::default();
+        let (prazos, vistas) = (anotador.prazos.clone(), anotador.vistas.clone());
+        let mut jogador = ComPrazo::novo(Box::new(anotador), mil_milissegundos, 100);
+
+        jogador.ver_a_partida(&[]);
+        let lance = jogador.escolher(&Posicao::inicial());
+        jogador.escolher(&Posicao::inicial());
+
+        assert_eq!(lance, None);
+        assert_eq!(*prazos.borrow(), vec![1_100, 1_100]);
+        assert_eq!(*vistas.borrow(), 1);
+        assert_eq!(jogador.nucleos(), 4);
+    }
+
+    /// Um relógio que anda um milissegundo cada vez que é consultado.
+    static RELOGIO_QUE_ANDA: AtomicU64 = AtomicU64::new(0);
+
+    fn anda() -> u64 {
+        RELOGIO_QUE_ANDA.fetch_add(1, Ordering::Relaxed)
+    }
+
+    // REGUA R16: na hora marcada, nenhuma partida nova começa.
+    #[test]
+    fn para_de_comecar_partidas_na_hora_marcada() -> io::Result<()> {
+        let duelo = Duelo {
+            versao_a: desistente,
+            versao_b: aleatorio,
+            pares: 5,
+            semente: 1,
+            simultaneas: 1,
+            ritmo: Ritmo {
+                agora: anda,
+                por_lance: None,
+                parar_em: 3,
+            },
+        };
+
+        let placar = duelo.jogar(&mut |_| ())?;
+
+        assert_eq!(placar.vitorias + placar.empates + placar.derrotas, 3);
         Ok(())
     }
 

@@ -35,3 +35,19 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - Correção: o "jogo de 100 níveis" era só um exemplo do usuário. A decisão 0010 substitui a 0007: o adversário de medição (um programa com níveis) ainda será escolhido.
 
 **Próximo passo**: instalar o Rust, responder às perguntas em aberto do roteiro (qual jogo, se aceita UCI) e começar a Fase 1 com `/tdd`.
+
+## 2026-12-03
+
+**Feito**
+- Ciclo de 10 minutos (decisão 0019): v16 a v21, cada uma com ficha, manifesto e medição no caderno ([ENSINAMENTOS.md](ENSINAMENTOS.md)).
+- Velocidade, três passos seguidos, todos ganhando no duelo rápido:
+  - v19, a nota rápida: +129 ± 76 contra a v18;
+  - v20, a geração rápida: +75 ± 71 contra a v19;
+  - v21, a nota em bloco: +136 ± 74 contra a v20.
+- Perda por lance na conferência do Stockfish: de 43,4 centipeões (v18) para 35,0 (v21). Erro grave por partida: de 1,0 para 0,6.
+- O `peao ajustar` passou a guardar cada ajuste num arquivo novo, sem apagar o anterior.
+- A cobertura completa leva cerca de 28 minutos, mais que os 10 minutos do hook de commit; por isso ela é rodada à mão antes de cada commit.
+
+**Decisões**: nenhuma nova (aprovações delegadas pelo usuário, decisões 0018 e 0019).
+
+**Próximo passo**: escolher com o usuário entre mais velocidade (geração e chave incrementais, sem depender de livro) e os finais (mate com dama contra rei, que a v21 ainda não sabe dar), que precisam de páginas de livro dele.

@@ -13,6 +13,7 @@ pub mod contar_pontos;
 pub mod desenvolvimento;
 pub mod mate;
 pub mod material;
+pub mod nota_em_bloco;
 pub mod nota_rapida;
 pub mod nucleos;
 pub mod pacote;

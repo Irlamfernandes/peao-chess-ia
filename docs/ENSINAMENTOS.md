@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v20 (a geração rápida), +75 ± 71 contra a v19 no duelo rápido. Antes: v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v21 (a nota em bloco), +136 ± 74 contra a v20 no duelo rápido. Antes: v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -25,7 +25,7 @@ As páginas citadas são as **impressas no livro**.
 - **v16 a v18 (aprendizado por autojogo):** a v16 é a v15 reescrita como características × pesos; a v17 (pesos aprendidos com o material solto) perdeu feio (−280 ± 101); a v18 (material do livro, o resto aprendido) empatou com a v16 (+5 ± 75).
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (a nota, 3,6 µs, é agora a maior conta; a chave e o lance do rei ainda são recalculados inteiros), os finais (rei longe dos peões passados, mate com dama) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (com a v21, a geração, 2,4 µs, voltou a ser a maior conta, e a nota caiu para 1,6 µs; a chave e o lance do rei ainda são recalculados inteiros), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -940,6 +940,27 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Antes de medir (R3):** nas mesmas 27.107 posições de partidas sorteadas, todos os lances legais: regras **7,86 µs**, rápida **2,42 µs (31%)**; só as capturas: 4,37 µs e **0,95 µs (22%)**; "tem lance legal": 0,72 µs e 0,35 µs. R3 cumprido (no máximo um terço). O ganho veio de três coisas: os destinos tirados dos mapas, a cravada calculada uma vez por posição (só o rei, as peças cravadas e o en passant fazem o lance para conferir) e a lista reservada de uma vez.
   - **Duelo rápido v20 × v19** (2026-12-03, REGUA R16): 75 partidas, 37 vitórias, 17 empates, 21 derrotas, 60,7% dos pontos, **+75 ± 71: a v20 é mais forte** (por pouco, fora da margem). **Conferência** (REGUA R18): v20, **36,1 centipeões perdidos por lance**, 5,8 erros e 0,8 erro grave por partida; v19, 38,6, 6,9 e 0,9. **Erros graves** (REGUA R19): 49 em 75 partidas (trocou mal 10, deixou peça 12, levou xeque 1, outro 26).
   - **Hipótese:** confirmada no duelo e na perda por lance; o erro grave por partida quase não mudou (0,8 contra 0,9).
+- **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
+
+### v21 · A nota em bloco
+
+- **Fonte:** nenhum livro: é mais um passo de velocidade (decisão 0018, etapa 2), dentro do ciclo de 10 minutos (decisão 0019), seguindo o "próximo passo" da v20.
+- **Citação:** do usuário, em 2026-12-02: "vamos focar em coisas que podemos fazer com resultado rápido".
+- **Ensinamento:** nenhuma teoria nova: as mesmas 43 características da v19, mas as mais caras são contadas de uma vez para todas as peças (com os mapas inteiros), e não peça por peça.
+- **Por quê:** medido em 27.107 posições de partidas sorteadas, a nota da v19 leva 3,2 µs. Os termos dos peões (dobrado, isolado, as seis fileiras do passado e o atrasado) somam 1,3 µs, porque cada um passa peão por peão; as cravadas levam 0,45 µs (dois raios em cada uma das oito direções), o ataque ao rei 0,40 µs (monta uma lista a cada posição) e as peças sem defesa 0,31 µs (uma pergunta "quem ataca esta casa?" por peça). A nota é hoje a maior conta da busca.
+- **Requisitos:**
+  - R1: as características da v21 são **iguais** às da v19 nas posições escolhidas (peões dobrados, isolados, passados, atrasados, cravadas, rei atacado, peças sem defesa) e em milhares de posições de partidas sorteadas
+    - Como verificar: `motor/src/conhecimento/nota_em_bloco.rs` → `as_caracteristicas_sao_as_da_v19`
+  - R2: a nota da v21 leva no máximo dois terços do tempo da nota da v19 nas mesmas posições (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R3: a v21 joga com a busca, a geração e os pesos da v20 e a nota em bloco; a nota dá o mesmo valor que a da v19
+    - Como verificar: `nota_em_bloco.rs` → `a_nota_e_a_da_v19` e `versoes.rs` → `a_v21_e_a_v20_com_a_nota_em_bloco`
+- **Limites:** só a velocidade da nota muda; o valor é o mesmo. Como a busca é guiada pelo número de posições ou pelo relógio, a v21 vê mais posições no mesmo tempo e pode escolher outro lance.
+- **Hipótese:** mais forte que a v20 no duelo rápido, e menos centipeões perdidos por lance na conferência.
+- **Medição:**
+  - **Antes de medir (R2):** nas mesmas 27.107 posições de partidas sorteadas, a nota da v19 leva **3,1 a 3,2 µs** e a da v21, **1,58 µs (cerca de 50%)**, com a mesma soma das notas. R2 cumprido (no máximo dois terços). O teste de igualdade foi conferido com quatro mutações (fileira do passado, raio-x da cravada, peão atrasado, ataques do rei): todas fizeram o teste falhar.
+  - **Duelo rápido v21 × v20** (2026-12-03, REGUA R16): 83 partidas em 9 min 20 s, 50 vitórias, 14 empates, 19 derrotas, 68,7% dos pontos, **+136 ± 74: a v21 é mais forte**. **Conferência** (REGUA R18): v21, **35,0 centipeões perdidos por lance**, 5,3 erros e **0,6 erro grave** por partida; v20, 39,8, 6,2 e 0,8. **Erros graves** (REGUA R19): 52 em 83 partidas (trocou mal 10, deixou peça 10, levou xeque 8, outro 24).
+  - **Hipótese:** confirmada: mais forte no duelo, menos centipeões perdidos e menos erros graves por partida. Com a nota pela metade do tempo, couberam 83 partidas nos 10 minutos (75 no duelo da v20).
 - **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
 
 ## Livros

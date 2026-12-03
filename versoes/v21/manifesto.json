@@ -1,0 +1,13 @@
+{
+  "versao": "v21",
+  "anterior": "v20",
+  "data": "2026-12-03",
+  "nome": "A nota em bloco",
+  "livro": "nenhum: técnica de velocidade (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: as mesmas características e a mesma nota da v19, com os peões, as cravadas, o ataque ao rei e as peças sem defesa contados de uma vez pelos mapas inteiros; a busca, a geração e os pesos são os da v20.",
+  "ficha": "docs/ENSINAMENTOS.md#v21--a-nota-em-bloco",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-03",
+  "fontes": []
+}

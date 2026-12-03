@@ -105,7 +105,7 @@ fn duas_a_frente(cor: Cor, fileira: u8) -> Mapa {
 }
 
 /// O que vale para os dois lados: se é final.
-fn no_final(tabuleiro: &Tabuleiro) -> bool {
+pub(crate) fn no_final(tabuleiro: &Tabuleiro) -> bool {
     let mapa = |tipo, cor| tabuleiro.mapa(Peca::nova(tipo, cor)).count_ones();
     let sem_damas =
         (mapa(TipoDePeca::Dama, Cor::Brancas) | mapa(TipoDePeca::Dama, Cor::Pretas)) == 0;
@@ -121,23 +121,23 @@ fn no_final(tabuleiro: &Tabuleiro) -> bool {
 }
 
 /// A posição vista por uma cor, com os mapas de cada tipo.
-struct Lado<'a> {
-    tabuleiro: &'a Tabuleiro,
-    cor: Cor,
-    peoes: Mapa,
-    peoes_dele: Mapa,
-    cavalos: Mapa,
-    bispos: Mapa,
-    torres: Mapa,
-    damas: Mapa,
-    minhas: Mapa,
-    ocupadas: Mapa,
-    rei: Option<Casa>,
-    no_final: bool,
+pub(crate) struct Lado<'a> {
+    pub(crate) tabuleiro: &'a Tabuleiro,
+    pub(crate) cor: Cor,
+    pub(crate) peoes: Mapa,
+    pub(crate) peoes_dele: Mapa,
+    pub(crate) cavalos: Mapa,
+    pub(crate) bispos: Mapa,
+    pub(crate) torres: Mapa,
+    pub(crate) damas: Mapa,
+    pub(crate) minhas: Mapa,
+    pub(crate) ocupadas: Mapa,
+    pub(crate) rei: Option<Casa>,
+    pub(crate) no_final: bool,
 }
 
 impl<'a> Lado<'a> {
-    fn de(tabuleiro: &'a Tabuleiro, cor: Cor, no_final: bool) -> Self {
+    pub(crate) fn de(tabuleiro: &'a Tabuleiro, cor: Cor, no_final: bool) -> Self {
         let meu = |tipo| tabuleiro.mapa(Peca::nova(tipo, cor));
         Self {
             tabuleiro,
@@ -315,7 +315,7 @@ impl<'a> Lado<'a> {
     }
 
     /// O termo do rei da v13, só com a dama dele no tabuleiro.
-    fn com_a_dama_dele(&self, termo: fn(&Tabuleiro, Casa, Cor) -> i32) -> i32 {
+    pub(crate) fn com_a_dama_dele(&self, termo: fn(&Tabuleiro, Casa, Cor) -> i32) -> i32 {
         let dama_dele = self
             .tabuleiro
             .mapa(Peca::nova(TipoDePeca::Dama, self.cor.oposta()));
@@ -332,7 +332,7 @@ fn quantas_em<T>(itens: impl Iterator<Item = T>) -> i32 {
 }
 
 /// Como contar cada característica, na ordem da tabela da v16 (padrão tabela de despacho).
-const CONTAGENS: [fn(&Lado) -> i32; QUANTAS] = [
+pub(crate) const CONTAGENS: [fn(&Lado) -> i32; QUANTAS] = [
     |lado| quantas(lado.peoes),
     |lado| quantas(lado.cavalos),
     |lado| quantas(lado.bispos),
@@ -382,17 +382,30 @@ const CONTAGENS: [fn(&Lado) -> i32; QUANTAS] = [
 /// (v19 R1).
 #[must_use]
 pub fn caracteristicas_rapidas(posicao: &Posicao) -> Caracteristicas {
+    caracteristicas_pela_tabela(posicao, &CONTAGENS)
+}
+
+/// As características contadas por uma tabela: as das brancas menos as das pretas.
+pub(crate) fn caracteristicas_pela_tabela(
+    posicao: &Posicao,
+    contagens: &[fn(&Lado) -> i32; QUANTAS],
+) -> Caracteristicas {
     let tabuleiro = &posicao.tabuleiro;
     let final_ = no_final(tabuleiro);
     let brancas = Lado::de(tabuleiro, Cor::Brancas, final_);
     let pretas = Lado::de(tabuleiro, Cor::Pretas, final_);
-    CONTAGENS.map(|contar| contar(&brancas) - contar(&pretas))
+    contagens.map(|contar| contar(&brancas) - contar(&pretas))
 }
 
 /// A nota da v19: as características rápidas com os pesos da v18 (v19 R3).
 #[must_use]
 pub fn nota_da_v19(posicao: &Posicao, eu: Cor) -> i32 {
-    let soma: i32 = caracteristicas_rapidas(posicao)
+    nota_das_caracteristicas(&caracteristicas_rapidas(posicao), eu)
+}
+
+/// A nota das características com os pesos da v18, para quem tem a vez.
+pub(crate) fn nota_das_caracteristicas(caracteristicas: &Caracteristicas, eu: Cor) -> i32 {
+    let soma: i32 = caracteristicas
         .iter()
         .zip(&PESOS_DA_V18)
         .map(|(caracteristica, peso)| caracteristica * peso)

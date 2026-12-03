@@ -10,6 +10,7 @@ use crate::conhecimento::busca_melhor::{AJUSTES_DA_V11, AJUSTES_DA_V12};
 use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
+use crate::conhecimento::nota_em_bloco::AJUSTES_DA_V21;
 use crate::conhecimento::nota_rapida::AJUSTES_DA_V19;
 use crate::conhecimento::nucleos::AJUSTES_DA_V14;
 use crate::conhecimento::pacote::EstudouOsLivros;
@@ -24,7 +25,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 21] = [
+const VERSOES: [(&str, Fabrica); 22] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -46,6 +47,7 @@ const VERSOES: [(&str, Fabrica); 21] = [
     ("v18", v18),
     ("v19", v19),
     ("v20", v20),
+    ("v21", v21),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -60,12 +62,13 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 5] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 6] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
     ("v19", PESOS_DA_V18, v19_com_um_nucleo),
     ("v20", PESOS_DA_V18, v20_com_um_nucleo),
+    ("v21", PESOS_DA_V18, v21_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -83,6 +86,17 @@ pub fn pesos_da_versao(nome: &str) -> Option<Pesos> {
 #[must_use]
 pub fn fabrica_do_autojogo(nome: &str) -> Option<Fabrica> {
     que_aprende(nome).map(|&(_, _, fabrica)| fabrica)
+}
+
+/// A v21 com um núcleo só, para o autojogo.
+fn v21_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V21
+        },
+    ))
 }
 
 /// A v20 com um núcleo só, para o autojogo.
@@ -245,6 +259,11 @@ fn v20(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V20))
 }
 
+/// A v21: a nota em bloco (ficha no caderno).
+fn v21(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V21))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -315,7 +334,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21"
         );
     }
 
@@ -418,6 +437,7 @@ mod testes {
         assert!(comentario("v18").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v19").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v20").is_some_and(|texto| texto.starts_with("Xeque-mate")));
+        assert!(comentario("v21").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         Ok(())
     }
 
@@ -429,18 +449,19 @@ mod testes {
         assert_eq!(pesos_da_versao("v18"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v19"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v20"), Some(PESOS_DA_V18));
+        assert_eq!(pesos_da_versao("v21"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
     // v16 R4: no autojogo, a versão joga com um núcleo só, para caberem 4 partidas ao mesmo tempo.
     #[test]
     fn no_autojogo_a_versao_usa_um_nucleo() {
-        let nucleos: Vec<Option<usize>> = ["v16", "v17", "v18", "v19", "v20"]
+        let nucleos: Vec<Option<usize>> = ["v16", "v17", "v18", "v19", "v20", "v21"]
             .iter()
             .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
             .collect();
 
-        assert_eq!(nucleos, [Some(1); 5]);
+        assert_eq!(nucleos, [Some(1); 6]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -448,7 +469,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v20");
+        assert_eq!(nome, "v21");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -470,6 +491,27 @@ mod testes {
 
         assert_eq!(notas(v20), notas(v19));
         assert_eq!(busca(v20), busca(v19));
+        Ok(())
+    }
+
+    // v21 R3: a v21 é a v20 com a nota em bloco: mesma busca, mesma geração e a mesma nota.
+    #[test]
+    fn a_v21_e_a_v20_com_a_nota_em_bloco() -> Result<(), crate::regras::fen::ErroDeFen> {
+        let [v21, v20] = [AJUSTES_DA_V21, AJUSTES_DA_V20];
+        let kiwipete = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+        let posicao = Posicao::de_fen(kiwipete)?;
+        let notas = |ajustes: Ajustes| (ajustes.avaliacao)(&posicao, posicao.vez);
+        let busca = |ajustes: Ajustes| {
+            (
+                ajustes.orcamento,
+                ajustes.rodadas,
+                ajustes.nucleos,
+                (ajustes.geracao.lances)(&posicao).len(),
+            )
+        };
+
+        assert_eq!(notas(v21), notas(v20));
+        assert_eq!(busca(v21), busca(v20));
         Ok(())
     }
 }

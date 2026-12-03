@@ -12,7 +12,7 @@ use crate::regras::posicao::Posicao;
 use crate::regras::tabuleiro::Tabuleiro;
 
 /// As peças que atacam o rei de longe ou aos saltos; o peão e o rei não contam.
-const ATACANTES: [TipoDePeca; 4] = [
+pub(crate) const ATACANTES: [TipoDePeca; 4] = [
     TipoDePeca::Dama,
     TipoDePeca::Torre,
     TipoDePeca::Bispo,
@@ -20,10 +20,10 @@ const ATACANTES: [TipoDePeca; 4] = [
 ];
 
 /// Unidades de ataque de cada peça que mira a zona do rei, na ordem de [`TipoDePeca::indice`].
-const UNIDADES_DE_ATAQUE: [i32; 6] = [0, 5, 3, 2, 2, 0];
+pub(crate) const UNIDADES_DE_ATAQUE: [i32; 6] = [0, 5, 3, 2, 2, 0];
 
 /// Centipeões por unidade, pelo número de atacantes: um sozinho não basta (v13 R1).
-const FATOR_POR_ATACANTES: [i32; 6] = [0, 0, 5, 8, 10, 12];
+pub(crate) const FATOR_POR_ATACANTES: [i32; 6] = [0, 0, 5, 8, 10, 12];
 
 /// Cada coluna do rei, ou vizinha dele, sem peão próprio (v13 R2).
 const COLUNA_ABERTA: i32 = 15;
@@ -56,7 +56,7 @@ pub fn seguranca_do_rei(posicao: &Posicao, cor: Cor) -> i32 {
 }
 
 /// A zona do rei: as casas em volta, a dele e as três à frente delas, do lado do adversário.
-fn zona_do_rei(rei: Casa, cor: Cor) -> Mapa {
+pub(crate) fn zona_do_rei(rei: Casa, cor: Cor) -> Mapa {
     let perto = passos_do_rei(rei) | bit(rei);
     perto | [perto << 8, perto >> 8][cor.indice()]
 }

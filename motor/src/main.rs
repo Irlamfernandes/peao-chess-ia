@@ -14,14 +14,14 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::rc::Rc;
 use std::sync::OnceLock;
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use motor::jogador::Relogio;
 use motor::principal::{self, CABECALHO_DO_PAINEL, VARIAVEL_DO_PAINEL};
 use motor::regua::comando::{self, Ambiente, VARIAVEL_DO_ADVERSARIO};
 use motor::regua::medicao::AdversarioEmParalelo;
 use motor::regua::motor_externo::MotorExterno;
-use motor::{painel, uci, versoes};
+use motor::{aprendizado, painel, uci, versoes};
 
 /// De quanto em quanto tempo o painel olha se o arquivo cresceu.
 const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
@@ -30,13 +30,16 @@ const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
 type Execucao = fn(&[String], &Path) -> io::Result<()>;
 
 /// O que cada modo roda, na ordem de [`principal::Modo`].
-const MODOS: [Execucao; 6] = [
+const MODOS: [Execucao; 9] = [
     conversar_com_o_jogo,
     mostrar_o_painel,
     medir,
     duelar,
     duelar_rapido,
     conferir,
+    autojogar,
+    ajustar,
+    procurar_erros,
 ];
 
 fn main() -> io::Result<()> {
@@ -123,15 +126,7 @@ fn conferir(argumentos: &[String], _: &Path) -> io::Result<()> {
     let pedido = comando::pedido_de_conferencia(argumentos).map_err(io::Error::other)?;
     let caminho = comando::caminho_das_partidas(&std::env::current_dir()?, &pedido.versoes);
     let guardadas = fs::read_to_string(&caminho).unwrap_or_default();
-    let adversario = comando::caminho_do_adversario(std::env::var_os(VARIAVEL_DO_ADVERSARIO));
-    let (processos, mut juizes): (Vec<_>, Vec<_>) = (0..JUIZES)
-        .map(|_| abrir_motor(&adversario))
-        .collect::<io::Result<Vec<_>>>()?
-        .into_iter()
-        .unzip();
-    juizes
-        .iter_mut()
-        .try_for_each(MotorExterno::preparar_como_juiz)?;
+    let (processos, mut juizes) = abrir_juizes()?;
     let conferido = comando::conferir_e_relatar(
         &pedido,
         &guardadas,
@@ -139,11 +134,7 @@ fn conferir(argumentos: &[String], _: &Path) -> io::Result<()> {
         milissegundos_desde_o_inicio,
         &mut io::stdout(),
     );
-    // Fechar a entrada dos juízes faz eles terminarem.
-    drop(juizes);
-    processos
-        .into_iter()
-        .try_for_each(|mut processo| processo.wait().map(|_| ()))?;
+    fechar_juizes(processos, juizes)?;
     conferido
 }
 
@@ -174,6 +165,101 @@ fn medir(argumentos: &[String], _: &Path) -> io::Result<()> {
         .into_iter()
         .try_for_each(|mut processo| processo.wait().map(|_| ()))?;
     medido
+}
+
+/// Abre os juízes (Stockfish com força total), um por núcleo, prontos para conferir.
+fn abrir_juizes() -> io::Result<(Vec<Child>, Vec<MotorDoProcesso>)> {
+    let adversario = comando::caminho_do_adversario(std::env::var_os(VARIAVEL_DO_ADVERSARIO));
+    let (processos, mut juizes): (Vec<_>, Vec<_>) = (0..JUIZES)
+        .map(|_| abrir_motor(&adversario))
+        .collect::<io::Result<Vec<_>>>()?
+        .into_iter()
+        .unzip();
+    juizes
+        .iter_mut()
+        .try_for_each(MotorExterno::preparar_como_juiz)?;
+    Ok((processos, juizes))
+}
+
+/// Fecha a entrada dos juízes, o que faz eles terminarem, e espera cada um.
+fn fechar_juizes(processos: Vec<Child>, juizes: Vec<MotorDoProcesso>) -> io::Result<()> {
+    drop(juizes);
+    processos
+        .into_iter()
+        .try_for_each(|mut processo| processo.wait().map(|_| ()))
+}
+
+fn procurar_erros(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = comando::pedido_de_erros(argumentos).map_err(io::Error::other)?;
+    let caminho = comando::caminho_das_partidas(&std::env::current_dir()?, &pedido.versoes);
+    let guardadas = fs::read_to_string(&caminho).unwrap_or_default();
+    let [a, b] = &pedido.versoes;
+    let destino = pasta_de_dados("erros")?.join(format!("{a}-{b}.txt"));
+    let mut arquivo = File::create(&destino)?;
+    let (processos, mut juizes) = abrir_juizes()?;
+    let procurado = comando::procurar_e_relatar_erros(
+        &pedido,
+        &guardadas,
+        &mut juizes,
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+        &mut arquivo,
+    );
+    fechar_juizes(processos, juizes)?;
+    procurado?;
+    println!("Erros guardados em {}", destino.display());
+    Ok(())
+}
+
+/// A pasta de dados do aprendizado, criada se não existir.
+fn pasta_de_dados(nome: &str) -> io::Result<std::path::PathBuf> {
+    let pasta = std::env::current_dir()?.join("dados").join(nome);
+    fs::create_dir_all(&pasta)?;
+    Ok(pasta)
+}
+
+fn autojogar(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = aprendizado::comandos::pedido_de_autojogo(argumentos).map_err(io::Error::other)?;
+    let caminho = pasta_de_dados("autojogo")?.join(format!("{}.txt", pedido.0));
+    // As posições se acumulam de um autojogo para o outro.
+    let mut guardadas = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&caminho)?;
+    aprendizado::comandos::autojogar_e_guardar(
+        &pedido,
+        semente_sorteada(),
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+        &mut guardadas,
+    )?;
+    println!("Posições guardadas em {}", caminho.display());
+    Ok(())
+}
+
+fn ajustar(argumentos: &[String], _: &Path) -> io::Result<()> {
+    let pedido = aprendizado::comandos::pedido_de_ajuste(argumentos).map_err(io::Error::other)?;
+    let textos = fs::read_dir(pasta_de_dados("autojogo")?)?
+        .map(|entrada| entrada.and_then(|entrada| fs::read_to_string(entrada.path())))
+        .collect::<io::Result<Vec<String>>>()?;
+    // Um arquivo novo a cada ajuste, com a hora no nome: os pesos de versões já medidas não se
+    // perdem (create_new recusa sobrescrever).
+    let segundos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_secs();
+    let nome = format!("{}-{segundos}.txt", pedido.0);
+    let caminho = pasta_de_dados("ajuste")?.join(nome);
+    let mut resultado = File::create_new(&caminho)?;
+    aprendizado::comandos::ajustar_e_relatar(
+        &pedido,
+        &textos,
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+        &mut resultado,
+    )?;
+    println!("Pesos novos em {}", caminho.display());
+    Ok(())
 }
 
 /// Abre um adversário, com o processo dele, para conversar por UCI.

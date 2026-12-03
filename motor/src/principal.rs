@@ -25,6 +25,13 @@ pub enum Modo {
     Rapido,
     /// A qualidade das jogadas do duelo rápido, conferida pelo Stockfish (`docs/REGUA.md`, R18).
     Conferir,
+    /// A versão joga contra ela mesma e guarda as posições (v16 R4).
+    Autojogo,
+    /// Os pesos da nota ajustados pelas posições de autojogo (v16 R5).
+    Ajustar,
+    /// Os erros graves de uma versão no duelo rápido, apontados pelo Stockfish (`docs/REGUA.md`,
+    /// R19).
+    Erros,
 }
 
 /// A variável de ambiente que muda onde fica o arquivo do painel.
@@ -40,12 +47,15 @@ pub const ARQUIVO_DO_PAINEL: &str = "peao-painel.txt";
 pub const CABECALHO_DO_PAINEL: &str = "Painel do Peão: esperando a partida...";
 
 /// Tabela de despacho: o primeiro argumento → o modo (sem argumento conhecido, é UCI).
-const MODOS_POR_ARGUMENTO: [(&str, Modo); 5] = [
+const MODOS_POR_ARGUMENTO: [(&str, Modo); 8] = [
     ("painel", Modo::Painel),
     ("medir", Modo::Medir),
     ("duelo", Modo::Duelo),
     ("rapido", Modo::Rapido),
     ("conferir", Modo::Conferir),
+    ("autojogo", Modo::Autojogo),
+    ("ajustar", Modo::Ajustar),
+    ("erros", Modo::Erros),
 ];
 
 /// O modo pelo primeiro argumento: `painel`, `medir`, ou UCI para qualquer outra coisa.
@@ -94,6 +104,9 @@ mod testes {
         assert_eq!(modo(&["duelo".to_owned()]), Modo::Duelo);
         assert_eq!(modo(&["rapido".to_owned()]), Modo::Rapido);
         assert_eq!(modo(&["conferir".to_owned()]), Modo::Conferir);
+        assert_eq!(modo(&["autojogo".to_owned()]), Modo::Autojogo);
+        assert_eq!(modo(&["ajustar".to_owned()]), Modo::Ajustar);
+        assert_eq!(modo(&["erros".to_owned()]), Modo::Erros);
     }
 
     #[test]

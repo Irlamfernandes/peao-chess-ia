@@ -62,7 +62,7 @@ fn zona_do_rei(rei: Casa, cor: Cor) -> Mapa {
 }
 
 /// As unidades das peças inimigas que miram a zona, vezes o fator do número delas (v13 R1).
-fn ataque_ao_rei(tabuleiro: &Tabuleiro, rei: Casa, cor: Cor) -> i32 {
+pub(crate) fn ataque_ao_rei(tabuleiro: &Tabuleiro, rei: Casa, cor: Cor) -> i32 {
     let zona = zona_do_rei(rei, cor);
     let ocupadas = tabuleiro.ocupadas();
     let dele = cor.oposta();
@@ -80,12 +80,17 @@ fn ataque_ao_rei(tabuleiro: &Tabuleiro, rei: Casa, cor: Cor) -> i32 {
 
 /// As colunas do rei e as vizinhas sem peão próprio, vezes o peso de cada uma (v13 R2).
 fn colunas_abertas(tabuleiro: &Tabuleiro, rei: Casa, cor: Cor) -> i32 {
+    COLUNA_ABERTA * quantas_colunas_abertas(tabuleiro, rei, cor)
+}
+
+/// Quantas são as colunas do rei e as vizinhas sem peão próprio (v13 R2).
+pub(crate) fn quantas_colunas_abertas(tabuleiro: &Tabuleiro, rei: Casa, cor: Cor) -> i32 {
     let peoes = tabuleiro.mapa(Peca::nova(TipoDePeca::Peao, cor));
     let perto = rei.coluna().saturating_sub(1)..=(rei.coluna() + 1).min(7);
     let abertas = perto
         .filter(|&coluna| peoes & COLUNA_A << coluna == 0)
         .count();
-    COLUNA_ABERTA * i32::try_from(abertas).unwrap_or_default()
+    i32::try_from(abertas).unwrap_or_default()
 }
 
 #[cfg(test)]

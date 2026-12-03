@@ -1,0 +1,24 @@
+{
+  "versao": "v17",
+  "anterior": "v16",
+  "data": "2026-12-02",
+  "nome": "Os primeiros pesos aprendidos",
+  "livro": "nenhum: autojogo da v16 (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Os 43 ensinamentos da v16, com os pesos ajustados pelo resultado de 594 partidas da v16 contra ela mesma.",
+  "ficha": "docs/ENSINAMENTOS.md#v17--os-primeiros-pesos-aprendidos",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-02",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v16.txt",
+      "sha256": "ed6472f222231cd56dcb646fe904f08dbcb615e3c8da8433e492d2f7545c12bd",
+      "bytes": 2819224
+    },
+    {
+      "arquivo": "dados/ajuste/v17.txt",
+      "sha256": "7da9f9b6d6805e25aabf389c55991e6d773f4e9d62a8f21c0b9c4bbaea70e818",
+      "bytes": 995
+    }
+  ]
+}

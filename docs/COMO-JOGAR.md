@@ -64,6 +64,15 @@ Na raiz do projeto, depois de compilar:
 - A **conferência** dá, para cada versão, quantos centipeões ela perde por lance em média e
   quantos erros (perda de 100 a 299) e erros graves (300 ou mais) faz por partida. Menos é
   melhor. O Stockfish só confere: a nota dele nunca ensina a IA.
+- **Aprender com a experiência (v16 em diante):**
+
+  ```bash
+  ./target/release/peao autojogo v16   # 10 minutos: ela joga contra ela mesma e guarda as posições
+  ./target/release/peao ajustar v16    # até 3 minutos: ajusta os pesos pelo resultado das partidas
+  ```
+
+  As posições se acumulam em `dados/autojogo/`; os pesos novos ficam num arquivo novo a cada ajuste,
+  `dados/ajuste/v16-<hora>.txt` (nunca por cima de um anterior), e viram a versão seguinte, medida pelo duelo rápido contra a anterior.
 - A medição longa contra os níveis do Stockfish (`peao medir vN`) leva horas; rode só quando
   quiser, por exemplo à noite. Ela retoma de onde parou.
 

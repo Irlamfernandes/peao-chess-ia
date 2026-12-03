@@ -11,9 +11,11 @@
 //! - `uci`: a conversa com o jogo (adaptador do protocolo UCI).
 //! - `principal`: as escolhas do ponto de entrada (modo UCI ou painel).
 //! - `regua`: mede a IA contra o Stockfish, nível por nível.
+//! - `aprendizado`: o autojogo e o ajuste dos pesos da nota (v16).
 //! - `versoes`: as versões da IA que podem ser medidas (v0, v1...).
 
 pub mod acontecimento;
+pub mod aprendizado;
 pub mod conhecimento;
 pub mod desenho;
 pub mod jogador;

@@ -1,0 +1,24 @@
+{
+  "versao": "v18",
+  "anterior": "v17",
+  "data": "2026-12-02",
+  "nome": "Os pesos aprendidos, com o material do livro",
+  "livro": "nenhum: autojogo da v16 (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Os 43 ensinamentos da v16; o material fica no valor do livro e o autojogo ajusta os outros 38 pesos.",
+  "ficha": "docs/ENSINAMENTOS.md#v18--os-pesos-aprendidos-com-o-material-do-livro",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-02",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v16.txt",
+      "sha256": "ed6472f222231cd56dcb646fe904f08dbcb615e3c8da8433e492d2f7545c12bd",
+      "bytes": 2819224
+    },
+    {
+      "arquivo": "dados/ajuste/v18.txt",
+      "sha256": "9d8f3f96b45dd17e463472d581ea4c70fec37036d5e45649c4789bdca8fc0ce4",
+      "bytes": 988
+    }
+  ]
+}

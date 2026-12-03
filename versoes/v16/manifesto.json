@@ -1,0 +1,13 @@
+{
+  "versao": "v16",
+  "anterior": "v15",
+  "data": "2026-12-02",
+  "nome": "Os pesos que a experiência ajusta",
+  "livro": "nenhum: técnica de aprendizado (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a nota da v15, reescrita como características × pesos, para que o autojogo possa ajustar os pesos dos livros.",
+  "ficha": "docs/ENSINAMENTOS.md#v16--os-pesos-que-a-experiência-ajusta",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-02",
+  "fontes": []
+}

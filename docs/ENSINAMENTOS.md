@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v14 (pensar com os quatro núcleos). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 empate no nível 3, sem nenhuma derrota.
+- **Versão em jogo:** v19 (a nota rápida), +129 ± 76 contra a v18 no duelo rápido. Antes: v14 (pensar com os quatro núcleos). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 empate no nível 3, sem nenhuma derrota.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -22,7 +22,9 @@ As páginas citadas são as **impressas no livro**.
 - **Pela regra antiga:** 9 (v7).
 - **v14 × v13 (duelo):** 24 vitórias, 10 empates, 6 derrotas, **+168 ± 105**: a v14 é mais forte.
 - **v15 × v14 (duelo rápido, decisão 0019):** 30 vitórias, 12 empates, 33 derrotas, −14 ± 73: pode ser sorte.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): a qualidade das jogadas conferida pelo Stockfish e o ajuste dos pesos por autojogo; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **v16 a v18 (aprendizado por autojogo):** a v16 é a v15 reescrita como características × pesos; a v17 (pesos aprendidos com o material solto) perdeu feio (−280 ± 101); a v18 (material do livro, o resto aprendido) empatou com a v16 (+5 ± 75).
+- **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (o resto da busca leva 7,6 µs por posição), os finais (rei longe dos peões passados, mate com dama) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -833,24 +835,88 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 ### v16 · Os pesos que a experiência ajusta
 
 - **Fonte:** nenhum livro novo. É a etapa 5 do plano da decisão 0018 (aprendizado por autojogo), em ciclos de até 10 minutos (decisão 0019).
+- **Citação:** do usuário, em 2026-12-02: "o que temos que fazer para deixar esse bot uma IA de verdade?" e "vamos focar em coisas que podemos fazer com resultado rápido com tempo de espera de no máximo 10 minutos".
 - **Ensinamento:** nenhuma teoria nova: a nota da v15, reescrita como **características × pesos**. Os livros dizem *o que* importa (cada característica vem de um ensinamento da v1 à v15, com a ficha dela); a experiência dirá *quanto* importa (os pesos).
 - **Por quê:** os pesos de hoje são os números dos livros ou chutes nossos (os da v13 e da v15). Os duelos v13 × v12 (+17 ± 105) e v15 × v14 (−14 ± 73 e −48 ± 75) mostram que acrescentar termos com pesos chutados não muda a força. Para a IA aprender de verdade, ela precisa poder mudar os próprios números com o que viveu nas partidas.
 - **Requisitos:**
   - R1: as características de uma posição são uma lista fixa de números, das brancas menos as pretas (por exemplo: diferença de cavalos, de peões dobrados, de casas alcançadas pelas torres); a nota é a soma de cada característica vezes o seu peso, do ponto de vista de quem pediu
     - Como verificar: `motor/src/conhecimento/pesos.rs` → `a_nota_e_a_soma_das_caracteristicas_vezes_os_pesos`, `a_nota_da_v16_e_simetrica`
-  - R2: com os **pesos dos livros**, a nota da v16 é **igual** à da v15 em todas as posições conferidas (as posições de teste das versões anteriores e as de uma partida inteira de autojogo). As partes da nota que não são lineares (o fator pelo número de atacantes do rei, o "só com a dama dele", o final) entram como uma característica só, com peso inicial 1
+  - R2: com os **pesos dos livros**, a nota da v16 é **igual** à da v15 em todas as posições conferidas (posições escolhidas a dedo e milhares de posições de partidas sorteadas). As partes da nota que não são lineares (o ataque ao rei da v13 e as trocas da v6) entram como uma característica só, com peso inicial 1 e ½. As versões antigas não mudam: as características são extraídas num módulo novo, e a v16 em diante usa só ele
     - Como verificar: `pesos.rs` → `com_os_pesos_dos_livros_e_a_nota_da_v15`
   - R3: a v16 joga com a busca da v15 e a nota da R2; as versões anteriores jogam como antes
     - Como verificar: `pesos.rs` → `a_v16_joga_como_a_v15`
-  - R4: **autojogo:** `peao autojogo vN` joga partidas da versão contra ela mesma, com aberturas sorteadas de 4 meios-lances, 4 partidas ao mesmo tempo (um núcleo cada), 100 ms por lance, e para em 5 minutos. Guarda em `dados/autojogo/vN.txt` as posições depois da abertura que não estão em xeque, cada uma com o resultado final da partida (1 para as brancas, ½ empate, 0 para as pretas). Nenhuma nota de motor de fora entra (decisão 0018)
-    - Como verificar: `motor/src/aprendizado/autojogo.rs` → testes a escrever junto com o código
-  - R5: **ajuste:** `peao ajustar vN` lê as posições, calcula as características de cada uma uma vez só, acha a escala K com que `1 / (1 + 10^(−K·nota/400))` melhor prevê os resultados, e então muda os pesos pela descida do gradiente para diminuir o erro quadrático médio. O peso do peão fica fixo em 100 (a régua dos outros). Para em 3 minutos e mostra, para cada peso, o valor antigo, o novo e o erro antes e depois
-    - Como verificar: `motor/src/aprendizado/ajuste.rs` → testes a escrever junto com o código
+  - R4: **autojogo:** `peao autojogo vN` joga partidas da versão contra ela mesma, com aberturas sorteadas de 4 meios-lances, **25 ms por lance**, **4 partidas ao mesmo tempo, com um núcleo cada** (rende mais partidas que 2 com 4 núcleos), e para em 10 minutos (nenhuma partida nova depois de 9). Guarda em `dados/autojogo/vN.txt`, uma por linha, as **posições calmas** (depois da abertura, sem xeque e com o lance seguinte da partida sem captura), cada uma com o número da partida e o resultado final (1 para as brancas, ½ empate, 0 para as pretas). Nenhuma nota de motor de fora entra (decisão 0018)
+    - Como verificar: `motor/src/aprendizado/autojogo.rs` → `guarda_so_as_posicoes_calmas`, `o_resultado_e_o_das_brancas`, `le_de_volta_as_posicoes`
+  - R5: **ajuste:** `peao ajustar vN` lê todas as posições de `dados/autojogo/`, calcula as características de cada uma uma vez só e separa uma partida em cada cinco para **validação** (não entra no ajuste). Acha a escala K com que `1 / (1 + 10^(−K·nota/400))` melhor prevê os resultados com os pesos de vN, e então ajusta os pesos pela descida do gradiente (Adam), para diminuir o erro quadrático médio. O passo de cada peso é dividido pelo tamanho típico da característica (a raiz da média dos quadrados), para que cada passo mude a nota mais ou menos o mesmo tanto em todas. **Os pesos do material (peão 100, cavalo e bispo 300, torre 500, dama 900) ficam fixos nos números do livro: são a régua; a experiência ajusta o resto** (correção de 2026-12-02: com só o peão fixo, o ajuste encolheu o material e a v17 ficou muito mais fraca). Guarda os pesos que deram o menor erro na **validação**, para quando o erro dela parar de cair, e para em 3 minutos. Mostra o erro antes e depois (no ajuste e na validação) e os pesos que mais mudaram, e escreve os pesos novos em `dados/ajuste/vN.txt`
+    - Como verificar: `motor/src/aprendizado/ajuste.rs` → `o_passo_segue_o_tamanho_da_caracteristica`, `acha_a_escala_que_melhor_preve`, `o_gradiente_diminui_o_erro`, `aprende_o_peso_que_decide_as_partidas`, `o_material_fica_fixo`, `guarda_os_melhores_pesos_da_validacao`
   - R6: cada ajuste aceito vira uma **versão nova** (v17, v18...), com ficha curta (de onde vieram as posições, o erro antes e depois, os pesos que mais mudaram), medida pelo duelo rápido contra a anterior e pela conferência
 - **Limites:** a nota continua uma soma (não é rede neural); a rede pequena vem depois, aproveitando o autojogo e o ajuste daqui. As posições de autojogo de uma versão fraca ensinam pouco no começo; por isso cada ciclo usa as partidas da versão mais recente.
 - **Hipótese:** a v16 joga igual à v15 (duelo rápido: pode ser sorte). O ganho vem a partir da v17.
-- **Medição:** (a fazer)
+- **Medição:**
+  - **Antes de medir:** a nota da v16 é igual à da v15 em 9.600 posições (as escolhidas e as de 60 partidas sorteadas), mas leva 11,4 µs contra 10,1 µs da v15 (12% mais lenta).
+  - **Duelo rápido v16 × v15** (2026-12-02, REGUA R16): 76 partidas, 26 vitórias, 18 empates, 32 derrotas, 46,1% dos pontos, **−27 ± 69**: pode ser sorte. **Conferência** (REGUA R18): v16, 40,4 centipeões perdidos por lance, 6,4 erros e 1,0 erro grave por partida; v15, 40,2, 6,8 e 1,0.
+  - **Hipótese:** confirmada: a v16 joga como a v15.
+  - **Primeiro ciclo de aprendizado** (2026-12-02): autojogo com 50 ms por lance e 2 partidas de 4 núcleos: 139 partidas, 10.937 posições calmas em 9 min 03 s (40 MB). Ajuste em 1,6 s: K = 0,55; o erro na validação caiu de 0,1071 para 0,1037 em 2 rodadas e depois não melhorou mais. **Sem a parada pela validação** (experimento à parte, 3.000 rodadas), o erro no ajuste cai de 0,137 para 0,119 e o da validação **sobe** de 0,104 para 0,121, com pesos absurdos (bispo 82, torre 196): é decorar, não aprender. A validação protegeu a IA. Dois defeitos achados: o passo era o mesmo para todos os pesos (o das trocas, ½, mudava pela metade num passo só), e 139 partidas são poucas. Correção: o passo de cada peso pelo tamanho da característica, e 4 partidas de um núcleo a 25 ms por lance. Os pesos desse ciclo não viraram versão.
 - **Situação:** proposta em 2026-12-02; aprovada no mesmo dia (aprovação delegada pelo usuário: "pode ir aprovando"; pedido do usuário: ciclos com espera de no máximo 10 minutos).
+
+### v17 · Os primeiros pesos aprendidos
+
+- **Fonte:** o autojogo da v16 (v16 R4 e R5, decisões 0018 e 0019): 2 ciclos, 594 partidas, 48.724 posições calmas em `dados/autojogo/v16.txt` (sha256 `ed6472f2…12bd`); pesos em `dados/ajuste/v17.txt` (sha256 `7da9f9b6…e818`). Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-02: "o que temos que fazer para deixar esse bot uma IA de verdade?".
+- **Ensinamento:** os mesmos 43 ensinamentos da v16, com os pesos que a experiência das partidas dela mesma sugeriu: os que melhor previram quem ganhou.
+- **Por quê:** é o primeiro passo do aprendizado: ver se os pesos ajustados pelo autojogo jogam melhor que os dos livros.
+- **O ajuste:** K = 0,55; erro no ajuste 0,1219 → 0,1176; **na validação 0,1196 → 0,1177** (1.698 rodadas, 30 s). Os que mais mudaram (centipeões): dama 900 → 638, bispo 300 → 158, torre 500 → 366, cavalo 300 → 238, ponto de apoio defendido 10 → 103, peão passado na 7ª 90 → 175, na 6ª 60 → 138, peça cravada −15 → +62, coluna aberta perto do rei −15 → +51, peão no centro 20 → −38. Alguns parecem contra os livros (o bispo abaixo do cavalo, a peça cravada positiva); o autojogo a 25 ms tem muitos erros, e a escala K baixa mostra que a nota exagera as vantagens, por isso o material encolheu em relação ao peão. Quem decide se isso joga melhor é o duelo.
+- **Requisitos:**
+  - R1: a nota da v17 é a soma das características da v16 com os pesos de `dados/ajuste/v17.txt`, copiados para o código; o peão continua valendo 100
+    - Como verificar: `motor/src/conhecimento/aprendidos.rs` → `os_pesos_da_v17_sao_os_do_ajuste`, `a_nota_da_v17_e_simetrica`
+  - R2: a v17 joga com a busca da v16 e aprende por autojogo como ela; as versões anteriores jogam como antes
+    - Como verificar: `aprendidos.rs` → `a_v17_pensa_com_os_pesos_novos`; `motor/src/versoes.rs` → `no_autojogo_a_versao_usa_um_nucleo`
+- **Limites:** 594 partidas a 25 ms por lance são poucas e cheias de erros; a escala K é achada uma vez só, com os pesos iniciais; e o material solto deixou o ajuste encolher o valor das peças.
+- **Hipótese:** incerta: o erro de previsão caiu pouco (1,6% na validação), e alguns pesos contrariam os livros.
+- **Medição:**
+  - **Duelo rápido v17 × v16** (2026-12-02, REGUA R16): 87 partidas, 13 vitórias, 3 empates, **71 derrotas**, 16,7% dos pontos, **−280 ± 101: a v17 é mais fraca**. **Conferência** (REGUA R18): v17, **51,0 centipeões perdidos por lance**, 7,1 erros e 1,0 erro grave por partida; v16, 39,9, 4,9 e 0,8.
+  - **Hipótese:** refutada. **Prever melhor quem ganha não é jogar melhor.** Com o peão fixo e a escala K achada uma vez só, o ajuste encolheu todo o material para prever partidas cheias de erros (25 ms por lance), e a v17, achando que a dama vale 638 e o bispo 158, entrega peças. Correção no ajuste (v16 R5): o valor das peças fica fixo nos números do livro, e a experiência ajusta só o resto. A v17 fica na história como o que não fazer; a versão principal continua a v16.
+- **Situação:** proposta e aprovada em 2026-12-02 (aprovação delegada pelo usuário; v16 R6: cada ajuste aceito vira uma versão).
+
+### v18 · Os pesos aprendidos, com o material do livro
+
+- **Fonte:** as mesmas 48.724 posições de autojogo da v16 (`dados/autojogo/v16.txt`, sha256 `ed6472f2…12bd`), ajustadas de novo com o material fixo (v16 R5, correção de 2026-12-02); pesos em `dados/ajuste/v18.txt` (sha256 `9d8f3f96…0ce4`). Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-02: "o que temos que fazer para deixar esse bot uma IA de verdade?".
+- **Ensinamento:** os 43 ensinamentos da v16; o valor das peças é o do livro (1, 3, 3, 5, 9), e a experiência ajusta só os outros 38 pesos.
+- **Por quê:** a v17 mostrou que ajustar o material junto com o resto encolhe o valor das peças e faz a IA entregá-las (−280 ± 101).
+- **O ajuste:** K = 0,55; erro no ajuste 0,1219 → 0,1212; **na validação 0,1196 → 0,1194** (204 rodadas, 3 s). Os que mais mudaram (centipeões): duas torres na sétima 20 → −0,5, dama cedo −20 → −9,8, ponto de apoio defendido 10 → 19,6, peão passado na 7ª 90 → 98, dama cedo com uma menor em casa −20 → −12,1, bateria na coluna 15 → 21,9, peão passado na 6ª 60 → 66,8, bateria na diagonal 10 → 3,9, peça cravada −15 → −9,2, rei no centro −20 → −14,2.
+- **Requisitos:**
+  - R1: a nota da v18 é a soma das características da v16 com os pesos de `dados/ajuste/v18.txt`, copiados para o código; o material é o do livro
+    - Como verificar: `motor/src/conhecimento/aprendidos.rs` → `os_pesos_da_v18_sao_os_do_ajuste`, `a_nota_da_v18_e_simetrica`
+  - R2: a v18 joga com a busca da v16 e aprende por autojogo como ela; as versões anteriores jogam como antes
+    - Como verificar: `aprendidos.rs` → `a_v18_pensa_com_os_pesos_novos`; `motor/src/versoes.rs` → `no_autojogo_a_versao_usa_um_nucleo`
+- **Limites:** as mesmas 594 partidas da v17: o sinal é fraco, e só o que as partidas mostram com clareza muda.
+- **Hipótese:** igual à v16 ou um pouco melhor: as mudanças são pequenas, e o erro caiu pouco.
+- **Medição:**
+  - **Duelo rápido v18 × v16** (2026-12-02, REGUA R16): 70 partidas, 29 vitórias, 13 empates, 28 derrotas, 50,7% dos pontos, **+5 ± 75: pode ser sorte**. **Conferência** (REGUA R18): v18, 40,8 centipeões perdidos por lance, 6,7 erros e 1,0 erro grave por partida; v16, 41,2, 6,9 e 0,9.
+  - **Hipótese:** confirmada: igual à v16. Com o material fixo, o ajuste não estraga mais, mas o sinal das 594 partidas a 25 ms é fraco: o erro de previsão caiu só 0,2%. O que mais pesa nas derrotas é o erro grave de cerca de 1 por partida, que vem da busca (o que ela não enxerga), não dos pesos.
+- **Situação:** proposta e aprovada em 2026-12-02 (aprovação delegada pelo usuário; v16 R6).
+
+### v19 · A nota rápida
+
+- **Fonte:** nenhum livro: é a etapa 2 do plano da decisão 0018 (velocidade), dentro do ciclo de 10 minutos (decisão 0019).
+- **Citação:** do usuário, em 2026-12-02: "vamos focar em coisas que podemos fazer com resultado rápido", e, sobre caçar os erros graves, "pode ser".
+- **Ensinamento:** nenhuma teoria nova: as 43 características da v16, com os pesos da v18, calculadas com mapas de bits, sem listas a cada posição.
+- **Por quê:** `peao erros v18 v16` (REGUA R19) achou 73 erros graves em 70 partidas: 45 "outro", 18 "trocou mal", 5 "deixou peça", 5 "levou xeque"; 44 no meio-jogo, 24 nos finais. Só 9 das 73 respostas que punem dão xeque: o que falta é enxergar mais longe. Uma busca de 200 mil posições leva 24 µs por posição com a nota da v16 e 7,6 µs com uma nota só de material: **a nota consome dois terços do tempo**. Com a nota umas 4 vezes mais rápida, a busca olha quase o dobro de posições no mesmo tempo.
+- **Requisitos:**
+  - R1: as características calculadas pela nota rápida são **iguais**, uma a uma, às da v16, nas posições escolhidas e nas 9.600 posições de partidas sorteadas do teste da v16
+    - Como verificar: `motor/src/conhecimento/nota_rapida.rs` → `as_caracteristicas_sao_as_da_v16`
+  - R2: a nota rápida leva no máximo um terço do tempo da nota da v16 nas mesmas posições (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R3: a v19 joga com a busca e os pesos da v18 e a nota rápida; as versões anteriores jogam como antes
+    - Como verificar: `nota_rapida.rs` → `a_v19_pensa_como_a_v18`
+- **Limites:** só a nota fica mais rápida; a geração de lances e o resto da busca continuam iguais. A nota ainda é recalculada inteira em cada posição (a nota incremental fica para depois).
+- **Hipótese:** mais forte que a v18 no duelo rápido, e menos erros graves por partida na conferência.
+- **Medição:**
+  - **Antes de medir (R2):** nas mesmas 24.000 posições de partidas sorteadas, a nota da v18 leva 18,6 µs e a da v19, **5,1 µs: 3,6 vezes mais rápida**, com a mesma soma (−2.442.100). R2 cumprido (no máximo um terço).
+  - **Duelo rápido v19 × v18** (2026-12-03, REGUA R16): 73 partidas, 42 vitórias, 15 empates, 16 derrotas, 67,8% dos pontos, **+129 ± 76: a v19 é mais forte**. **Conferência** (REGUA R18): v19, **38,5 centipeões perdidos por lance**, 6,0 erros e **0,8 erro grave** por partida; v18, 43,4, 7,1 e 1,0. **Erros graves** (REGUA R19): 52 em 73 partidas (trocou mal 13, deixou peça 8, levou xeque 6, outro 25), contra 73 em 70 da v18.
+  - **Hipótese:** confirmada. Pensar mais rápido rendeu mais que todos os pesos novos juntos.
+- **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
 
 ## Livros
 

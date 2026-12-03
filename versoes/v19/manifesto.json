@@ -1,0 +1,13 @@
+{
+  "versao": "v19",
+  "anterior": "v18",
+  "data": "2026-12-03",
+  "nome": "A nota rápida",
+  "livro": "nenhum: técnica de velocidade (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: as características da v16 com os pesos da v18, calculadas com mapas de bits.",
+  "ficha": "docs/ENSINAMENTOS.md#v19--a-nota-rápida",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-03",
+  "fontes": []
+}

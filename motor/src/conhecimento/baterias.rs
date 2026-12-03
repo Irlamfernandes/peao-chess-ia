@@ -66,17 +66,26 @@ fn quantas(mapa: Mapa) -> i32 {
 
 /// As casas que as torres alcançam, vazias ou com peça inimiga, vezes o peso (v15 R1).
 fn torres_ativas(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+    TORRE_POR_CASA_ALCANCADA * casas_das_torres(tabuleiro, cor)
+}
+
+/// Quantas casas as torres alcançam, vazias ou com peça inimiga (v15 R1).
+pub(crate) fn casas_das_torres(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     let ocupadas = tabuleiro.ocupadas();
     let livres = !tabuleiro.ocupadas_por(cor);
-    let alcancadas: i32 = casas(de(tabuleiro, TipoDePeca::Torre, cor))
+    casas(de(tabuleiro, TipoDePeca::Torre, cor))
         .map(|torre| quantas(ataques_em_linha(torre, ocupadas) & livres))
-        .sum();
-    TORRE_POR_CASA_ALCANCADA * alcancadas
+        .sum()
+}
+
+/// As baterias numa coluna, vezes o peso (v15 R2).
+fn baterias_na_coluna(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+    BATERIA_NA_COLUNA * quantas_baterias_na_coluna(tabuleiro, cor)
 }
 
 /// Cada torre ou dama que vê, para o norte, outra torre ou dama sua, numa coluna sem peão
 /// próprio (v15 R2).
-fn baterias_na_coluna(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+pub(crate) fn quantas_baterias_na_coluna(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     let ocupadas = tabuleiro.ocupadas();
     let pesadas = de(tabuleiro, TipoDePeca::Torre, cor) | de(tabuleiro, TipoDePeca::Dama, cor);
     let peoes = de(tabuleiro, TipoDePeca::Peao, cor);
@@ -84,23 +93,32 @@ fn baterias_na_coluna(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
         .filter(|casa| peoes & COLUNA_A << casa.coluna() == 0)
         .filter(|&casa| raio(casa, NORTE, ocupadas) & pesadas != 0)
         .count();
-    BATERIA_NA_COLUNA * i32::try_from(baterias).unwrap_or_default()
+    i32::try_from(baterias).unwrap_or_default()
+}
+
+/// As baterias numa diagonal, vezes o peso (v15 R3).
+fn baterias_na_diagonal(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+    BATERIA_NA_DIAGONAL * quantas_baterias_na_diagonal(tabuleiro, cor)
 }
 
 /// Cada bispo que a dama vê pela diagonal (v15 R3).
-fn baterias_na_diagonal(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+pub(crate) fn quantas_baterias_na_diagonal(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     let ocupadas = tabuleiro.ocupadas();
     let bispos = de(tabuleiro, TipoDePeca::Bispo, cor);
-    let baterias: i32 = casas(de(tabuleiro, TipoDePeca::Dama, cor))
+    casas(de(tabuleiro, TipoDePeca::Dama, cor))
         .map(|dama| quantas(ataques_na_diagonal(dama, ocupadas) & bispos))
-        .sum();
-    BATERIA_NA_DIAGONAL * baterias
+        .sum()
 }
 
-/// Duas torres ou mais na sétima (v15 R4).
+/// Duas torres ou mais na sétima, vezes o peso (v15 R4).
 fn torres_na_setima(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+    DUAS_TORRES_NA_SETIMA * torres_juntas_na_setima(tabuleiro, cor)
+}
+
+/// 1 com duas torres ou mais na sétima, 0 sem (v15 R4).
+pub(crate) fn torres_juntas_na_setima(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     let na_setima = de(tabuleiro, TipoDePeca::Torre, cor) & SETIMA[cor.indice()];
-    DUAS_TORRES_NA_SETIMA * i32::from(na_setima.count_ones() >= 2)
+    i32::from(na_setima.count_ones() >= 2)
 }
 
 #[cfg(test)]

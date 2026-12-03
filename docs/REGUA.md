@@ -109,6 +109,10 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - Exemplo: "v15: 37,9 centipeões perdidos por lance · 6,5 erro e 1,0 erro grave por partida (4582 lances)"
   - Limites: os limites de erro (100 e 300) e a profundidade 10 são nossos; a profundidade 10 do Stockfish joga muito mais forte que o Peão, o bastante para servir de juiz
   - Como verificar: `motor/src/regua/conferencia.rs` → `le_a_nota_do_stockfish`, `o_mate_vale_o_limite`, `a_perda_e_a_queda_da_nota_de_quem_jogou`, `a_abertura_sorteada_nao_conta`, `separa_os_lances_de_cada_versao`, `relata_a_qualidade_de_cada_versao`, `para_de_conferir_na_hora_marcada`; `motor/src/regua/motor_externo.rs` → `pede_a_nota_na_profundidade_dez`; `motor/src/regua/comando.rs` → `le_o_pedido_de_conferencia`, `confere_e_relata`
+- R19: **os erros graves:** `peao erros vA vB` confere as partidas do duelo rápido como o R18 e, para cada lance **de A** que perdeu 300 centipeões ou mais, pergunta ao Stockfish (profundidade 10) o melhor lance antes do erro e a melhor resposta depois dele. Cada erro sai numa linha com a partida, o número do lance, o lance jogado e o melhor (em notação de xadrez), a resposta que pune, a perda e a posição em FEN, e ganha um **tipo**, dado pelas regras do próprio Peão: **"deixou peça"** (a resposta que pune é uma captura), **"levou xeque"** (a resposta dá xeque, sem captura), **"trocou mal"** (o lance errado foi uma captura) ou **"outro"**. O relato termina com quantos erros de cada tipo. Os erros vão também para `dados/erros/vA-vB.txt`. O Stockfish só aponta: nada disso treina a IA (decisão 0018)
+  - De onde vem: o erro grave de cerca de 1 por partida, que não muda da v14 à v18; o usuário, em 2026-12-02, aprovou começar por ele ("pode ser")
+  - Exemplo: "Partida 12, lance 23 de pretas: jogou Cxe4, o melhor era Td8; a resposta Bxe4 pune; perdeu 340 · deixou peça"
+  - Como verificar: `motor/src/regua/erros.rs` → testes a escrever junto com o código
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

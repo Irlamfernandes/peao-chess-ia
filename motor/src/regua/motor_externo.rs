@@ -9,6 +9,7 @@ use crate::regras::lance::Lance;
 use crate::regras::posicao::Posicao;
 use crate::regua::arbitro::Adversario;
 use crate::regua::conferencia::{Juiz, PROFUNDIDADE_DO_JUIZ, nota_da_resposta};
+use crate::regua::erros::Analista;
 use crate::regua::medicao::AdversarioDaRegua;
 use crate::regua::nivel::Nivel;
 
@@ -134,6 +135,22 @@ impl<R: BufRead, W: Write> Juiz for MotorExterno<R, W> {
     }
 }
 
+impl<R: BufRead, W: Write> Analista for MotorExterno<R, W> {
+    /// O melhor lance na profundidade do juiz; `bestmove (none)` é nenhum (REGUA R19).
+    fn melhor_lance(&mut self, lances: &[Lance]) -> io::Result<Option<Lance>> {
+        let pedido = [
+            posicao_uci(lances),
+            format!("go depth {PROFUNDIDADE_DO_JUIZ}"),
+        ];
+        self.enviar(&pedido)?;
+        let resposta = self.ler_ate("bestmove")?;
+        Ok(resposta
+            .last()
+            .and_then(|linha| linha.split_whitespace().nth(1))
+            .and_then(|texto| Lance::de_texto(texto).ok()))
+    }
+}
+
 /// `position startpos`, com os lances da partida se houver algum.
 fn posicao_uci(lances: &[Lance]) -> String {
     let textos: Vec<String> = lances.iter().map(ToString::to_string).collect();
@@ -234,6 +251,25 @@ mod testes {
             enviado(motor)?,
             "uci\nisready\nposition startpos moves e2e4\ngo depth 10\n"
         );
+        Ok(())
+    }
+
+    // REGUA R19: como analista, o motor aponta o melhor lance na profundidade 10; sem lance,
+    // nenhum.
+    #[test]
+    fn aponta_o_melhor_lance_na_profundidade_dez() -> Result<(), Erro> {
+        let mut motor = motor(&format!(
+            "{APRESENTACAO}info depth 10 score cp 30 pv g1f3\nbestmove g1f3 ponder d7d5\n\
+             info depth 0 score mate 0\nbestmove (none)\n"
+        ));
+        motor.preparar_como_juiz()?;
+
+        let melhor = motor.melhor_lance(&[])?;
+        let sem_lance = motor.melhor_lance(&[Lance::de_texto("e2e4")?])?;
+
+        assert_eq!(melhor, Some(Lance::de_texto("g1f3")?));
+        assert_eq!(sem_lance, None);
+        assert!(enviado(motor)?.ends_with("position startpos moves e2e4\ngo depth 10\n"));
         Ok(())
     }
 

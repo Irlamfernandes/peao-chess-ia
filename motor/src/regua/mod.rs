@@ -7,6 +7,7 @@ pub mod arbitro;
 pub mod comando;
 pub mod conferencia;
 pub mod duelo;
+pub mod erros;
 pub mod historico;
 pub mod medicao;
 pub mod motor_externo;

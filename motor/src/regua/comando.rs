@@ -14,6 +14,7 @@ use crate::regua::andamento::{
 use crate::regua::arbitro::Desfecho;
 use crate::regua::conferencia::{Hora, Juiz, PROFUNDIDADE_DO_JUIZ, conferir, relato_da_qualidade};
 use crate::regua::duelo::{Duelo, Ritmo, SEM_PRESSA, relato_do_duelo};
+use crate::regua::erros::{Analista, procurar_erros, relato_do_erro, resumo_dos_erros};
 use crate::regua::historico::{
     ARQUIVO_DO_HISTORICO, Identificacao, data_do_instante, linha_do_historico,
 };
@@ -101,7 +102,7 @@ pub fn pedido_de_medicao(argumentos: &[String]) -> Result<PedidoDeMedicao, Strin
 }
 
 /// A fábrica da versão, ou a explicação de que ela não existe.
-fn fabrica_ou_erro(versao: &str) -> Result<Fabrica, String> {
+pub(crate) fn fabrica_ou_erro(versao: &str) -> Result<Fabrica, String> {
     fabrica_da_versao(versao).ok_or_else(|| {
         format!(
             "versão desconhecida: '{versao}' (conhecidas: {})",
@@ -144,7 +145,7 @@ const MILISSEGUNDOS_POR_LANCE: u64 = 100;
 
 /// Depois de quanto tempo, em milissegundos, nenhuma partida nova começa: 9 minutos, para as
 /// que estão em jogo terminarem antes dos 10 (REGUA R16).
-const PARAR_DE_COMECAR_EM: u64 = 9 * 60 * 1_000;
+pub(crate) const PARAR_DE_COMECAR_EM: u64 = 9 * 60 * 1_000;
 
 /// Lê `rapido <versão A> <versão B> [pares]` (REGUA R16).
 ///
@@ -231,9 +232,10 @@ fn duelar_no_ritmo(
         simultaneas: partidas_simultaneas(&[versao_a, versao_b]),
         ritmo,
     };
-    let jogadas = duelo.jogar_e_guardar(&mut |linha| {
+    let mut mostrar = |linha: &str| {
         let _ = writeln!(saida, "{linha}");
-    })?;
+    };
+    let jogadas = duelo.jogar_e_guardar(&mut mostrar)?;
     let placar = Placar::de(&jogadas);
     writeln!(saida, "{}", relato_do_duelo(&nome_a, &nome_b, placar))?;
     Ok(jogadas)
@@ -285,17 +287,11 @@ pub fn conferir_e_relatar<J: Juiz + Send>(
     saida: &mut dyn Write,
 ) -> io::Result<()> {
     let [a, b] = &pedido.versoes;
-    let partidas = ler_partidas_guardadas(guardadas);
-    let quantas = partidas.len();
-    (quantas > 0).then_some(()).ok_or_else(|| {
-        io::Error::other(format!(
-            "nenhuma partida guardada: rode antes `peao rapido {a} {b}`"
-        ))
-    })?;
+    let partidas = partidas_ou_erro(pedido, guardadas)?;
     let cabecalho = format!(
-        "Conferência: {a} (A) e {b} (B), {quantas} partida{} do duelo rápido, Stockfish na \
-         profundidade {PROFUNDIDADE_DO_JUIZ}",
-        ["", "s"][usize::from(quantas > 1)]
+        "Conferência: {a} (A) e {b} (B), {} do duelo rápido, Stockfish na profundidade \
+         {PROFUNDIDADE_DO_JUIZ}",
+        partidas_por_extenso(partidas.len())
     );
     writeln!(saida, "{cabecalho}")?;
     let hora = Hora {
@@ -305,6 +301,74 @@ pub fn conferir_e_relatar<J: Juiz + Send>(
     let [de_a, de_b] = conferir(&partidas, juizes, hora)?;
     writeln!(saida, "{}", relato_da_qualidade(a, de_a))?;
     writeln!(saida, "{}", relato_da_qualidade(b, de_b))
+}
+
+/// Como pedir a procura dos erros graves.
+const USO_DOS_ERROS: &str = "uso: peao erros <versão A> <versão B>";
+
+/// Lê `erros <versão A> <versão B>` (REGUA R19).
+///
+/// # Errors
+/// Uma mensagem em português quando falta uma versão ou ela não existe.
+pub fn pedido_de_erros(argumentos: &[String]) -> Result<PedidoDeConferencia, String> {
+    let pedido = pedido_com(argumentos, USO_DOS_ERROS, 1)?;
+    let [(nome_a, _), (nome_b, _)] = pedido.versoes;
+    Ok(PedidoDeConferencia {
+        versoes: [nome_a, nome_b],
+    })
+}
+
+/// As partidas guardadas do duelo rápido, ou o erro que diz o que rodar antes.
+fn partidas_ou_erro(pedido: &PedidoDeConferencia, guardadas: &str) -> io::Result<Vec<Desfecho>> {
+    let [a, b] = &pedido.versoes;
+    let partidas = ler_partidas_guardadas(guardadas);
+    (!partidas.is_empty()).then_some(partidas).ok_or_else(|| {
+        io::Error::other(format!(
+            "nenhuma partida guardada: rode antes `peao rapido {a} {b}`"
+        ))
+    })
+}
+
+/// "1 partida" ou "3 partidas".
+fn partidas_por_extenso(quantas: usize) -> String {
+    format!("{quantas} partida{}", ["", "s"][usize::from(quantas > 1)])
+}
+
+/// Procura os erros graves de A nas partidas guardadas e relata cada um, na saída e no
+/// `arquivo`, terminando com o resumo por tipo (REGUA R19).
+///
+/// # Errors
+/// Sem partidas guardadas, a mensagem diz o que rodar antes; e os erros de conversa e de escrita.
+pub fn procurar_e_relatar_erros<J: Juiz + Analista + Send>(
+    pedido: &PedidoDeConferencia,
+    guardadas: &str,
+    juizes: &mut [J],
+    agora: fn() -> u64,
+    saida: &mut dyn Write,
+    arquivo: &mut dyn Write,
+) -> io::Result<()> {
+    let [a, b] = &pedido.versoes;
+    let partidas = partidas_ou_erro(pedido, guardadas)?;
+    let cabecalho = format!(
+        "Erros graves de {a} (A) em {} do duelo rápido contra {b}, Stockfish na profundidade \
+         {PROFUNDIDADE_DO_JUIZ}",
+        partidas_por_extenso(partidas.len())
+    );
+    writeln!(saida, "{cabecalho}")?;
+    let hora = Hora {
+        agora,
+        parar_em: agora() + PARAR_DE_CONFERIR_EM,
+    };
+    let erros = procurar_erros(&partidas, juizes, hora)?;
+    let linhas: Vec<String> = erros
+        .iter()
+        .map(relato_do_erro)
+        .chain([resumo_dos_erros(a, partidas.len(), &erros)])
+        .collect();
+    linhas.iter().try_for_each(|linha| {
+        writeln!(saida, "{linha}")?;
+        writeln!(arquivo, "{linha}")
+    })
 }
 
 fn ler_partidas(texto: &str) -> Result<usize, String> {
@@ -522,7 +586,7 @@ mod testes {
         assert_eq!(
             erro(&["medir", "v99"]),
             Some(
-                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15)"
+                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19)"
                     .to_owned()
             )
         );
@@ -545,6 +609,10 @@ mod testes {
         assert_eq!(simultaneas("v13"), Ok(3));
         assert_eq!(simultaneas("v14"), Ok(2));
         assert_eq!(simultaneas("v15"), Ok(2));
+        assert_eq!(simultaneas("v16"), Ok(2));
+        assert_eq!(simultaneas("v17"), Ok(2));
+        assert_eq!(simultaneas("v18"), Ok(2));
+        assert_eq!(simultaneas("v19"), Ok(2));
         assert_eq!(partidas_simultaneas(&[]), 3);
     }
 
@@ -697,6 +765,69 @@ mod testes {
             erro.map_err(|erro| erro.to_string()),
             Err("nenhuma partida guardada: rode antes `peao rapido v15 v14`".to_owned())
         );
+        Ok(())
+    }
+
+    // REGUA R19: a procura dos erros lê as duas versões.
+    #[test]
+    fn le_o_pedido_de_erros() -> Result<(), String> {
+        let pedido = pedido_de_erros(&argumentos(&["erros", "v18", "v16"]))?;
+
+        assert_eq!(pedido.versoes, ["v18".to_owned(), "v16".to_owned()]);
+        assert_eq!(
+            pedido_de_erros(&argumentos(&["erros", "v18"])).err(),
+            Some("uso: peao erros <versão A> <versão B>".to_owned())
+        );
+        Ok(())
+    }
+
+    /// Um juiz que vê toda posição com +200 para quem tem a vez (todo lance perde 400) e não
+    /// aponta lance nenhum.
+    struct JuizSempreDuzentos;
+
+    impl Juiz for JuizSempreDuzentos {
+        fn nota(&mut self, _lances: &[Lance]) -> io::Result<i32> {
+            Ok(200)
+        }
+    }
+
+    impl Analista for JuizSempreDuzentos {
+        fn melhor_lance(&mut self, _lances: &[Lance]) -> io::Result<Option<Lance>> {
+            Ok(None)
+        }
+    }
+
+    // REGUA R19: cada erro grave de A sai no relato e no arquivo, e o resumo fecha os dois.
+    #[test]
+    fn procura_e_relata_os_erros() -> Result<(), Erro> {
+        let pedido = pedido_de_erros(&argumentos(&["erros", "v18", "v16"]))?;
+        let partida = Desfecho {
+            resultado: crate::regua::arbitro::Resultado::Empate,
+            motivo: crate::regua::arbitro::Motivo::RepeticaoTripla,
+            cor_da_ia: crate::regras::cor::Cor::Brancas,
+            lances: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6", "e1g1"]
+                .iter()
+                .map(|texto| Lance::de_texto(texto))
+                .collect::<Result<_, _>>()?,
+        };
+        let guardadas = format!("{}\n", linha_da_partida(0, 0, &partida));
+        let (mut saida, mut arquivo) = (Vec::new(), Vec::new());
+
+        let juizes = &mut [JuizSempreDuzentos];
+        procurar_e_relatar_erros(&pedido, &guardadas, juizes, || 0, &mut saida, &mut arquivo)?;
+
+        let relato = String::from_utf8(saida)?;
+        assert!(relato.starts_with(
+            "Erros graves de v18 (A) em 1 partida do duelo rápido contra v16, Stockfish na \
+             profundidade 10\n"
+        ));
+        assert!(relato.contains("Partida 1, lance 3 das brancas: jogou Bc4, o melhor era nenhum"));
+        assert!(relato.ends_with(
+            "Erros graves de v18: 2 em 1 partidas · trocou mal 0 · deixou peça 0 · levou xeque 0 \
+             · outro 2\n"
+        ));
+        let sem_o_cabecalho = relato.split_once('\n').map(|(_, resto)| resto);
+        assert_eq!(Some(String::from_utf8(arquivo)?.as_str()), sem_o_cabecalho);
         Ok(())
     }
 

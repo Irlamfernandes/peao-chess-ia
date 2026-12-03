@@ -4,6 +4,7 @@
 //! em `versoes/` (decisões 0006, 0009 e 0013). Um hook bloqueia mudanças sem versão nova.
 
 pub mod apoio;
+pub mod aprendidos;
 pub mod ataque_duplo;
 pub mod baterias;
 pub mod busca_melhor;
@@ -12,9 +13,11 @@ pub mod contar_pontos;
 pub mod desenvolvimento;
 pub mod mate;
 pub mod material;
+pub mod nota_rapida;
 pub mod nucleos;
 pub mod pacote;
 pub mod pensar;
+pub mod pesos;
 pub mod posicional;
 pub mod rei_seguro;
 pub mod resposta;

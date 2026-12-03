@@ -5,7 +5,7 @@ use crate::conhecimento::ataque_duplo::{
     INFINITO, Janela, comentario_da_sequencia, somar_aos_melhores,
 };
 use crate::conhecimento::busca_melhor::troca;
-use crate::conhecimento::capturas::{capturas_em_ordem, e_captura, em_ordem};
+use crate::conhecimento::capturas::{e_captura, em_ordem};
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::{descrever_material, saldo, valor};
@@ -60,7 +60,40 @@ pub struct Ajustes {
     pub tabela_funda: bool,
     /// Quantas linhas de execução pensam no lance: a principal e os ajudantes (v14 R4).
     pub nucleos: u8,
+    /// Como gerar os lances: pelas regras, ou pelos mapas de bits (v20 R4).
+    pub geracao: Geracao,
 }
+
+/// Como a busca gera os lances de cada posição (v20 R4).
+#[derive(Debug, Clone, Copy)]
+pub struct Geracao {
+    /// Todos os lances legais.
+    pub lances: fn(&Posicao) -> Vec<Lance>,
+    /// Os lances legais que capturam ou promovem.
+    pub capturas: fn(&Posicao) -> Vec<Lance>,
+    /// Existe algum lance legal?
+    pub tem_lance: fn(&Posicao) -> bool,
+}
+
+/// A geração das regras, com que jogam as versões até a v19.
+pub const GERACAO_DAS_REGRAS: Geracao = Geracao {
+    lances: Posicao::lances_legais,
+    capturas: |posicao| posicao.lances_legais_que(|lance| e_captura(posicao, lance)),
+    tem_lance: Posicao::tem_lance_legal,
+};
+
+/// A geração rápida, pelos mapas de bits (v20 R1 e R2).
+pub const GERACAO_RAPIDA: Geracao = Geracao {
+    lances: Posicao::lances_rapidos,
+    capturas: Posicao::capturas_rapidas,
+    tem_lance: Posicao::tem_lance_rapido,
+};
+
+/// Os ajustes com que a v20 joga: os da v19, com a geração rápida (v20 R4).
+pub const AJUSTES_DA_V20: Ajustes = Ajustes {
+    geracao: GERACAO_RAPIDA,
+    ..crate::conhecimento::nota_rapida::AJUSTES_DA_V19
+};
 
 /// Os ajustes com que a v8 joga.
 pub const AJUSTES_DA_V8: Ajustes = Ajustes {
@@ -78,6 +111,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     passe_a_partir_de: RESTANTES_PARA_PODAR,
     tabela_funda: false,
     nucleos: 1,
+    geracao: GERACAO_DAS_REGRAS,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -439,7 +473,7 @@ impl Mente {
         janela: Janela,
         (chave, primeiro): (u64, Option<Lance>),
     ) -> i32 {
-        Some(posicao.lances_legais())
+        Some((self.ajustes.geracao.lances)(posicao))
             .filter(|lances| !lances.is_empty())
             .map_or_else(
                 || sem_lance(posicao, no),
@@ -639,7 +673,7 @@ impl Mente {
 
     /// Em xeque, não dá para parar: todas as respostas; sem nenhuma, é mate.
     fn em_xeque(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
-        Some(posicao.lances_legais())
+        Some((self.ajustes.geracao.lances)(posicao))
             .filter(|lances| !lances.is_empty())
             .map_or_else(
                 || sem_lance(posicao, no),
@@ -654,12 +688,14 @@ impl Mente {
     /// Fora do xeque: parar ou capturar; sem nenhum lance legal, é afogamento.
     fn fora_do_xeque(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
         Some(posicao)
-            .filter(|posicao| posicao.tem_lance_legal())
+            .filter(|&posicao| (self.ajustes.geracao.tem_lance)(posicao))
             .map_or_else(
                 || sem_lance(posicao, no),
                 |posicao| {
                     let parado = (self.ajustes.avaliacao)(posicao, posicao.vez);
-                    let capturas = GERAR_CAPTURAS[usize::from(parado >= janela.beta)](posicao);
+                    let gerar = [self.ajustes.geracao.capturas, |_| Vec::new()];
+                    let capturas = gerar[usize::from(parado >= janela.beta)](posicao);
+                    let capturas = em_ordem(posicao, capturas);
                     let capturas = self.so_as_que_rendem(posicao, capturas, parado, janela);
                     self.melhor_entre(posicao, &capturas, no.nas_capturas(), janela, parado)
                         .valor
@@ -734,9 +770,6 @@ impl Mente {
             .unwrap_or_else(|| self.rodada(posicao, lances, rodada, -INFINITO))
     }
 }
-
-/// As capturas a olhar, por parar já cortar a poda: `[gerar, nenhuma]`.
-const GERAR_CAPTURAS: [fn(&Posicao) -> Vec<Lance>; 2] = [capturas_em_ordem, |_| Vec::new()];
 
 /// Como tirar as capturas que não rendem.
 type PodaDasCapturas = fn(&Posicao, Vec<Lance>, i32, Janela) -> Vec<Lance>;
@@ -911,7 +944,7 @@ fn pensar(
 /// Aprofunda rodada a rodada; os ajudantes de número ímpar olham um meio-lance a mais (v14 R4).
 fn aprofundar(mente: &mut Mente, posicao: &Posicao, a_mais: u8) -> Reflexao {
     let ajustes = mente.ajustes;
-    let legais = posicao.lances_legais();
+    let legais = (ajustes.geracao.lances)(posicao);
     let inicio = (
         legais.clone(),
         Reflexao {
@@ -1105,6 +1138,27 @@ mod testes {
 
     type Erro = Box<dyn std::error::Error>;
 
+    // v20 R4: a v20 gera os lances pelo gerador rápido; a v19 e as anteriores, pelo das regras.
+    // Os dois dão os mesmos lances, em ordens diferentes, e a ordem mostra quem gerou.
+    #[test]
+    fn cada_versao_gera_os_lances_do_seu_jeito() {
+        let inicial = Posicao::inicial();
+        let gerados = |ajustes: Ajustes| {
+            let geracao = ajustes.geracao;
+            [(geracao.lances)(&inicial), (geracao.capturas)(&inicial)]
+        };
+        let tem_lance = |ajustes: Ajustes| (ajustes.geracao.tem_lance)(&inicial);
+
+        let da_v20 = gerados(AJUSTES_DA_V20);
+        let das_regras = gerados(crate::conhecimento::nota_rapida::AJUSTES_DA_V19);
+
+        assert_eq!(da_v20, [inicial.lances_rapidos(), Vec::new()]);
+        assert_eq!(das_regras, [inicial.lances_legais(), Vec::new()]);
+        assert_ne!(da_v20[0], das_regras[0]);
+        assert_eq!(gerados(AJUSTES_DA_V8), das_regras);
+        assert!(tem_lance(AJUSTES_DA_V20) && tem_lance(AJUSTES_DA_V8));
+    }
+
     /// Busca completa até a rodada dada, sem limite de posições, sem prolongar e sem podar.
     const ATE_A_RODADA_4: Ajustes = Ajustes {
         orcamento: u64::MAX,
@@ -1121,6 +1175,7 @@ mod testes {
         passe_a_partir_de: RESTANTES_PARA_PODAR,
         tabela_funda: false,
         nucleos: 1,
+        geracao: GERACAO_DAS_REGRAS,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

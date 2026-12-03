@@ -103,7 +103,7 @@ impl Posicao {
         self.rei_atacado(self.vez)
     }
 
-    fn rei_atacado(&self, cor: Cor) -> bool {
+    pub(crate) fn rei_atacado(&self, cor: Cor) -> bool {
         self.tabuleiro
             .casa_do_rei(cor)
             .is_some_and(|casa| casa_atacada(&self.tabuleiro, casa, cor.oposta()))
@@ -126,7 +126,7 @@ impl Posicao {
     }
 
     /// Os roques cujas condições valem todas: o rei anda duas colunas para o lado da torre.
-    fn lances_de_roque(&self) -> Vec<Lance> {
+    pub(crate) fn lances_de_roque(&self) -> Vec<Lance> {
         ROQUES
             .iter()
             .filter(|roque| {
@@ -153,7 +153,11 @@ fn promove(peca: Peca, destino: Casa) -> bool {
 }
 
 /// Um lance para o destino, ou quatro (uma para cada peça) se o peão promove.
-fn lances_ate(origem: Casa, destino: Casa, promove: bool) -> impl Iterator<Item = Lance> {
+pub(crate) fn lances_ate(
+    origem: Casa,
+    destino: Casa,
+    promove: bool,
+) -> impl Iterator<Item = Lance> {
     OPCOES_DE_PROMOCAO[usize::from(promove)]
         .iter()
         .map(move |&promocao| Lance {

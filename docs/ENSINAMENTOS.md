@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v19 (a nota rápida), +129 ± 76 contra a v18 no duelo rápido. Antes: v14 (pensar com os quatro núcleos). Medida: **10 vitórias nos níveis 1 e 2**, 9 vitórias e 1 empate no nível 3, sem nenhuma derrota.
+- **Versão em jogo:** v20 (a geração rápida), +75 ± 71 contra a v19 no duelo rápido. Antes: v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -24,7 +24,8 @@ As páginas citadas são as **impressas no livro**.
 - **v15 × v14 (duelo rápido, decisão 0019):** 30 vitórias, 12 empates, 33 derrotas, −14 ± 73: pode ser sorte.
 - **v16 a v18 (aprendizado por autojogo):** a v16 é a v15 reescrita como características × pesos; a v17 (pesos aprendidos com o material solto) perdeu feio (−280 ± 101); a v18 (material do livro, o resto aprendido) empatou com a v16 (+5 ± 75).
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (o resto da busca leva 7,6 µs por posição), os finais (rei longe dos peões passados, mate com dama) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (a nota, 3,6 µs, é agora a maior conta; a chave e o lance do rei ainda são recalculados inteiros), os finais (rei longe dos peões passados, mate com dama) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -916,6 +917,29 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Antes de medir (R2):** nas mesmas 24.000 posições de partidas sorteadas, a nota da v18 leva 18,6 µs e a da v19, **5,1 µs: 3,6 vezes mais rápida**, com a mesma soma (−2.442.100). R2 cumprido (no máximo um terço).
   - **Duelo rápido v19 × v18** (2026-12-03, REGUA R16): 73 partidas, 42 vitórias, 15 empates, 16 derrotas, 67,8% dos pontos, **+129 ± 76: a v19 é mais forte**. **Conferência** (REGUA R18): v19, **38,5 centipeões perdidos por lance**, 6,0 erros e **0,8 erro grave** por partida; v18, 43,4, 7,1 e 1,0. **Erros graves** (REGUA R19): 52 em 73 partidas (trocou mal 13, deixou peça 8, levou xeque 6, outro 25), contra 73 em 70 da v18.
   - **Hipótese:** confirmada. Pensar mais rápido rendeu mais que todos os pesos novos juntos.
+- **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
+
+### v20 · A geração rápida
+
+- **Fonte:** nenhum livro: é a etapa 2 do plano da decisão 0018 (velocidade), dentro do ciclo de 10 minutos (decisão 0019), seguindo o que a v19 mostrou.
+- **Citação:** do usuário, em 2026-12-02: "vamos focar em coisas que podemos fazer com resultado rápido".
+- **Ensinamento:** nenhuma teoria nova: os mesmos lances legais, gerados pelos mapas de bits das peças, sem montar uma lista de casas para cada peça.
+- **Por quê:** medido em 27.107 posições de partidas sorteadas, com a nota da v19 já rápida: gerar os lances legais leva **7,8 µs**, gerar só as capturas (todos os lances e depois o filtro) leva **4,6 µs**, e a nota da v19, 3,8 µs. Fazer um lance custa 0,11 µs. A geração é agora a maior conta da busca.
+- **Requisitos:**
+  - R1: a geração rápida dá **os mesmos lances legais** (o mesmo conjunto) que a das regras, nas posições escolhidas (roques, en passant, promoções, cravadas, xeque duplo) e em milhares de posições de partidas sorteadas; o perft da posição inicial bate com os valores conhecidos
+    - Como verificar: `motor/src/regras/geracao_rapida.rs` → `da_os_mesmos_lances_que_as_regras` e `o_perft_rapido_bate_com_os_valores_conhecidos`
+  - R2: as capturas rápidas são exatamente os lances legais que capturam ou promovem; "tem lance legal" rápido responde igual ao das regras
+    - Como verificar: `geracao_rapida.rs` → `as_capturas_sao_as_das_regras` e `sabe_se_tem_lance_como_as_regras`
+  - R3: a geração rápida leva no máximo um terço do tempo da geração das regras nas mesmas posições (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R4: a v20 joga com a busca, a nota e os pesos da v19 e a geração rápida; as versões anteriores continuam com a geração das regras
+    - Como verificar: `motor/src/conhecimento/pensar.rs` → `cada_versao_gera_os_lances_do_seu_jeito` e `versoes.rs` → `a_v20_e_a_v19_com_a_geracao_rapida`
+- **Limites:** só a geração muda. A ordem dos lances gerados pode ser outra (a busca reordena, mas os empates podem cair em outro lance), então a v20 não escolhe sempre o mesmo lance que a v19. A conferência da cravada continua fazendo o lance e olhando o rei.
+- **Hipótese:** mais forte que a v19 no duelo rápido, e menos erros graves por partida na conferência.
+- **Medição:**
+  - **Antes de medir (R3):** nas mesmas 27.107 posições de partidas sorteadas, todos os lances legais: regras **7,86 µs**, rápida **2,42 µs (31%)**; só as capturas: 4,37 µs e **0,95 µs (22%)**; "tem lance legal": 0,72 µs e 0,35 µs. R3 cumprido (no máximo um terço). O ganho veio de três coisas: os destinos tirados dos mapas, a cravada calculada uma vez por posição (só o rei, as peças cravadas e o en passant fazem o lance para conferir) e a lista reservada de uma vez.
+  - **Duelo rápido v20 × v19** (2026-12-03, REGUA R16): 75 partidas, 37 vitórias, 17 empates, 21 derrotas, 60,7% dos pontos, **+75 ± 71: a v20 é mais forte** (por pouco, fora da margem). **Conferência** (REGUA R18): v20, **36,1 centipeões perdidos por lance**, 5,8 erros e 0,8 erro grave por partida; v19, 38,6, 6,9 e 0,9. **Erros graves** (REGUA R19): 49 em 75 partidas (trocou mal 10, deixou peça 12, levou xeque 1, outro 26).
+  - **Hipótese:** confirmada no duelo e na perda por lance; o erro grave por partida quase não mudou (0,8 contra 0,9).
 - **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
 
 ## Livros

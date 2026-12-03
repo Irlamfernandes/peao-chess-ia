@@ -6,6 +6,7 @@ pub mod cor;
 pub mod estado;
 pub mod fen;
 pub mod geracao;
+pub mod geracao_rapida;
 pub mod jogada;
 pub mod lance;
 pub mod mapas;

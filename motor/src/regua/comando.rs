@@ -586,7 +586,7 @@ mod testes {
         assert_eq!(
             erro(&["medir", "v99"]),
             Some(
-                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19)"
+                "versão desconhecida: 'v99' (conhecidas: v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20)"
                     .to_owned()
             )
         );

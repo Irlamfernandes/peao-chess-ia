@@ -1,0 +1,13 @@
+{
+  "versao": "v20",
+  "anterior": "v19",
+  "data": "2026-12-03",
+  "nome": "A geração rápida",
+  "livro": "nenhum: técnica de velocidade (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: os mesmos lances legais, gerados pelos mapas de bits das peças, com a busca, a nota e os pesos da v19.",
+  "ficha": "docs/ENSINAMENTOS.md#v20--a-geração-rápida",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-03",
+  "fontes": []
+}

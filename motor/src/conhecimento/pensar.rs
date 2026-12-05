@@ -20,6 +20,7 @@ use crate::regras::lance::Lance;
 use crate::regras::movimento::casa_atacada;
 use crate::regras::peca::TipoDePeca;
 use crate::regras::posicao::Posicao;
+use std::cell::Cell;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -62,6 +63,8 @@ pub struct Ajustes {
     pub nucleos: u8,
     /// Como gerar os lances: pelas regras, ou pelos mapas de bits (v20 R4).
     pub geracao: Geracao,
+    /// Quantos lugares tem a tabela das notas já calculadas; com zero, não guarda (v22 R1).
+    pub notas_guardadas: usize,
 }
 
 /// Como a busca gera os lances de cada posição (v20 R4).
@@ -73,6 +76,8 @@ pub struct Geracao {
     pub capturas: fn(&Posicao) -> Vec<Lance>,
     /// Existe algum lance legal?
     pub tem_lance: fn(&Posicao) -> bool,
+    /// A chave da posição, para as tabelas: a das regras, ou a rápida (v22 R1).
+    pub chave: fn(&Posicao) -> u64,
 }
 
 /// A geração das regras, com que jogam as versões até a v19.
@@ -80,6 +85,7 @@ pub const GERACAO_DAS_REGRAS: Geracao = Geracao {
     lances: Posicao::lances_legais,
     capturas: |posicao| posicao.lances_legais_que(|lance| e_captura(posicao, lance)),
     tem_lance: Posicao::tem_lance_legal,
+    chave: Posicao::chave,
 };
 
 /// A geração rápida, pelos mapas de bits (v20 R1 e R2).
@@ -87,12 +93,29 @@ pub const GERACAO_RAPIDA: Geracao = Geracao {
     lances: Posicao::lances_rapidos,
     capturas: Posicao::capturas_rapidas,
     tem_lance: Posicao::tem_lance_rapido,
+    chave: Posicao::chave,
+};
+
+/// A geração rápida com a chave rápida, das tabelas prontas (v22 R1).
+pub const GERACAO_DA_V22: Geracao = Geracao {
+    chave: Posicao::chave_rapida,
+    ..GERACAO_RAPIDA
 };
 
 /// Os ajustes com que a v20 joga: os da v19, com a geração rápida (v20 R4).
 pub const AJUSTES_DA_V20: Ajustes = Ajustes {
     geracao: GERACAO_RAPIDA,
     ..crate::conhecimento::nota_rapida::AJUSTES_DA_V19
+};
+
+/// Os lugares da tabela de notas da v22: 262.144, com 24 bytes cada (6 MB por núcleo).
+pub const LUGARES_DAS_NOTAS: usize = 1 << 18;
+
+/// Os ajustes com que a v22 joga: os da v21, guardando as notas já calculadas (v22 R4).
+pub const AJUSTES_DA_V22: Ajustes = Ajustes {
+    notas_guardadas: LUGARES_DAS_NOTAS,
+    geracao: GERACAO_DA_V22,
+    ..crate::conhecimento::nota_em_bloco::AJUSTES_DA_V21
 };
 
 /// Os ajustes com que a v8 joga.
@@ -112,6 +135,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     tabela_funda: false,
     nucleos: 1,
     geracao: GERACAO_DAS_REGRAS,
+    notas_guardadas: 0,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -303,6 +327,8 @@ struct Mente {
     terminou: Arc<AtomicBool>,
     /// Quantas posições os ajudantes visitaram (v14 R4).
     dos_ajudantes: u64,
+    /// As notas já calculadas: cada lugar guarda a chave da posição e a nota dela (v22 R1).
+    notas: Vec<Cell<Option<(u64, i32)>>>,
 }
 
 impl Mente {
@@ -352,7 +378,37 @@ impl Mente {
             matadores: [[None; 2]; ALTURAS],
             historico: vec![0; PARES_DE_CASAS],
             contra_ataques: vec![None; PARES_DE_CASAS],
+            notas: vec![Cell::new(None); ajustes.notas_guardadas],
         }
+    }
+
+    /// A nota da posição, para quem tem a vez: da tabela, se a versão guarda as notas (v22 R1).
+    fn nota(&self, posicao: &Posicao) -> i32 {
+        const JEITOS: [fn(&Mente, &Posicao) -> i32; 2] =
+            [Mente::nota_calculada, Mente::nota_guardada];
+        JEITOS[usize::from(!self.notas.is_empty())](self, posicao)
+    }
+
+    fn nota_calculada(&self, posicao: &Posicao) -> i32 {
+        (self.ajustes.avaliacao)(posicao, posicao.vez)
+    }
+
+    /// A nota guardada no lugar da chave, se for desta posição; senão, calcula e guarda.
+    fn nota_guardada(&self, posicao: &Posicao) -> i32 {
+        let chave = (self.ajustes.geracao.chave)(posicao);
+        let lugar =
+            &self.notas[usize::try_from(chave % self.notas.len() as u64).unwrap_or_default()];
+        lugar
+            .get()
+            .filter(|&(guardada, _)| guardada == chave)
+            .map_or_else(
+                || {
+                    let nota = self.nota_calculada(posicao);
+                    lugar.set(Some((chave, nota)));
+                    nota
+                },
+                |(_, nota)| nota,
+            )
     }
 
     fn esgotou(&self) -> bool {
@@ -395,7 +451,7 @@ impl Mente {
     /// Antes de tudo, o empate: ele depende da partida, não só da posição.
     fn pelos_lances(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
         const CAMINHOS: [EtapaComChave; 2] = [Mente::sem_empate, |_, _, _, _, _| 0];
-        let chave = posicao.chave();
+        let chave = (self.ajustes.geracao.chave)(posicao);
         CAMINHOS[usize::from(self.empata(posicao, chave))](self, posicao, no, janela, chave)
     }
 
@@ -423,7 +479,7 @@ impl Mente {
         ]);
         Some(posicao)
             .filter(|posicao| perto && !posicao.em_xeque())
-            .map(|posicao| (self.ajustes.avaliacao)(posicao, posicao.vez))
+            .map(|posicao| self.nota(posicao))
             .filter(|parado| parado - margem(no) >= janela.beta)
     }
 
@@ -506,7 +562,7 @@ impl Mente {
         ]);
         let sem_esperanca = Some(posicao)
             .filter(|posicao| ultimo && !posicao.em_xeque())
-            .map(|posicao| (self.ajustes.avaliacao)(posicao, posicao.vez))
+            .map(|posicao| self.nota(posicao))
             .filter(|parado| parado + margem(no) <= janela.alfa);
         let candidatos = lances
             .into_iter()
@@ -692,7 +748,7 @@ impl Mente {
             .map_or_else(
                 || sem_lance(posicao, no),
                 |posicao| {
-                    let parado = (self.ajustes.avaliacao)(posicao, posicao.vez);
+                    let parado = self.nota(posicao);
                     let gerar = [self.ajustes.geracao.capturas, |_| Vec::new()];
                     let capturas = gerar[usize::from(parado >= janela.beta)](posicao);
                     let capturas = em_ordem(posicao, capturas);
@@ -976,7 +1032,7 @@ impl Mente {
     fn sequencia(&self, depois: &Posicao) -> Vec<Lance> {
         (0..LANCES_CONTADOS)
             .scan(*depois, |posicao, _| {
-                let lance = self.consultar(posicao.chave())?.lance;
+                let lance = self.consultar((self.ajustes.geracao.chave)(posicao))?.lance;
                 *posicao = posicao.com_lance(lance);
                 Some(lance)
             })
@@ -1135,6 +1191,7 @@ mod testes {
     use crate::conhecimento::ataque_duplo::valor_do_lance_com;
     use crate::conhecimento::pacote::{CRITERIO_DA_V7, PERTO_DO_MATE};
     use crate::jogador::Relogio;
+    use crate::regras::cor::Cor;
 
     type Erro = Box<dyn std::error::Error>;
 
@@ -1159,6 +1216,83 @@ mod testes {
         assert!(tem_lance(AJUSTES_DA_V20) && tem_lance(AJUSTES_DA_V8));
     }
 
+    /// A v22 com um núcleo e um orçamento pequeno, para a busca ser sempre a mesma.
+    const V22_DE_UM_NUCLEO: Ajustes = Ajustes {
+        orcamento: 30_000,
+        nucleos: 1,
+        ..AJUSTES_DA_V22
+    };
+
+    /// As posições calmas, o lance 9 da v7 e uma posição cheia de táticas.
+    fn posicoes_variadas() -> Result<Vec<Posicao>, Erro> {
+        let kiwipete = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+        POSICOES
+            .iter()
+            .chain([&LANCE_9, &kiwipete])
+            .map(|fen| Ok(Posicao::de_fen(fen)?))
+            .collect()
+    }
+
+    // v22 R1: com as notas guardadas, a busca dá o mesmo valor e o mesmo lance.
+    #[test]
+    fn guardar_as_notas_nao_muda_a_escolha() -> Result<(), Erro> {
+        let sem_guardar = Ajustes {
+            notas_guardadas: 0,
+            ..V22_DE_UM_NUCLEO
+        };
+        let posicoes = posicoes_variadas()?;
+
+        let com: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, V22_DE_UM_NUCLEO))
+            .collect();
+        let sem: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, sem_guardar))
+            .collect();
+
+        assert_eq!(com, sem);
+        Ok(())
+    }
+
+    /// Quantas notas a nota contada calculou: só o teste da v22 R2 a usa.
+    static NOTAS_CONTADAS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+    /// A nota da v21, contando cada vez que é calculada.
+    fn nota_contada(posicao: &Posicao, eu: Cor) -> i32 {
+        NOTAS_CONTADAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        crate::conhecimento::nota_em_bloco::nota_da_v21(posicao, eu)
+    }
+
+    // v22 R2: com as notas guardadas, a mesma busca calcula menos notas.
+    #[test]
+    fn guardar_as_notas_evita_contas_repetidas() -> Result<(), Erro> {
+        let contando = Ajustes {
+            avaliacao: nota_contada,
+            ..V22_DE_UM_NUCLEO
+        };
+        let sem_guardar = Ajustes {
+            notas_guardadas: 0,
+            ..contando
+        };
+        let posicoes = posicoes_variadas()?;
+        let contar = |ajustes: Ajustes| {
+            NOTAS_CONTADAS.store(0, std::sync::atomic::Ordering::Relaxed);
+            let reflexoes: Vec<Reflexao> = posicoes
+                .iter()
+                .map(|posicao| refletir(posicao, ajustes))
+                .collect();
+            assert_eq!(reflexoes.len(), posicoes.len());
+            NOTAS_CONTADAS.load(std::sync::atomic::Ordering::Relaxed)
+        };
+
+        let com = contar(contando);
+        let sem = contar(sem_guardar);
+
+        assert!(com * 10 < sem * 9, "{com} notas com a tabela, {sem} sem");
+        Ok(())
+    }
+
     /// Busca completa até a rodada dada, sem limite de posições, sem prolongar e sem podar.
     const ATE_A_RODADA_4: Ajustes = Ajustes {
         orcamento: u64::MAX,
@@ -1176,6 +1310,7 @@ mod testes {
         tabela_funda: false,
         nucleos: 1,
         geracao: GERACAO_DAS_REGRAS,
+        notas_guardadas: 0,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

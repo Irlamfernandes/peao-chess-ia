@@ -272,8 +272,7 @@ mod testes {
         let diferente = posicoes
             .iter()
             .flat_map(|posicao| [Cor::Brancas, Cor::Pretas].map(|cor| (posicao, cor)))
-            .find(|&(posicao, cor)| nota_da_v21(posicao, cor) != nota_da_v19(posicao, cor))
-            .map(|(posicao, cor)| (posicao.para_fen(), cor));
+            .find(|&(posicao, cor)| nota_da_v21(posicao, cor) != nota_da_v19(posicao, cor));
 
         assert_eq!(diferente, None);
         Ok(())

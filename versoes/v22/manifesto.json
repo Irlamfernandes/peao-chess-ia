@@ -1,0 +1,13 @@
+{
+  "versao": "v22",
+  "anterior": "v21",
+  "data": "2026-12-04",
+  "nome": "A chave rápida e as notas guardadas",
+  "livro": "nenhum: técnica de velocidade (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: a mesma nota da v21, guardada numa tabela pela chave da posição, para não ser recalculada quando a busca volta à mesma posição, e a mesma chave calculada com os números das peças numa tabela pronta; a busca, a geração e os pesos são os da v21.",
+  "ficha": "docs/ENSINAMENTOS.md#v22--a-chave-rápida-e-as-notas-guardadas",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-04",
+  "fontes": []
+}

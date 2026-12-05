@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v21 (a nota em bloco), +136 ± 74 contra a v20 no duelo rápido. Antes: v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela no duelo rápido (pode ser sorte). Antes: v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -25,7 +25,7 @@ As páginas citadas são as **impressas no livro**.
 - **v16 a v18 (aprendizado por autojogo):** a v16 é a v15 reescrita como características × pesos; a v17 (pesos aprendidos com o material solto) perdeu feio (−280 ± 101); a v18 (material do livro, o resto aprendido) empatou com a v16 (+5 ± 75).
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (com a v21, a geração, 2,4 µs, voltou a ser a maior conta, e a nota caiu para 1,6 µs; a chave e o lance do rei ainda são recalculados inteiros), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (com a v22, a chave rápida e as notas guardadas, a geração, 2,4 µs, é a maior conta; o lance ainda refaz a posição inteira), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -962,6 +962,29 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Duelo rápido v21 × v20** (2026-12-03, REGUA R16): 83 partidas em 9 min 20 s, 50 vitórias, 14 empates, 19 derrotas, 68,7% dos pontos, **+136 ± 74: a v21 é mais forte**. **Conferência** (REGUA R18): v21, **35,0 centipeões perdidos por lance**, 5,3 erros e **0,6 erro grave** por partida; v20, 39,8, 6,2 e 0,8. **Erros graves** (REGUA R19): 52 em 83 partidas (trocou mal 10, deixou peça 10, levou xeque 8, outro 24).
   - **Hipótese:** confirmada: mais forte no duelo, menos centipeões perdidos e menos erros graves por partida. Com a nota pela metade do tempo, couberam 83 partidas nos 10 minutos (75 no duelo da v20).
 - **Situação:** proposta e aprovada em 2026-12-03 (aprovação delegada pelo usuário).
+
+### v22 · A chave rápida e as notas guardadas
+
+- **Fonte:** nenhum livro: é mais um passo de velocidade (decisão 0018, etapa 2), dentro do ciclo de 10 minutos (decisão 0019), seguindo o que a v21 mostrou.
+- **Citação:** do usuário, em 2026-12-04: "agora podemos continuar a implementação".
+- **Ensinamento:** nenhuma teoria nova: a mesma nota da v21, mas guardada numa tabela pela chave da posição, para não ser calculada de novo quando a busca volta à mesma posição; e a mesma chave, calculada com os números das peças já prontos numa tabela.
+- **Por quê:** contando as chamadas dentro de 12 buscas de verdade da v21 (um núcleo, 200 mil posições cada), a nota ainda leva **42% do tempo**: 2,34 milhões de notas, mas de só 1,26 milhão de posições diferentes. **46% das notas são contas repetidas**: a mesma posição chega por outra ordem de lances, e perto do horizonte a mesma posição é avaliada duas vezes (a poda pela nota e a poda dos lances calmos). Recalcular a nota custa 1,58 µs. **Primeira tentativa:** só a tabela de notas poupou 35% das notas, mas a busca ficou só 3% mais rápida, porque cada posição da busca das capturas passou a calcular a chave (0,27 µs, três multiplicações por peça e o tabuleiro percorrido casa a casa). Por isso a chave também entra na versão.
+- **Requisitos:**
+  - R1: a chave rápida é **igual** à chave das regras em milhares de posições de partidas sorteadas (com roques, en passant e promoções); com a tabela de notas e a chave rápida, a busca dá **o mesmo valor e o mesmo lance** que sem ela, com o mesmo orçamento de posições, em posições de abertura, de meio-jogo e táticas
+    - Como verificar: `motor/src/regras/chave.rs` → `a_chave_rapida_e_a_mesma`; `motor/src/conhecimento/pensar.rs` → `guardar_as_notas_nao_muda_a_escolha`
+  - R2: com a tabela, a busca calcula **menos notas** que sem ela, para as mesmas posições visitadas
+    - Como verificar: `pensar.rs` → `guardar_as_notas_evita_contas_repetidas`
+  - R3: a mesma busca da v21 (mesmo orçamento) leva no máximo 85% do tempo com a tabela (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R4: a v22 joga com tudo da v21, a chave rápida e a tabela de notas; as versões anteriores continuam com a chave das regras e sem a tabela
+    - Como verificar: `motor/src/versoes.rs` → `a_v22_e_a_v21_com_a_chave_rapida_e_as_notas_guardadas`
+- **Limites:** só a velocidade muda. A tabela nasce vazia a cada lance e é de cada linha de execução (não é dividida entre os núcleos); quando duas posições caem no mesmo lugar, fica a última. Num lugar, a chave inteira confere a posição, então uma nota nunca vem de outra posição (salvo duas posições com a mesma chave de 64 bits, que é raríssimo).
+- **Hipótese:** mais forte que a v21 no duelo rápido, por ver mais posições no mesmo tempo.
+- **Medição:**
+  - **Antes de medir (R3):** as mesmas 12 buscas da v21 (um núcleo, mesmo orçamento de posições), com os mesmos lances e valores: a chave rápida leva **0,060 µs** (a das regras, 0,28 µs); a tabela de 2¹⁸ lugares (6 MB por núcleo) calcula 0,93 milhão de notas em vez de 1,57 milhão; a busca inteira leva **86% do tempo** da v21. **R3 não cumprido, por pouco** (pedia no máximo 85%). Com 2¹⁶ lugares, 87%; lugares menores (16 bytes) não mudaram nada. O resto do tempo está na geração dos lances, que continua a maior conta.
+  - **Duelo rápido v22 × v21** (2026-12-04, REGUA R16): 74 partidas em 9 min 12 s, 34 vitórias, 18 empates, 22 derrotas, 58,1% dos pontos, **+57 ± 71: pode ser sorte**. **Conferência** (REGUA R18): v22, **35,2 centipeões perdidos por lance**, 5,8 erros e 0,9 erro grave por partida; v21, 36,8, 6,1 e 1,0. **Erros graves** (REGUA R19): 58 em 74 partidas (trocou mal 9, deixou peça 7, levou xeque 6, outro 36).
+  - **Hipótese:** não confirmada: o placar é a favor da v22, mas dentro da margem, e a perda por lance quase não mudou. Ganhar 14% de tempo é pouco para aparecer em 74 partidas. Fica como versão em jogo por não ser pior e ser mais rápida, mas o próximo ganho de velocidade precisa vir da geração.
+- **Situação:** proposta e aprovada em 2026-12-04 (aprovação delegada pelo usuário).
 
 ## Livros
 

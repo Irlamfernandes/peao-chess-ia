@@ -2,6 +2,9 @@
 
 import subprocess
 import sys
+import types
+from pathlib import Path
+from unittest import mock
 
 from guardiao.verificacao import (
     SUITE_DE_FORMATACAO_RUST,
@@ -40,19 +43,22 @@ class TestExecutarSuites(TesteComProjeto):
 
 
 class TestSuitesDoProjeto(TesteComProjeto):
-    def test_suite_do_motor_exige_cobertura_total(self):
+    def test_suite_do_motor_mede_a_cobertura_com_cada_teste_num_processo(self):
         self.assertIn(SUITE_DO_MOTOR, SUITES)
         self.assertEqual(SUITE_DO_MOTOR.marcador, "Cargo.toml")
-        self.assertTrue(SUITE_DO_MOTOR.comando[0].endswith("cargo"))
-        self.assertEqual(SUITE_DO_MOTOR.comando[1], "llvm-cov")
-        self.assertIn("--fail-under-lines=100", SUITE_DO_MOTOR.comando)
+        self.assertEqual(SUITE_DO_MOTOR.comando[0], sys.executable)
+        self.assertIn("guardiao.cobertura_do_motor", SUITE_DO_MOTOR.comando[-1])
 
-    def test_o_main_rs_fica_fora_da_cobertura_porque_so_liga_as_pecas(self):
-        regra = SUITE_DO_MOTOR.comando[SUITE_DO_MOTOR.comando.index("--ignore-filename-regex") + 1]
+    def test_a_suite_do_motor_chama_a_medicao_de_dentro_do_projeto(self):
+        programa = SUITE_DO_MOTOR.comando[-1]
+        chamadas = []
+        modulo = types.ModuleType("guardiao.cobertura_do_motor")
+        modulo.principal = lambda raiz: chamadas.append(raiz) or 0
 
-        self.assertRegex("motor/src/main.rs", regra)
-        self.assertNotRegex("motor/src/principal.rs", regra)
-        self.assertNotRegex("motor/src/regras/casa.rs", regra)
+        with mock.patch.dict(sys.modules, {"guardiao.cobertura_do_motor": modulo}), self.assertRaises(SystemExit):
+            exec(programa, {})
+
+        self.assertEqual(chamadas, [Path.cwd()])
 
     def test_motor_precisa_estar_formatado(self):
         self.assertIn(SUITE_DE_FORMATACAO_RUST, SUITES)

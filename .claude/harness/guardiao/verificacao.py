@@ -49,20 +49,18 @@ def localizar_cargo(procurar: Callable[[str], str | None] = shutil.which, casa: 
     return procurar("cargo") or str(casa / ".cargo" / "bin" / "cargo")
 
 
-# Roda os testes do motor com o cargo-llvm-cov (decisão 0011): mesma regra dos 100%.
-# O `main.rs` fica de fora: ele só liga a entrada, a saída e os arquivos reais às peças
-# (que têm teste), e a guarda do TDD já o trata assim (decisão 0012).
+# Roda os testes do motor com o cargo-llvm-cov (decisão 0011): mesma regra dos 100%, sem o
+# `main.rs` (decisão 0012). Cada teste roda no seu processo, para caber no ciclo de 10 minutos
+# (decisão 0019): veja `guardiao/cobertura_do_motor.py`.
+PASTA_DO_HARNESS = Path(__file__).resolve().parent.parent
 SUITE_DO_MOTOR = Suite(
     "motor (testes + cobertura 100%)",
     "Cargo.toml",
     (
-        localizar_cargo(),
-        "llvm-cov",
-        "--workspace",
-        "--quiet",
-        "--fail-under-lines=100",
-        "--ignore-filename-regex",
-        r"(^|/)main\.rs$",
+        sys.executable,
+        "-c",
+        f"import sys; from pathlib import Path; sys.path.insert(0, {str(PASTA_DO_HARNESS)!r}); "
+        "from guardiao.cobertura_do_motor import principal; sys.exit(principal(Path.cwd()))",
     ),
 )
 

@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela no duelo rápido (pode ser sorte). Antes: v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela no duelo rápido (pode ser sorte). Antes: v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -25,7 +25,7 @@ As páginas citadas são as **impressas no livro**.
 - **v16 a v18 (aprendizado por autojogo):** a v16 é a v15 reescrita como características × pesos; a v17 (pesos aprendidos com o material solto) perdeu feio (−280 ± 101); a v18 (material do livro, o resto aprendido) empatou com a v16 (+5 ± 75).
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (com a v22, a chave rápida e as notas guardadas, a geração, 2,4 µs, é a maior conta; o lance ainda refaz a posição inteira), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (depois da v23, a nota ainda leva um terço do tempo da busca e os ataques das peças que deslizam são calculados raio a raio; os passos de 12% a 14% já não aparecem no duelo, então o próximo precisa ser maior, ou medido com mais partidas), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -985,6 +985,29 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Duelo rápido v22 × v21** (2026-12-04, REGUA R16): 74 partidas em 9 min 12 s, 34 vitórias, 18 empates, 22 derrotas, 58,1% dos pontos, **+57 ± 71: pode ser sorte**. **Conferência** (REGUA R18): v22, **35,2 centipeões perdidos por lance**, 5,8 erros e 0,9 erro grave por partida; v21, 36,8, 6,1 e 1,0. **Erros graves** (REGUA R19): 58 em 74 partidas (trocou mal 9, deixou peça 7, levou xeque 6, outro 36).
   - **Hipótese:** não confirmada: o placar é a favor da v22, mas dentro da margem, e a perda por lance quase não mudou. Ganhar 14% de tempo é pouco para aparecer em 74 partidas. Fica como versão em jogo por não ser pior e ser mais rápida, mas o próximo ganho de velocidade precisa vir da geração.
 - **Situação:** proposta e aprovada em 2026-12-04 (aprovação delegada pelo usuário).
+
+### v23 · Os lances conferidos sem jogar e ordenados de uma vez
+
+- **Fonte:** nenhum livro: é mais um passo de velocidade (decisão 0018, etapa 2), dentro do ciclo de 10 minutos (decisão 0019), seguindo o que a v22 mostrou.
+- **Citação:** do usuário, em 2026-12-05: "continua".
+- **Ensinamento:** nenhuma teoria nova: os mesmos lances legais, na mesma ordem, mas conferidos sem fazer o lance (o rei não pisa em casa atacada, a peça cravada só anda na linha do rei e, em xeque, as outras peças só capturam quem dá o xeque ou se põem no caminho dele); e os lances postos na mesma ordem da v22 com uma ordenação só, em vez de duas.
+- **Por quê:** amostrando a pilha de chamadas de 8 buscas da v22 (um núcleo, 300 mil posições cada; 594 amostras pelo gdb), a ordenação dos lances leva **18,5% do tempo**: a lista é ordenada uma vez pela captura mais valiosa, recalculando a peça capturada a cada comparação, e de novo pelo grupo e pelo histórico. Como a segunda ordenação mantém a ordem dos empates, uma ordenação só pela chave composta dá a mesma ordem. A conferência do próprio rei leva **10%**: o rei, as peças cravadas e, em xeque, **todos** os lances são feitos para ver se o rei fica atacado. Num experimento fora do projeto, as duas mudanças juntas levaram a mesma busca a **84% do tempo**, com os mesmos valores.
+- **Requisitos:**
+  - R1: os lances conferidos sem jogar são **iguais e na mesma ordem** que os da geração rápida da v20, em todos os lances e só nas capturas, nas posições escolhidas (xeque simples e duplo, cravada em xeque, en passant que expõe o rei, roques, promoções) e em milhares de posições de partidas sorteadas; o perft bate com os valores conhecidos
+    - Como verificar: `motor/src/regras/geracao_rapida.rs` → `conferir_sem_jogar_da_os_mesmos_lances` e `o_perft_conferido_bate_com_os_valores_conhecidos`
+  - R2: com a ordenação de uma vez e a geração conferida, a busca dá **o mesmo valor e o mesmo lance** que a da v22, com o mesmo orçamento de posições, em posições de abertura, de meio-jogo e táticas
+    - Como verificar: `motor/src/conhecimento/pensar.rs` → `ordenar_de_uma_vez_nao_muda_a_escolha`
+  - R3: a mesma busca da v22 (mesmo orçamento) leva no máximo 88% do tempo (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R4: a v23 joga com tudo da v22, a geração conferida e a ordenação de uma vez; as versões anteriores continuam com a geração rápida e as duas ordenações
+    - Como verificar: `motor/src/versoes.rs` → `a_v23_e_a_v22_com_os_lances_conferidos_e_ordenados_de_uma_vez`
+- **Limites:** só a velocidade muda: os lances, a ordem e os valores são os mesmos da v22. O en passant e o roque ainda são conferidos fazendo o lance (são raros), e "tem lance legal?" continua como na v20, porque para no primeiro lance que serve.
+- **Hipótese:** mais forte que a v22 no duelo rápido, por ver mais posições no mesmo tempo.
+- **Medição:**
+  - **Antes de medir (R3):** as mesmas 8 buscas da v22 (um núcleo, 300 mil posições cada), cinco vezes, com os mesmos lances e valores em todas: a v23 leva de 87,5% a 90,9% do tempo, **mediana 88,2%**. **R3 não cumprido, por pouco** (pedia no máximo 88%). O experimento fora do projeto parecia dar 84%, mas, repetido lado a lado, deu o mesmo que a v23: a diferença era a máquina mais quente ou mais fria. Cada teste do R1 e do R2 foi conferido com mutações (cravada sem descontar o xeque, xeque duplo tratado como simples, rei fugindo pela linha do ataque, ordem sem o desempate, capturas sem ordem): todas fizeram o teste falhar.
+  - **Duelo rápido v23 × v22** (2026-12-05, REGUA R16): 91 partidas em 9 min 09 s, 46 vitórias, 13 empates, 32 derrotas, 57,7% dos pontos, **+54 ± 68: pode ser sorte**. **Conferência** (REGUA R18): v23, **32,4 centipeões perdidos por lance**, 5,1 erros e 0,5 erro grave por partida; v22, 34,7, 5,1 e 0,6. **Erros graves** (REGUA R19): 50 em 91 partidas (trocou mal 12, deixou peça 4, levou xeque 8, outro 26).
+  - **Hipótese:** não confirmada no duelo (a favor da v23, mas dentro da margem), como na v22: cada passo de 12% a 14% de tempo é pequeno demais para aparecer em 90 partidas. A perda por lance e o erro grave por partida caíram um pouco. Desde a v21, as duas versões de velocidade somadas levam a mesma busca a cerca de 76% do tempo.
+- **Situação:** proposta e aprovada em 2026-12-05 (aprovação delegada pelo usuário).
 
 ## Livros
 

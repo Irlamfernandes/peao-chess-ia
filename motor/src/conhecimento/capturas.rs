@@ -127,7 +127,8 @@ pub fn capturas_em_ordem(posicao: &Posicao) -> Vec<Lance> {
 }
 
 /// A ordem de uma captura: o que ganha (mais primeiro) e com que peça (menos valiosa primeiro).
-fn ordem_da_captura(posicao: &Posicao, lance: Lance) -> (Reverse<u32>, u32) {
+#[must_use]
+pub fn ordem_da_captura(posicao: &Posicao, lance: Lance) -> (Reverse<u32>, u32) {
     let capturada = posicao
         .tabuleiro
         .peca_em(lance.destino)
@@ -145,6 +146,14 @@ fn ordem_da_captura(posicao: &Posicao, lance: Lance) -> (Reverse<u32>, u32) {
 #[must_use]
 pub fn em_ordem(posicao: &Posicao, mut lances: Vec<Lance>) -> Vec<Lance> {
     lances.sort_by_key(|&lance| ordem_da_captura(posicao, lance));
+    lances
+}
+
+/// A mesma ordem de [`em_ordem`], calculando a ordem de cada lance uma vez só, e não a cada
+/// comparação (v23 R2).
+#[must_use]
+pub fn em_ordem_de_uma_vez(posicao: &Posicao, mut lances: Vec<Lance>) -> Vec<Lance> {
+    lances.sort_by_cached_key(|&lance| ordem_da_captura(posicao, lance));
     lances
 }
 

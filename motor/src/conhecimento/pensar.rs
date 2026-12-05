@@ -5,7 +5,7 @@ use crate::conhecimento::ataque_duplo::{
     INFINITO, Janela, comentario_da_sequencia, somar_aos_melhores,
 };
 use crate::conhecimento::busca_melhor::troca;
-use crate::conhecimento::capturas::{e_captura, em_ordem};
+use crate::conhecimento::capturas::{e_captura, em_ordem, em_ordem_de_uma_vez, ordem_da_captura};
 use crate::conhecimento::desenvolvimento::{descrever_desenvolvimento, que_mais_desenvolvem};
 use crate::conhecimento::mate::material_ou_mate;
 use crate::conhecimento::material::{descrever_material, saldo, valor};
@@ -21,6 +21,7 @@ use crate::regras::movimento::casa_atacada;
 use crate::regras::peca::TipoDePeca;
 use crate::regras::posicao::Posicao;
 use std::cell::Cell;
+use std::cmp::Reverse;
 use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -65,7 +66,37 @@ pub struct Ajustes {
     pub geracao: Geracao,
     /// Quantos lugares tem a tabela das notas já calculadas; com zero, não guarda (v22 R1).
     pub notas_guardadas: usize,
+    /// Como pôr os lances em ordem: em dois passos, ou de uma vez (v23 R2).
+    pub ordem: Ordem,
 }
+
+/// Como a busca põe os lances em ordem antes de olhar (v23 R2).
+#[derive(Debug, Clone, Copy)]
+pub struct Ordem {
+    /// A primeira arrumação de todos os lances: pela captura mais valiosa, ou nenhuma.
+    pub antes: fn(&Posicao, Vec<Lance>) -> Vec<Lance>,
+    /// O último critério da ordem, depois do grupo e do histórico: nenhum, ou a captura mais
+    /// valiosa.
+    pub desempate: fn(&Posicao, Lance) -> (Reverse<u32>, u32),
+    /// A ordem das capturas e das respostas ao xeque, quando os meios-lances acabam.
+    pub capturas: fn(&Posicao, Vec<Lance>) -> Vec<Lance>,
+}
+
+/// A ordem das versões até a v22: os lances arrumados pela captura mais valiosa e, depois, de
+/// novo pelo grupo e pelo histórico, mantendo a primeira arrumação nos empates.
+pub const ORDEM_EM_DOIS_PASSOS: Ordem = Ordem {
+    antes: em_ordem,
+    desempate: |_, _| (Reverse(0), 0),
+    capturas: em_ordem,
+};
+
+/// A mesma ordem, numa ordenação só: o grupo, o histórico e, por fim, a captura mais valiosa,
+/// cada critério calculado uma vez por lance (v23 R2).
+pub const ORDEM_DE_UMA_VEZ: Ordem = Ordem {
+    antes: |_, lances| lances,
+    desempate: ordem_da_captura,
+    capturas: em_ordem_de_uma_vez,
+};
 
 /// Como a busca gera os lances de cada posição (v20 R4).
 #[derive(Debug, Clone, Copy)]
@@ -118,6 +149,21 @@ pub const AJUSTES_DA_V22: Ajustes = Ajustes {
     ..crate::conhecimento::nota_em_bloco::AJUSTES_DA_V21
 };
 
+/// A geração da v23: os lances e as capturas conferidos sem jogar (v23 R1).
+pub const GERACAO_DA_V23: Geracao = Geracao {
+    lances: Posicao::lances_conferidos,
+    capturas: Posicao::capturas_conferidas,
+    ..GERACAO_DA_V22
+};
+
+/// Os ajustes com que a v23 joga: os da v22, com a geração conferida e a ordem de uma vez
+/// (v23 R4).
+pub const AJUSTES_DA_V23: Ajustes = Ajustes {
+    geracao: GERACAO_DA_V23,
+    ordem: ORDEM_DE_UMA_VEZ,
+    ..AJUSTES_DA_V22
+};
+
 /// Os ajustes com que a v8 joga.
 pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     orcamento: 200_000,
@@ -136,6 +182,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     nucleos: 1,
     geracao: GERACAO_DAS_REGRAS,
     notas_guardadas: 0,
+    ordem: ORDEM_EM_DOIS_PASSOS,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -700,7 +747,7 @@ impl Mente {
         let contra_ataque = no
             .anterior
             .and_then(|anterior| self.contra_ataques[par_de_casas(anterior)]);
-        let mut ordem = em_ordem(posicao, lances);
+        let mut ordem = (self.ajustes.ordem.antes)(posicao, lances);
         ordem.sort_by_cached_key(|&lance| {
             let lembrado = [
                 matadores.contains(&Some(lance)),
@@ -716,6 +763,7 @@ impl Mente {
             (
                 [grupo[calmo.min(2) + usize::from(calmo >= 2)], ULTIMO_GRUPO][usize::from(perde)],
                 u32::MAX - self.historico[par_de_casas(lance)],
+                (self.ajustes.ordem.desempate)(posicao, lance),
             )
         });
         ordem
@@ -734,7 +782,7 @@ impl Mente {
             .map_or_else(
                 || sem_lance(posicao, no),
                 |lances| {
-                    let ordem = em_ordem(posicao, lances);
+                    let ordem = (self.ajustes.ordem.capturas)(posicao, lances);
                     self.melhor_entre(posicao, &ordem, no.nas_capturas(), janela, -INFINITO)
                         .valor
                 },
@@ -751,7 +799,7 @@ impl Mente {
                     let parado = self.nota(posicao);
                     let gerar = [self.ajustes.geracao.capturas, |_| Vec::new()];
                     let capturas = gerar[usize::from(parado >= janela.beta)](posicao);
-                    let capturas = em_ordem(posicao, capturas);
+                    let capturas = (self.ajustes.ordem.capturas)(posicao, capturas);
                     let capturas = self.so_as_que_rendem(posicao, capturas, parado, janela);
                     self.melhor_entre(posicao, &capturas, no.nas_capturas(), janela, parado)
                         .valor
@@ -1255,6 +1303,32 @@ mod testes {
         Ok(())
     }
 
+    // v23 R2: com a geração conferida e a ordenação de uma vez, a busca dá o mesmo valor e o
+    // mesmo lance que a da v22.
+    #[test]
+    fn ordenar_de_uma_vez_nao_muda_a_escolha() -> Result<(), Erro> {
+        let v23 = Ajustes {
+            orcamento: V22_DE_UM_NUCLEO.orcamento,
+            nucleos: 1,
+            ..AJUSTES_DA_V23
+        };
+        let em_xeque = "r1bqkb1r/pppp1Bpp/2n2n2/4p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4";
+        let mut posicoes = posicoes_variadas()?;
+        posicoes.push(Posicao::de_fen(em_xeque)?);
+
+        let da_v23: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, v23))
+            .collect();
+        let da_v22: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, V22_DE_UM_NUCLEO))
+            .collect();
+
+        assert_eq!(da_v23, da_v22);
+        Ok(())
+    }
+
     /// Quantas notas a nota contada calculou: só o teste da v22 R2 a usa.
     static NOTAS_CONTADAS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -1311,6 +1385,7 @@ mod testes {
         nucleos: 1,
         geracao: GERACAO_DAS_REGRAS,
         notas_guardadas: 0,
+        ordem: ORDEM_EM_DOIS_PASSOS,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

@@ -40,6 +40,50 @@ const ULTIMA_FILEIRA: [Mapa; 2] = [0xFF00_0000_0000_0000, 0x0000_0000_0000_00FF]
 /// lista não precisa crescer aos poucos.
 const LANCES_DE_UMA_POSICAO: usize = 64;
 
+/// O que a conferência sem jogar sabe da posição (v23 R1).
+struct Guarda {
+    /// A casa do próprio rei, se houver.
+    rei: Option<Casa>,
+    /// As casas ocupadas sem o rei: fugindo pela linha de um ataque, ele não se esconde atrás
+    /// de si mesmo.
+    sem_o_rei: Mapa,
+    /// As peças cravadas no rei: só andam na linha dele.
+    cravadas: Mapa,
+    /// Aonde as outras peças podem ir: qualquer casa fora do xeque; num xeque, a casa de quem
+    /// o dá e o caminho até o rei; no xeque duplo, nenhuma (só o rei anda).
+    bloqueio: Mapa,
+}
+
+/// As duas maneiras de duas casas ficarem alinhadas: na linha reta e na diagonal.
+const ALINHAMENTOS: [fn(Casa, Mapa) -> Mapa; 2] = [ataques_em_linha, ataques_na_diagonal];
+
+/// As casas entre duas casas alinhadas, sem elas; nenhuma, se não estiverem alinhadas.
+fn entre(uma: Casa, outra: Casa) -> Mapa {
+    ALINHAMENTOS.iter().fold(0, |mapa, &alcance| {
+        let alinhadas = alcance(uma, 0) & bit(outra) != 0;
+        mapa | [0, alcance(uma, bit(outra)) & alcance(outra, bit(uma))][usize::from(alinhadas)]
+    })
+}
+
+/// A linha inteira que passa pelas duas casas, com elas.
+fn linha(uma: Casa, outra: Casa) -> Mapa {
+    ALINHAMENTOS
+        .iter()
+        .fold(bit(uma) | bit(outra), |mapa, &alcance| {
+            let alinhadas = alcance(uma, 0) & bit(outra) != 0;
+            mapa | [0, alcance(uma, 0) & alcance(outra, 0)][usize::from(alinhadas)]
+        })
+}
+
+/// A outra peça vai para onde o xeque deixa e, se cravada, não sai da linha do rei.
+fn a_salvo_pelos_mapas(guarda: &Guarda, lance: Lance) -> bool {
+    let cravada = guarda.cravadas & bit(lance.origem) != 0;
+    let caminho = guarda.rei.map_or(Mapa::MAX, |rei| {
+        [Mapa::MAX, linha(rei, lance.origem)][usize::from(cravada)]
+    });
+    bit(lance.destino) & guarda.bloqueio & caminho != 0
+}
+
 /// Para onde os lances gerados podem ir.
 #[derive(Clone, Copy)]
 struct Alvos {
@@ -61,11 +105,21 @@ impl Posicao {
     /// Os lances legais que capturam (inclusive en passant) ou promovem (v20 R2).
     #[must_use]
     pub fn capturas_rapidas(&self) -> Vec<Lance> {
-        self.legais(Alvos {
-            das_pecas: self.tabuleiro.ocupadas_por(self.vez.oposta()),
-            dos_avancos: ULTIMA_FILEIRA[self.vez.indice()],
-            roques: |_| Vec::new(),
-        })
+        self.legais(self.alvos_das_capturas())
+    }
+
+    /// Os mesmos lances de [`Posicao::lances_rapidos`], na mesma ordem, conferidos sem fazer o
+    /// lance (v23 R1).
+    #[must_use]
+    pub fn lances_conferidos(&self) -> Vec<Lance> {
+        self.conferidos(self.todos_os_alvos())
+    }
+
+    /// As mesmas capturas de [`Posicao::capturas_rapidas`], na mesma ordem, conferidas sem fazer
+    /// o lance (v23 R1).
+    #[must_use]
+    pub fn capturas_conferidas(&self) -> Vec<Lance> {
+        self.conferidos(self.alvos_das_capturas())
     }
 
     /// Existe algum lance legal? Para no primeiro (mate e afogamento, v20 R2).
@@ -83,6 +137,92 @@ impl Posicao {
             dos_avancos: Mapa::MAX,
             roques: Self::lances_de_roque,
         }
+    }
+
+    /// Só as peças adversárias e as promoções: promover conta como captura.
+    fn alvos_das_capturas(&self) -> Alvos {
+        Alvos {
+            das_pecas: self.tabuleiro.ocupadas_por(self.vez.oposta()),
+            dos_avancos: ULTIMA_FILEIRA[self.vez.indice()],
+            roques: |_| Vec::new(),
+        }
+    }
+
+    /// Os lances gerados que não deixam o próprio rei em xeque, conferidos pelos mapas (v23 R1).
+    fn conferidos(&self, alvos: Alvos) -> Vec<Lance> {
+        let guarda = self.guarda();
+        let mut lances = Vec::with_capacity(LANCES_DE_UMA_POSICAO);
+        lances.extend(
+            self.pseudolegais(alvos)
+                .filter(|&lance| self.fica_a_salvo(&guarda, lance)),
+        );
+        lances
+    }
+
+    /// O que a conferência sem jogar precisa saber da posição, calculado uma vez só.
+    fn guarda(&self) -> Guarda {
+        let ocupadas = self.tabuleiro.ocupadas();
+        let rei = self.tabuleiro.casa_do_rei(self.vez);
+        let xeque = rei.map_or(0, |rei| self.atacantes(rei, ocupadas));
+        let caminho = rei.map_or(0, |rei| {
+            casas(xeque).fold(xeque, |mapa, atacante| mapa | entre(rei, atacante))
+        });
+        let duplo = xeque & xeque.wrapping_sub(1) != 0;
+        Guarda {
+            rei,
+            sem_o_rei: ocupadas ^ rei.map_or(0, bit),
+            cravadas: rei.map_or(0, |rei| self.cravadas(rei, ocupadas)),
+            bloqueio: [Mapa::MAX, caminho, 0][usize::from(xeque != 0) + usize::from(duplo)],
+        }
+    }
+
+    /// As peças adversárias que atacam a casa, com essas casas ocupadas.
+    fn atacantes(&self, casa: Casa, ocupadas: Mapa) -> Mapa {
+        let dele = |tipo| self.tabuleiro.mapa(Peca::nova(tipo, self.vez.oposta()));
+        let dama = dele(TipoDePeca::Dama);
+        (ataques_do_peao(self.vez, casa) & dele(TipoDePeca::Peao))
+            | (saltos_do_cavalo(casa) & dele(TipoDePeca::Cavalo))
+            | (passos_do_rei(casa) & dele(TipoDePeca::Rei))
+            | (ataques_na_diagonal(casa, ocupadas) & (dele(TipoDePeca::Bispo) | dama))
+            | (ataques_em_linha(casa, ocupadas) & (dele(TipoDePeca::Torre) | dama))
+    }
+
+    /// As próprias peças que, se saírem, deixam uma torre, um bispo ou uma dama adversária
+    /// atacar o rei por uma linha nova. Em xeque, a linha do xeque já aberta não conta.
+    fn cravadas(&self, rei: Casa, ocupadas: Mapa) -> Mapa {
+        let dele = |tipo| self.tabuleiro.mapa(Peca::nova(tipo, self.vez.oposta()));
+        let dama = dele(TipoDePeca::Dama);
+        let [em_linha, na_diagonal] =
+            [dele(TipoDePeca::Torre), dele(TipoDePeca::Bispo)].map(|pecas| pecas | dama);
+        let deslizam_ate_o_rei = |ocupadas| {
+            (ataques_em_linha(rei, ocupadas) & em_linha)
+                | (ataques_na_diagonal(rei, ocupadas) & na_diagonal)
+        };
+        let ja_atacam = deslizam_ate_o_rei(ocupadas);
+        let vizinhas = (ataques_em_linha(rei, ocupadas) | ataques_na_diagonal(rei, ocupadas))
+            & self.tabuleiro.ocupadas_por(self.vez);
+        casas(vizinhas)
+            .filter(|&casa| deslizam_ate_o_rei(ocupadas ^ bit(casa)) & !ja_atacam != 0)
+            .fold(0, |mapa, casa| mapa | bit(casa))
+    }
+
+    /// O lance deixa o próprio rei a salvo? O rei confere a casa de destino; as outras peças,
+    /// o bloqueio do xeque e a linha da cravada; o en passant e o roque ainda fazem o lance.
+    fn fica_a_salvo(&self, guarda: &Guarda, lance: Lance) -> bool {
+        const JEITOS: [fn(&Posicao, &Guarda, Lance) -> bool; 3] = [
+            |_, guarda, lance| a_salvo_pelos_mapas(guarda, lance),
+            Posicao::a_salvo_o_rei,
+            |posicao, _, lance| !posicao.com_lance(lance).rei_atacado(posicao.vez),
+        ];
+        let do_rei = guarda.rei == Some(lance.origem);
+        let roque = do_rei & (lance.origem.coluna().abs_diff(lance.destino.coluna()) == 2);
+        let en_passant = self.en_passant == Some(lance.destino);
+        JEITOS[usize::from(do_rei).max(2 * usize::from(roque | en_passant))](self, guarda, lance)
+    }
+
+    /// O rei não pisa em casa atacada, nem na linha de quem o ataca por trás dele.
+    fn a_salvo_o_rei(&self, guarda: &Guarda, lance: Lance) -> bool {
+        self.atacantes(lance.destino, guarda.sem_o_rei) == 0
     }
 
     /// Os lances gerados que não deixam o próprio rei em xeque.
@@ -296,6 +436,74 @@ mod testes {
             .find(|(_, rapidas, das_regras)| rapidas != das_regras);
 
         assert_eq!(primeira_diferente, None);
+        Ok(())
+    }
+
+    /// Posições a mais para a conferência sem jogar (v23 R1): xeque com peças em volta do rei,
+    /// xeque duplo, cravada em xeque, en passant que tira quem dá o xeque, rei que foge pela
+    /// linha do xeque e uma posição sem rei.
+    const EM_XEQUE: [&str; 6] = [
+        "4k3/8/8/8/8/2b5/8/R3K2R w KQ - 0 1",
+        "4k3/8/8/8/1b6/8/4r3/R3K3 w Q - 0 1",
+        "4k3/4r3/8/8/8/8/3B4/r3K3 w - - 0 1",
+        "8/8/8/3k4/4pP2/8/8/4K3 b - f3 0 1",
+        "4r1k1/8/8/8/8/8/8/4K3 w - - 0 1",
+        "8/8/8/8/8/8/8/R6r w - - 0 1",
+    ];
+
+    /// As posições de [`posicoes`] e as de [`EM_XEQUE`].
+    fn posicoes_com_xeques() -> Result<Vec<Posicao>, Erro> {
+        let mut todas = posicoes()?;
+        for fen in EM_XEQUE {
+            todas.push(Posicao::de_fen(fen)?);
+        }
+        Ok(todas)
+    }
+
+    // v23 R1: conferidos sem jogar, os mesmos lances e as mesmas capturas, na mesma ordem.
+    #[test]
+    fn conferir_sem_jogar_da_os_mesmos_lances() -> Result<(), Erro> {
+        let posicoes = posicoes_com_xeques()?;
+
+        let primeira_diferente = posicoes
+            .iter()
+            .map(|posicao| {
+                (
+                    posicao.para_fen(),
+                    [posicao.lances_conferidos(), posicao.capturas_conferidas()],
+                    [posicao.lances_rapidos(), posicao.capturas_rapidas()],
+                )
+            })
+            .find(|(_, conferidos, rapidos)| conferidos != rapidos);
+        let em_xeque = posicoes.iter().filter(|posicao| posicao.em_xeque()).count();
+
+        assert!(em_xeque > 300, "{em_xeque}");
+        assert_eq!(primeira_diferente, None);
+        Ok(())
+    }
+
+    fn perft_conferido(posicao: &Posicao, profundidade: u32) -> u64 {
+        profundidade.checked_sub(1).map_or(1, |restante| {
+            posicao
+                .lances_conferidos()
+                .into_iter()
+                .map(|lance| perft_conferido(&posicao.com_lance(lance), restante))
+                .sum()
+        })
+    }
+
+    // v23 R1: o perft conferido sem jogar bate com os valores conhecidos.
+    #[test]
+    fn o_perft_conferido_bate_com_os_valores_conhecidos() -> Result<(), Erro> {
+        let contagens = [
+            perft_conferido(&Posicao::inicial(), 4),
+            perft_conferido(&Posicao::de_fen(POSICOES[1])?, 3),
+            perft_conferido(&Posicao::de_fen(POSICOES[2])?, 4),
+            perft_conferido(&Posicao::de_fen(POSICOES[3])?, 3),
+            perft_conferido(&Posicao::de_fen(POSICOES[4])?, 3),
+        ];
+
+        assert_eq!(contagens, [197_281, 97_862, 43_238, 9_467, 62_379]);
         Ok(())
     }
 

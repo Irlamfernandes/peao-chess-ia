@@ -1,0 +1,13 @@
+{
+  "versao": "v23",
+  "anterior": "v22",
+  "data": "2026-12-05",
+  "nome": "Os lances conferidos sem jogar e ordenados de uma vez",
+  "livro": "nenhum: técnica de velocidade (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: os mesmos lances legais da v22, na mesma ordem, conferidos sem fazer o lance (rei em casa atacada, peça cravada fora da linha do rei e, em xeque, lance que não captura nem bloqueia), e postos em ordem com uma ordenação só; a nota, os pesos e a busca são os da v22.",
+  "ficha": "docs/ENSINAMENTOS.md#v23--os-lances-conferidos-sem-jogar-e-ordenados-de-uma-vez",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-05",
+  "fontes": []
+}

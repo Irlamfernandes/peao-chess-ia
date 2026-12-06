@@ -24,11 +24,11 @@ const COLUNA_H: Mapa = COLUNA_A << 7;
 const FILEIRA_1: Mapa = 0xFF;
 
 /// As 4 casas centrais (d4, e4, d5, e5) e o centro de 16 casas (c3 a f6).
-const CENTRO: Mapa = 0x0000_0018_1800_0000;
-const CENTRO_MAIOR: Mapa = 0x0000_3C3C_3C3C_0000;
+pub(crate) const CENTRO: Mapa = 0x0000_0018_1800_0000;
+pub(crate) const CENTRO_MAIOR: Mapa = 0x0000_3C3C_3C3C_0000;
 
 /// As casas em que a soma da coluna e da fileira é par (a1, c1...), e as outras.
-const CASAS_PARES: Mapa = 0xAA55_AA55_AA55_AA55;
+pub(crate) const CASAS_PARES: Mapa = 0xAA55_AA55_AA55_AA55;
 
 /// Onde cada cor começa, para saber o que saiu de casa: `[brancas, pretas]`.
 const CAVALOS_EM_CASA: [Mapa; 2] = [0x42, 0x42 << 56];
@@ -36,18 +36,18 @@ const BISPOS_EM_CASA: [Mapa; 2] = [0x24, 0x24 << 56];
 const DAMA_EM_CASA: [Mapa; 2] = [0x08, 0x08 << 56];
 
 /// As duas primeiras fileiras de cada cor, a sétima e as casas de roque do rei (b, c, g e h).
-const DUAS_PRIMEIRAS: [Mapa; 2] = [0xFFFF, 0xFFFF << 48];
-const SETIMA: [Mapa; 2] = [FILEIRA_1 << 48, FILEIRA_1 << 8];
+pub(crate) const DUAS_PRIMEIRAS: [Mapa; 2] = [0xFFFF, 0xFFFF << 48];
+pub(crate) const SETIMA: [Mapa; 2] = [FILEIRA_1 << 48, FILEIRA_1 << 8];
 const CASAS_DE_ROQUE: [Mapa; 2] = [0xC6, 0xC6 << 56];
 
 /// As colunas d e e, onde o rei antes do final está no centro.
-const COLUNAS_DO_CENTRO: Mapa = COLUNA_A << 3 | COLUNA_A << 4;
+pub(crate) const COLUNAS_DO_CENTRO: Mapa = COLUNA_A << 3 | COLUNA_A << 4;
 
 /// O material das peças (sem peões) que ainda deixa a partida no final (v7 R9).
 const PECAS_DO_FINAL: u32 = 8;
 
 /// O material dos dois lados na posição inicial: 39 pontos cada (v6).
-const MATERIAL_INICIAL_DOS_DOIS: i32 = 78;
+pub(crate) const MATERIAL_INICIAL_DOS_DOIS: i32 = 78;
 
 /// As oito direções a partir do rei, e quem crava em cada uma (v10 R3).
 const LINHAS_DO_REI: [((i8, i8), [TipoDePeca; 2]); 8] = [
@@ -62,7 +62,7 @@ const LINHAS_DO_REI: [((i8, i8), [TipoDePeca; 2]); 8] = [
 ];
 
 /// Quantas casas há no mapa.
-const fn quantas(mapa: Mapa) -> i32 {
+pub(crate) const fn quantas(mapa: Mapa) -> i32 {
     mapa.count_ones().cast_signed()
 }
 
@@ -169,7 +169,7 @@ impl<'a> Lado<'a> {
         quantas(self.cavalos & CAVALOS_EM_CASA[cor]) + quantas(self.bispos & BISPOS_EM_CASA[cor])
     }
 
-    fn menores_desenvolvidas(&self) -> i32 {
+    pub(crate) fn menores_desenvolvidas(&self) -> i32 {
         quantas(self.menores()) - self.menores_em_casa()
     }
 
@@ -188,7 +188,7 @@ impl<'a> Lado<'a> {
             .sum()
     }
 
-    fn bispos_do_par(&self) -> i32 {
+    pub(crate) fn bispos_do_par(&self) -> i32 {
         let bispos = quantas(self.bispos);
         bispos * i32::from(bispos >= 2)
     }
@@ -202,29 +202,29 @@ impl<'a> Lado<'a> {
         quantas_em(contadas)
     }
 
-    fn damas_cedo(&self) -> i32 {
+    pub(crate) fn damas_cedo(&self) -> i32 {
         i32::from(self.menores_em_casa() >= 2)
             * quantas(self.damas & !DAMA_EM_CASA[self.cor.indice()])
     }
 
     /// O termo do rei, só na fase pedida.
-    fn do_rei(&self, termo: fn(&Self, Casa) -> i32, antes_do_final: bool) -> i32 {
+    pub(crate) fn do_rei(&self, termo: fn(&Self, Casa) -> i32, antes_do_final: bool) -> i32 {
         let na_fase = antes_do_final != self.no_final;
         i32::from(na_fase) * self.rei.map_or(0, |rei| termo(self, rei))
     }
 
-    fn rocado(&self, rei: Casa) -> bool {
+    pub(crate) fn rocado(&self, rei: Casa) -> bool {
         bit(rei) & CASAS_DE_ROQUE[self.cor.indice()] != 0
     }
 
-    fn escudo(&self, rei: Casa) -> i32 {
+    pub(crate) fn escudo(&self, rei: Casa) -> i32 {
         let na_frente = self.peoes
             & (coluna(rei.coluna()) | vizinhas(rei.coluna()))
             & duas_a_frente(self.cor, rei.fileira());
         quantas(na_frente) * i32::from(self.rocado(rei))
     }
 
-    fn distancia_ao_centro(rei: Casa) -> i32 {
+    pub(crate) fn distancia_ao_centro(rei: Casa) -> i32 {
         let distancia = |posicao: u8| 3_u8.saturating_sub(posicao).max(posicao.saturating_sub(4));
         i32::from(distancia(rei.coluna()).max(distancia(rei.fileira())))
     }
@@ -305,7 +305,7 @@ impl<'a> Lado<'a> {
         })
     }
 
-    fn dama_cedo_com_uma(&self) -> i32 {
+    pub(crate) fn dama_cedo_com_uma(&self) -> i32 {
         let fora_de_casa = [
             self.damas != 0,
             self.damas & DAMA_EM_CASA[self.cor.indice()] == 0,

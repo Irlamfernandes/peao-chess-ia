@@ -1,0 +1,13 @@
+{
+  "versao": "v24",
+  "anterior": "v23",
+  "data": "2026-12-05",
+  "nome": "A nota numa passada",
+  "livro": "nenhum: técnica de velocidade (decisões 0018, 0019 e 0021)",
+  "trechos": [],
+  "ensinamento": "Nenhuma teoria nova: as mesmas 43 características da v21, contadas numa passada só por lado, com o ataque de cada peça calculado uma vez e os peões passados uma vez para as seis fileiras; a busca, a geração e os pesos são os da v23.",
+  "ficha": "docs/ENSINAMENTOS.md#v24--a-nota-numa-passada",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-05",
+  "fontes": []
+}

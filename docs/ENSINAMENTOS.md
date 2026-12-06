@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela no duelo rápido (pode ser sorte). Antes: v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v24 (a nota numa passada), a nota em 39% do tempo da v21, a busca a 410 mil posições por segundo com um núcleo e **+50 ± 33 contra a v23** no duelo rápido com a régua mais fina. Antes: v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -26,7 +26,7 @@ As páginas citadas são as **impressas no livro**.
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
 - **Régua mais fina (2026-12-05, decisão 0021):** o duelo rápido joga cada versão com um núcleo e 8 partidas ao mesmo tempo: umas 335 partidas em 9 minutos, margem de ±33. A v23 contra a v21 deu **+78 ± 33, "A é mais forte"**: a velocidade da v22 e da v23 ajudou. Um experimento fora do projeto, a redução dos lances tardios calibrada pela profundidade, deu −0 ± 33 e não virou versão.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (com um núcleo, a busca vê cerca de 250 mil posições por segundo; depois da v23, a nota ainda leva um terço do tempo da busca e os ataques das peças que deslizam são calculados raio a raio; os passos de 12% a 14% já não aparecem no duelo, então o próximo precisa ser maior, ou medido com mais partidas), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (depois da v24, com um núcleo, a busca vê cerca de 410 mil posições por segundo; a geração dos lances e a ordenação são agora as maiores contas; compilar com otimização entre módulos e com as instruções do processador daria uns 10% a mais para todas as versões), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -1009,6 +1009,27 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Duelo rápido v23 × v22** (2026-12-05, REGUA R16): 91 partidas em 9 min 09 s, 46 vitórias, 13 empates, 32 derrotas, 57,7% dos pontos, **+54 ± 68: pode ser sorte**. **Conferência** (REGUA R18): v23, **32,4 centipeões perdidos por lance**, 5,1 erros e 0,5 erro grave por partida; v22, 34,7, 5,1 e 0,6. **Erros graves** (REGUA R19): 50 em 91 partidas (trocou mal 12, deixou peça 4, levou xeque 8, outro 26).
   - **Hipótese:** não confirmada no duelo (a favor da v23, mas dentro da margem), como na v22: cada passo de 12% a 14% de tempo é pequeno demais para aparecer em 90 partidas. A perda por lance e o erro grave por partida caíram um pouco. Desde a v21, as duas versões de velocidade somadas levam a mesma busca a cerca de 76% do tempo.
 - **Situação:** proposta e aprovada em 2026-12-05 (aprovação delegada pelo usuário).
+
+### v24 · A nota numa passada
+
+- **Fonte:** nenhum livro: é mais um passo de velocidade (decisão 0018, etapa 2), dentro do ciclo de 10 minutos (decisão 0019), medido com a régua mais fina (decisão 0021).
+- **Citação:** do usuário, em 2026-12-05: "continua".
+- **Ensinamento:** nenhuma teoria nova: as mesmas 43 características da v21, contadas numa passada só por lado. Cada peça tem o ataque calculado uma vez, e dele saem as casas defendidas, as casas dos bispos e das torres, a bateria da dama com o bispo e a mira na zona do rei. Os peões passados são calculados uma vez para as seis fileiras.
+- **Por quê:** com um núcleo, a v23 vê cerca de **330 mil posições por segundo**, e a nota leva **36% do tempo** da busca (amostras do gdb). Uma nota custa **1,65 µs**, em 100 mil posições a dois lances das posições de teste. Medindo cada característica separadamente, as maiores custam de 70 a 165 ns: o ataque ao rei, as peças sem defesa, as cravadas, as casas das torres e as trocas. As outras custam uns 30 ns cada, pelas 86 chamadas indiretas (43 por lado) e pelas contas repetidas: os passados, por exemplo, são calculados seis vezes, e os ataques das mesmas peças, quatro. Uma nota "preguiçosa", que decidisse só pelo material quando a vantagem é folgada, foi medida e descartada. Em 707 mil notas da busca das capturas, ela só pouparia uns 10% com segurança, porque a nota fica a menos de 100 centipeões do material em 84% das posições.
+- **Requisitos:**
+  - R1: as características da v24 são **iguais** às da v21 nas posições escolhidas e em milhares de posições de partidas sorteadas
+    - Como verificar: `motor/src/conhecimento/nota_numa_passada.rs` → `as_caracteristicas_sao_as_da_v21`
+  - R2: a nota da v24 leva no máximo metade do tempo da nota da v21 nas mesmas posições (medido antes de medir, fora dos testes, que não usam o relógio)
+    - Como verificar: medição registrada nesta ficha
+  - R3: a v24 joga com tudo da v23 e a nota numa passada; a nota dá o mesmo valor que a da v21
+    - Como verificar: `nota_numa_passada.rs` → `a_nota_e_a_da_v21` e `motor/src/versoes.rs` → `a_v24_e_a_v23_com_a_nota_numa_passada`
+- **Limites:** só a velocidade da nota muda; o valor é o mesmo. Como a busca é guiada pelo relógio, a v24 vê mais posições no mesmo tempo e pode escolher outro lance.
+- **Hipótese:** mais forte que a v23 no duelo rápido com um núcleo (REGUA R20), por ver uns 25% a mais de posições no mesmo tempo.
+- **Medição:**
+  - **Antes de medir (R2):** nas mesmas 100 mil posições, a nota da v21 leva de 1,8 a 2,0 µs e a da v24, **0,69 a 0,81 µs (cerca de 39%)**, com a mesma soma das notas. R2 cumprido (no máximo metade). A primeira passada, que só juntava os ataques, chegou a 51%; o resto veio de contar em bloco as torres na coluna aberta e semiaberta, os cavalos no apoio e os peões na cor dos bispos, e de trocar a tabela de funções que empurra os peões por dois deslocamentos escolhidos pela cor. A busca inteira (4 posições, um núcleo, 300 mil posições cada) dá os mesmos valores e leva **77% do tempo** da v23: de cerca de 315 mil para **410 mil posições por segundo**.
+  - **Duelo rápido v24 × v23** (2026-12-05, REGUA R16 e R20, um núcleo por versão, 8 partidas ao mesmo tempo): 348 partidas, 161 vitórias, 76 empates, 111 derrotas, 57,2% dos pontos, **+50 ± 33: a v24 é mais forte**. **Conferência** (REGUA R18): v24, **33,1 centipeões perdidos por lance**, 5,4 erros e 0,5 erro grave por partida; v23, 35,2, 5,8 e 0,6. **Erros graves** (REGUA R19): 206 em 348 partidas (trocou mal 34, deixou peça 30, levou xeque 17, outro 125).
+  - **Hipótese:** confirmada: mais forte no duelo, fora da margem, e menos centipeões perdidos por lance. É a primeira versão de velocidade medida com a régua mais fina desde o começo.
+- **Situação:** proposta e aprovada em 2026-12-05 (aprovação delegada pelo usuário); medida em 2026-12-05.
 
 ## Livros
 

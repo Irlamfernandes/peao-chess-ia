@@ -63,7 +63,7 @@ const fn dos_lados(mapa: Mapa) -> Mapa {
 }
 
 /// A fileira inteira, contada do lado da cor: a primeira fileira dela é a 0.
-fn fileira_da_cor(cor: Cor, fileira: u32) -> Mapa {
+pub(crate) fn fileira_da_cor(cor: Cor, fileira: u32) -> Mapa {
     [FILEIRA_1 << (8 * fileira), FILEIRA_1 << (8 * (7 - fileira))][cor.indice()]
 }
 
@@ -128,7 +128,7 @@ fn cravadores(lado: &Lado, rei: Casa, ataques: fn(Casa, Mapa) -> Mapa, tipo: Tip
 }
 
 /// As peças cravadas contra o próprio rei: uma por cravador (v10 R3).
-fn cravadas(lado: &Lado) -> i32 {
+pub(crate) fn cravadas(lado: &Lado) -> i32 {
     lado.rei.map_or(0, |rei| {
         cravadores(lado, rei, ataques_em_linha, TipoDePeca::Torre)
             + cravadores(lado, rei, ataques_na_diagonal, TipoDePeca::Bispo)

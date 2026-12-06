@@ -21,7 +21,7 @@ use crate::regua::historico::{
 use crate::regua::medicao::{AdversarioEmParalelo, Condicoes, Medicao, Retomada, medir};
 use crate::regua::pgn::{Origem, pgn};
 use crate::regua::placar::{PARTIDAS_POR_NIVEL, Placar, nivel_vencido};
-use crate::versoes::{Fabrica, fabrica_da_versao, versoes_conhecidas};
+use crate::versoes::{Fabrica, fabrica_da_versao, fabrica_de_um_nucleo, versoes_conhecidas};
 
 /// Como usar o comando.
 const USO: &str = "uso: peao medir <versão> [partidas por nível]";
@@ -143,6 +143,11 @@ const USO_DO_RAPIDO: &str = "uso: peao rapido <versão A> <versão B> [pares de 
 /// Quantos milissegundos cada lance pode levar no duelo rápido (REGUA R16).
 const MILISSEGUNDOS_POR_LANCE: u64 = 100;
 
+/// Quantas partidas do duelo rápido jogam ao mesmo tempo: uma por linha de execução, já que
+/// cada versão pensa com um núcleo só e, em cada partida, só um lado pensa de cada vez
+/// (REGUA R20).
+const PARTIDAS_DO_RAPIDO: usize = LINHAS_DO_NOTEBOOK;
+
 /// Depois de quanto tempo, em milissegundos, nenhuma partida nova começa: 9 minutos, para as
 /// que estão em jogo terminarem antes dos 10 (REGUA R16).
 pub(crate) const PARAR_DE_COMECAR_EM: u64 = 9 * 60 * 1_000;
@@ -152,7 +157,12 @@ pub(crate) const PARAR_DE_COMECAR_EM: u64 = 9 * 60 * 1_000;
 /// # Errors
 /// Uma mensagem em português quando falta uma versão, ela não existe ou o número é inválido.
 pub fn pedido_de_duelo_rapido(argumentos: &[String]) -> Result<PedidoDeDuelo, String> {
-    pedido_com(argumentos, USO_DO_RAPIDO, PARES_DO_RAPIDO)
+    let pedido = pedido_com(argumentos, USO_DO_RAPIDO, PARES_DO_RAPIDO)?;
+    // Cada versão com um núcleo só, para caberem mais partidas ao mesmo tempo (REGUA R20).
+    let versoes = pedido
+        .versoes
+        .map(|(nome, fabrica)| (nome.clone(), fabrica_de_um_nucleo(&nome).unwrap_or(fabrica)));
+    Ok(PedidoDeDuelo { versoes, ..pedido })
 }
 
 /// Lê as duas versões e os pares, com o uso e o número padrão de cada comando.
@@ -180,7 +190,15 @@ pub fn duelar_e_relatar(
     let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
     let partidas = 2 * pedido.pares;
     let cabecalho = format!("Duelo: {nome_a} (A) contra {nome_b} (B), {partidas} partidas");
-    duelar_no_ritmo(pedido, semente, SEM_PRESSA, &cabecalho, saida).map(|_| ())
+    let simultaneas = partidas_simultaneas(&pedido.versoes.clone().map(|(_, fabrica)| fabrica));
+    duelar_no_ritmo(
+        pedido,
+        (semente, simultaneas),
+        SEM_PRESSA,
+        &cabecalho,
+        saida,
+    )
+    .map(|_| ())
 }
 
 /// O duelo rápido: 100 ms por lance e nenhuma partida nova depois de 9 minutos (REGUA R16).
@@ -198,14 +216,15 @@ pub fn duelar_rapido_e_relatar(
     let [(nome_a, _), (nome_b, _)] = &pedido.versoes;
     let cabecalho = format!(
         "Duelo rápido: {nome_a} (A) contra {nome_b} (B), {MILISSEGUNDOS_POR_LANCE} ms por lance, \
-         até 10 minutos"
+         um núcleo por versão, {PARTIDAS_DO_RAPIDO} partidas ao mesmo tempo, até 10 minutos"
     );
     let ritmo = Ritmo {
         agora,
         por_lance: Some(MILISSEGUNDOS_POR_LANCE),
         parar_em: agora() + PARAR_DE_COMECAR_EM,
     };
-    duelar_no_ritmo(pedido, semente, ritmo, &cabecalho, saida)?
+    let jogo = (semente, PARTIDAS_DO_RAPIDO);
+    duelar_no_ritmo(pedido, jogo, ritmo, &cabecalho, saida)?
         .iter()
         .enumerate()
         .try_for_each(|(numero, desfecho)| {
@@ -213,11 +232,11 @@ pub fn duelar_rapido_e_relatar(
         })
 }
 
-/// Escreve o cabeçalho, joga no ritmo dado, relata cada partida, termina com o veredito e
-/// devolve as partidas jogadas.
+/// Escreve o cabeçalho, joga no ritmo dado, com tantas partidas ao mesmo tempo, relata cada
+/// partida, termina com o veredito e devolve as partidas jogadas.
 fn duelar_no_ritmo(
     pedido: &PedidoDeDuelo,
-    semente: u64,
+    (semente, simultaneas): (u64, usize),
     ritmo: Ritmo,
     cabecalho: &str,
     saida: &mut dyn Write,
@@ -229,7 +248,7 @@ fn duelar_no_ritmo(
         versao_b,
         pares: pedido.pares,
         semente,
-        simultaneas: partidas_simultaneas(&[versao_a, versao_b]),
+        simultaneas,
         ritmo,
     };
     let mut mostrar = |linha: &str| {
@@ -664,6 +683,17 @@ mod testes {
         Ok(())
     }
 
+    // REGUA R20: no duelo rápido, cada versão joga com um núcleo só, mesmo as de vários.
+    #[test]
+    fn o_duelo_rapido_usa_cada_versao_com_um_nucleo() -> Result<(), String> {
+        let pedido = pedido_de_duelo_rapido(&argumentos(&["rapido", "v23", "v15"]))?;
+
+        let nucleos = pedido.versoes.map(|(_, criar)| criar(0).nucleos());
+
+        assert_eq!(nucleos, [1, 1]);
+        Ok(())
+    }
+
     /// Um relógio que anda um minuto cada vez que é consultado.
     static RELOGIO_DE_MINUTOS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -686,11 +716,10 @@ mod testes {
         let partidas = ler_partidas_guardadas(&String::from_utf8(guardadas)?);
         assert_eq!(partidas.len(), relato.matches("Partida ").count());
         assert_ne!(partidas.len(), 0);
-        assert!(
-            relato.starts_with(
-                "Duelo rápido: v0 (A) contra v0 (B), 100 ms por lance, até 10 minutos\n"
-            )
-        );
+        assert!(relato.starts_with(
+            "Duelo rápido: v0 (A) contra v0 (B), 100 ms por lance, um núcleo por versão, 8 \
+                 partidas ao mesmo tempo, até 10 minutos\n"
+        ));
         assert!(relato.contains("\nv0 contra v0: "));
         assert!(relato.lines().count() < 20);
         Ok(())

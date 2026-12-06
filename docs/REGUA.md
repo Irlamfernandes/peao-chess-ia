@@ -113,6 +113,11 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - De onde vem: o erro grave de cerca de 1 por partida, que não muda da v14 à v18; o usuário, em 2026-12-02, aprovou começar por ele ("pode ser")
   - Exemplo: "Partida 12, lance 23 de pretas: jogou Cxe4, o melhor era Td8; a resposta Bxe4 pune; perdeu 340 · deixou peça"
   - Como verificar: `motor/src/regua/erros.rs` → testes a escrever junto com o código
+- R20: **o duelo rápido com um núcleo por versão:** desde 2026-12-05, o `peao rapido vA vB` do R16 joga cada versão com **um núcleo só** e **8 partidas ao mesmo tempo**, uma por linha de execução do notebook. Os 100 ms por lance e a parada em 10 minutos não mudam. O relato começa dizendo também "um núcleo por versão, 8 partidas ao mesmo tempo"
+  - De onde vem: decisão 0021; com cerca de 80 partidas e margem de ±67, os ganhos da v22 e da v23 davam "pode ser sorte"
+  - Exemplo: v23 contra v21 joga umas 335 partidas em 10 minutos e dá +78 ± 33, "A é mais forte"
+  - Limite: o duelo mede a diferença entre as duas versões, não a força no jogo, onde elas usam os 4 núcleos; os duelos rápidos até a v23 foram medidos do jeito antigo
+  - Como verificar: `motor/src/versoes.rs` → `toda_versao_tem_a_forma_de_um_nucleo`; `motor/src/regua/comando.rs` → `o_duelo_rapido_usa_cada_versao_com_um_nucleo`, `duela_rapido_e_relata`
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

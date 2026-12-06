@@ -7,7 +7,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
 - **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v23 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
-- **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
+- **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16, com um núcleo por versão e 8 partidas ao mesmo tempo desde a decisão 0021, REGUA R20); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
   2. ~~**qualidade das jogadas**~~: `peao conferir vA vB` (REGUA R18), 1 min 31 s para 65 partidas; v15 perde 37,9 centipeões por lance e a v14, 37,1, com 1 erro grave por partida cada;
@@ -18,7 +18,8 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   7. ~~**a nota em bloco (v21)**~~: a nota na metade do tempo, +136 ± 74 contra a v20, 35,0 centipeões perdidos por lance e 0,6 erro grave por partida;
   8. ~~**a chave rápida e as notas guardadas (v22)**~~: a busca em 86% do tempo (pedia 85%), +57 ± 71 contra a v21 (pode ser sorte), 35,2 centipeões perdidos por lance;
   9. ~~**os lances conferidos sem jogar e ordenados de uma vez (v23)**~~: a busca em 88% do tempo da v22, +54 ± 68 (pode ser sorte), 32,4 centipeões perdidos por lance; a cobertura passou a caber em 10 minutos (decisão 0020);
-  10. a seguir: mais velocidade (ataques das peças que deslizam, nota), os finais e mais autojogo; depois, a rede neural pequena treinada do mesmo jeito, e as técnicas de busca que faltam (xeques nas capturas, abertura e final separados).
+  10. ~~**régua mais fina (decisão 0021, REGUA R20)**~~: o duelo rápido com um núcleo por versão e 8 partidas ao mesmo tempo joga umas 335 partidas em 9 minutos, com margem de ±33 (antes ±67); mediu a v23 contra a v21 em +78 ± 33 ("A é mais forte"). A redução dos lances tardios calibrada pela profundidade, testada fora do projeto, deu −0 ± 33 e foi descartada;
+  11. a seguir: mais velocidade (com um núcleo, a busca vê só cerca de 250 mil posições por segundo, e a nota leva 44% do tempo) (ataques das peças que deslizam, nota), os finais e mais autojogo; depois, a rede neural pequena treinada do mesmo jeito, e as técnicas de busca que faltam (xeques nas capturas, abertura e final separados).
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

@@ -94,6 +94,45 @@ pub fn fabrica_do_autojogo(nome: &str) -> Option<Fabrica> {
     que_aprende(nome).map(|&(_, _, fabrica)| fabrica)
 }
 
+/// As versões de vários núcleos que não aprendem, com um núcleo só (REGUA R20).
+const DE_UM_NUCLEO: [(&str, Fabrica); 2] = [("v14", v14_com_um_nucleo), ("v15", v15_com_um_nucleo)];
+
+/// O jogador da versão com um núcleo só, para o duelo rápido (REGUA R20): o do autojogo, o
+/// das versões de vários núcleos que não aprendem ou, até a v13, que já usam um, o de sempre.
+#[must_use]
+pub fn fabrica_de_um_nucleo(nome: &str) -> Option<Fabrica> {
+    fabrica_do_autojogo(nome)
+        .or_else(|| {
+            DE_UM_NUCLEO
+                .iter()
+                .find(|(versao, _)| *versao == nome)
+                .map(|&(_, fabrica)| fabrica)
+        })
+        .or_else(|| fabrica_da_versao(nome))
+}
+
+/// A v14 com um núcleo só, para o duelo rápido.
+fn v14_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V14
+        },
+    ))
+}
+
+/// A v15 com um núcleo só, para o duelo rápido.
+fn v15_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V15
+        },
+    ))
+}
+
 /// A v23 com um núcleo só, para o autojogo.
 fn v23_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(
@@ -508,6 +547,19 @@ mod testes {
 
         assert_eq!(nucleos, [Some(1); 8]);
         assert!(fabrica_do_autojogo("v15").is_none());
+    }
+
+    // REGUA R20: no duelo rápido, toda versão joga com um núcleo só, para caberem 8 partidas ao
+    // mesmo tempo.
+    #[test]
+    fn toda_versao_tem_a_forma_de_um_nucleo() {
+        let nucleos: Vec<Option<usize>> = VERSOES
+            .iter()
+            .map(|(nome, _)| fabrica_de_um_nucleo(nome).map(|criar| criar(0).nucleos()))
+            .collect();
+
+        assert_eq!(nucleos, vec![Some(1); VERSOES.len()]);
+        assert!(fabrica_de_um_nucleo("v99").is_none());
     }
 
     #[test]

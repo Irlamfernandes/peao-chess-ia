@@ -1,0 +1,4 @@
+# Nível de processador x86-64-v2 (decisão 0022): traz a contagem de bits numa instrução
+# (POPCNT), usada nos mapas de casas. Roda em qualquer processador x86 de 2009 para cá.
+[build]
+rustflags = ["-C", "target-cpu=x86-64-v2"]

@@ -20,3 +20,8 @@ panic = "warn"
 # O perft das regras visita milhões de posições: sem otimização os testes levam minutos.
 [profile.dev]
 opt-level = 2
+
+# O programa do jogo e dos duelos: otimização entre módulos (decisão 0022), uns 5% mais rápido.
+[profile.release]
+lto = "fat"
+codegen-units = 1

@@ -1031,6 +1031,23 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada: mais forte no duelo, fora da margem, e menos centipeões perdidos por lance. É a primeira versão de velocidade medida com a régua mais fina desde o começo.
 - **Situação:** proposta e aprovada em 2026-12-05 (aprovação delegada pelo usuário); medida em 2026-12-05.
 
+### v25 · Os pesos aprendidos da v24
+
+- **Fonte:** o autojogo da v24 (v16 R4 e R5, decisões 0018 e 0019): 3 ciclos de 10 minutos, **2.055 partidas**, 190.692 posições calmas em `dados/autojogo/v24.txt` (sha256 `9c35ed9b…5ac6`), ajustadas junto com as 48.724 da v16; pesos em `dados/ajuste/v25.txt` (sha256 `e7a92081…2aa8`, cópia de `dados/ajuste/v24-1796663504.txt`). Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-07: "continua".
+- **Ensinamento:** os mesmos 43 ensinamentos da v24, com o material do livro, e os outros 38 pesos que a experiência das partidas dela mesma sugeriu.
+- **Por quê:** a v18 ajustou os pesos com 594 partidas lentas da v16, e o sinal foi fraco (+5 ± 75). A v24 é uns 4 vezes mais rápida: em 30 minutos jogou 2.055 partidas, com o triplo de posições. Depois da v24, ajustes de busca testados fora do projeto não ajudaram: deixar de olhar os lances calmos tardios perto do horizonte deu **−136 ± 34**; podar os lances sem esperança também a 2 meios-lances do fim, **−16 ± 33**; passar a vez com um meio-lance a menos de resposta, **+12 ± 23** (duas rodadas). Uma tabela de ataques indexada por multiplicação (os números mágicos), para os raios das peças de linha, deu só uns 3% de velocidade.
+- **O ajuste:** K = 0,65; 239.416 posições (192.882 no ajuste, 46.534 na validação); erro no ajuste 0,1126 → 0,1118; **na validação 0,1097 → 0,1094** (211 rodadas). Os que mais mudaram (centipeões): duas torres na sétima −0,5 → 52,9; ponto de apoio defendido 19,6 → 42,4; peão passado na 7ª 98,0 → 119,5, na 6ª 66,8 → 83,6, na 5ª 44,8 → 57,8; rei no centro −14,2 → 0,7; rei rocado 28,1 → 14,7; bateria na coluna 21,9 → 9,2; cavalo atrás −14,5 → −2,4; peão passado na 2ª 14,2 → 2,6.
+- **Requisitos:**
+  - R1: a nota da v25 é a soma das características da v24 com os pesos de `dados/ajuste/v25.txt`, copiados para o código; o material é o do livro
+    - Como verificar: `motor/src/conhecimento/aprendidos.rs` → `os_pesos_da_v25_sao_os_do_ajuste`, `a_nota_da_v25_e_a_das_caracteristicas_com_os_pesos_novos`
+  - R2: a v25 joga com tudo da v24, só a nota muda; ela aprende por autojogo a partir dos pesos novos; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v25_e_a_v24_com_os_pesos_aprendidos`
+- **Limites:** o erro de previsão caiu pouco (0,3% na validação); as partidas do autojogo são a 25 ms por lance, mais fracas que as do duelo.
+- **Hipótese:** mais forte que a v24 no duelo rápido. Num experimento fora do projeto, com o mesmo código, duas rodadas deram +24 ± 33 e +41 ± 33 (juntas, cerca de +32 ± 23).
+- **Medição:** (a fazer)
+- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário; v16 R6: cada ajuste aceito vira uma versão).
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

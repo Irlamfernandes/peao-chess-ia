@@ -1,0 +1,24 @@
+{
+  "versao": "v25",
+  "anterior": "v24",
+  "data": "2026-12-07",
+  "nome": "Os pesos aprendidos da v24",
+  "livro": "nenhum: autojogo da v24 (decisões 0018 e 0019)",
+  "trechos": [],
+  "ensinamento": "Os 43 ensinamentos da v24; o material fica no valor do livro e o autojogo da v24 (2.055 partidas) ajusta os outros 38 pesos.",
+  "ficha": "docs/ENSINAMENTOS.md#v25--os-pesos-aprendidos-da-v24",
+  "decisao": "docs/decisoes/0019-ciclo-de-10-minutos.md",
+  "aprovada_pelo_usuario": "2026-12-07",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v24.txt",
+      "sha256": "9c35ed9bf8178195b9cec631986f3e78963567e9a25f526f936bb800177c5ac6",
+      "bytes": 11027745
+    },
+    {
+      "arquivo": "dados/ajuste/v25.txt",
+      "sha256": "e7a920819b8fe62c3bfd794502c855421e92566801c5ccb48317d49bd6b52aa8",
+      "bytes": 982
+    }
+  ]
+}

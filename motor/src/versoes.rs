@@ -3,7 +3,9 @@
 //! Cada versão nova do caderno (`docs/ENSINAMENTOS.md`) entra aqui quando é implementada.
 
 use crate::conhecimento::apoio::AJUSTES_DA_V10;
-use crate::conhecimento::aprendidos::{AJUSTES_DA_V17, AJUSTES_DA_V18, PESOS_DA_V17, PESOS_DA_V18};
+use crate::conhecimento::aprendidos::{
+    AJUSTES_DA_V17, AJUSTES_DA_V18, AJUSTES_DA_V25, PESOS_DA_V17, PESOS_DA_V18, PESOS_DA_V25,
+};
 use crate::conhecimento::ataque_duplo::VeOAtaqueDuplo;
 use crate::conhecimento::baterias::AJUSTES_DA_V15;
 use crate::conhecimento::busca_melhor::{AJUSTES_DA_V11, AJUSTES_DA_V12};
@@ -28,7 +30,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 25] = [
+const VERSOES: [(&str, Fabrica); 26] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -54,6 +56,7 @@ const VERSOES: [(&str, Fabrica); 25] = [
     ("v22", v22),
     ("v23", v23),
     ("v24", v24),
+    ("v25", v25),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -68,7 +71,7 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 9] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 10] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
@@ -78,6 +81,7 @@ const QUE_APRENDEM: [(&str, Pesos, Fabrica); 9] = [
     ("v22", PESOS_DA_V18, v22_com_um_nucleo),
     ("v23", PESOS_DA_V18, v23_com_um_nucleo),
     ("v24", PESOS_DA_V18, v24_com_um_nucleo),
+    ("v25", PESOS_DA_V25, v25_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -143,6 +147,17 @@ fn v24_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
         Ajustes {
             nucleos: 1,
             ..AJUSTES_DA_V24
+        },
+    ))
+}
+
+/// A v25 com um núcleo, para o autojogo e o duelo rápido (v25 R2).
+fn v25_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V25
         },
     ))
 }
@@ -360,6 +375,11 @@ fn v24(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V24))
 }
 
+/// A v25: a v24 com os pesos aprendidos no autojogo dela (v25 R2).
+fn v25(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V25))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -388,6 +408,7 @@ pub fn versoes_conhecidas() -> String {
 #[cfg(test)]
 mod testes {
     use super::*;
+    use crate::conhecimento::aprendidos::nota_da_v25;
     use crate::conhecimento::capturas::ordem_da_captura;
     use crate::conhecimento::nota_numa_passada::nota_da_v24;
     use crate::conhecimento::pensar::{LUGARES_DAS_NOTAS, ORDEM_DE_UMA_VEZ};
@@ -435,7 +456,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25"
         );
     }
 
@@ -542,6 +563,7 @@ mod testes {
         assert!(comentario("v21").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v23").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         assert!(comentario("v24").is_some_and(|texto| texto.starts_with("Xeque-mate")));
+        assert!(comentario("v25").is_some_and(|texto| texto.starts_with("Xeque-mate")));
         Ok(())
     }
 
@@ -557,6 +579,7 @@ mod testes {
         assert_eq!(pesos_da_versao("v22"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v23"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v24"), Some(PESOS_DA_V18));
+        assert_eq!(pesos_da_versao("v25"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
@@ -564,13 +587,13 @@ mod testes {
     #[test]
     fn no_autojogo_a_versao_usa_um_nucleo() {
         let nucleos: Vec<Option<usize>> = [
-            "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24",
+            "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25",
         ]
         .iter()
         .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
         .collect();
 
-        assert_eq!(nucleos, [Some(1); 9]);
+        assert_eq!(nucleos, [Some(1); 10]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -591,7 +614,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v24");
+        assert_eq!(nome, "v25");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -725,6 +748,32 @@ mod testes {
 
         assert_eq!(igual(v24), igual(v23));
         assert_eq!([numa_passada(v24), numa_passada(v23)], [true, false]);
+        Ok(())
+    }
+
+    // v25 R2: a v25 é a v24 com os pesos aprendidos, e aprende a partir deles.
+    #[test]
+    fn a_v25_e_a_v24_com_os_pesos_aprendidos() -> Result<(), crate::regras::fen::ErroDeFen> {
+        let [v25, v24] = [AJUSTES_DA_V25, AJUSTES_DA_V24];
+        let kiwipete = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+        let posicao = Posicao::de_fen(kiwipete)?;
+        let igual = |ajustes: Ajustes| {
+            (
+                (ajustes.geracao.chave)(&posicao),
+                (ajustes.geracao.lances)(&posicao),
+                (ajustes.geracao.capturas)(&posicao),
+                std::ptr::fn_addr_eq(ajustes.ordem.antes, ORDEM_DE_UMA_VEZ.antes),
+                ajustes.orcamento,
+                ajustes.nucleos,
+                ajustes.notas_guardadas,
+            )
+        };
+        let aprendida =
+            |ajustes: Ajustes| std::ptr::fn_addr_eq(ajustes.avaliacao, nota_da_v25 as Avaliacao);
+
+        assert_eq!(igual(v25), igual(v24));
+        assert_eq!([aprendida(v25), aprendida(v24)], [true, false]);
+        assert_eq!(pesos_da_versao("v25"), Some(PESOS_DA_V25));
         Ok(())
     }
 }

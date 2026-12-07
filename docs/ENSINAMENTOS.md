@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v24 (a nota numa passada), a nota em 39% do tempo da v21, a busca a 410 mil posições por segundo com um núcleo e **+50 ± 33 contra a v23** no duelo rápido com a régua mais fina. Antes: v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v25 (os pesos aprendidos da v24), a nota da v24 com os pesos do autojogo de 2.055 partidas: +17 ± 32 contra a v24 no duelo oficial, cerca de +27 ± 19 somando os três duelos. Antes: v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -26,7 +26,7 @@ As páginas citadas são as **impressas no livro**.
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
 - **Régua mais fina (2026-12-05, decisão 0021):** o duelo rápido joga cada versão com um núcleo e 8 partidas ao mesmo tempo: umas 335 partidas em 9 minutos, margem de ±33. A v23 contra a v21 deu **+78 ± 33, "A é mais forte"**: a velocidade da v22 e da v23 ajudou. Um experimento fora do projeto, a redução dos lances tardios calibrada pela profundidade, deu −0 ± 33 e não virou versão.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais velocidade (depois da v24, com um núcleo, a busca vê cerca de 410 mil posições por segundo; a geração dos lances e a ordenação são agora as maiores contas; desde a decisão 0022, a compilação com otimização entre módulos e o x86-64-v2 dá uns 10% a mais para todas as versões, cerca de 465 mil posições por segundo), os finais (rei longe dos peões passados, mate com dama: a caça aos erros da v21 mostrou finais de dama contra rei que não viraram mate antes dos 50 lances) e mais autojogo para o ajuste; depois, o resto da etapa 4 (abertura e final separados, mobilidade) e o aprendizado por autojogo (etapa 5).
+- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais autojogo, agora da v25, para um novo ajuste (o sinal cresce com as partidas: 594 deram +5 ± 75; 2.055 deram cerca de +27 ± 19); os finais (rei longe dos peões passados, mate com dama), que pedem páginas de livro; mais velocidade rende pouco agora (com a compilação da decisão 0022, cerca de 465 mil posições por segundo, e os números mágicos dariam só 3% a mais). Ajustes de busca testados depois da v24 não ajudaram (ficha da v25).
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -1045,8 +1045,11 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `motor/src/versoes.rs` → `a_v25_e_a_v24_com_os_pesos_aprendidos`
 - **Limites:** o erro de previsão caiu pouco (0,3% na validação); as partidas do autojogo são a 25 ms por lance, mais fracas que as do duelo.
 - **Hipótese:** mais forte que a v24 no duelo rápido. Num experimento fora do projeto, com o mesmo código, duas rodadas deram +24 ± 33 e +41 ± 33 (juntas, cerca de +32 ± 23).
-- **Medição:** (a fazer)
-- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário; v16 R6: cada ajuste aceito vira uma versão).
+- **Medição:**
+  - **Duelo rápido v25 × v24** (2026-12-07, REGUA R16 e R20, um núcleo por versão, 8 partidas ao mesmo tempo, commit `6d8f365`): 354 partidas, 150 vitórias, 71 empates, 133 derrotas, 52,4% dos pontos, **+17 ± 32: pode ser sorte**. Somado aos dois duelos do experimento com o mesmo código (+24 ± 33 e +41 ± 33): 1.039 partidas, 453 vitórias, 213 empates, 373 derrotas, 53,9% dos pontos, **cerca de +27 ± 19**. **Conferência** (REGUA R18): v25, **34,2 centipeões perdidos por lance**, 5,5 erros e 0,6 erro grave por partida; v24, 34,6, 5,3 e 0,6.
+  - **Hipótese:** confirmada só pela soma dos três duelos; a medição oficial sozinha não sai da margem, e a conferência dá um empate técnico. O ganho é pequeno, como o erro de previsão do ajuste já sugeria. É a primeira vez que os pesos aprendidos jogam melhor que os do livro e da v18.
+  - **Incidente:** um primeiro duelo oficial foi descartado porque a cobertura dos testes rodou ao mesmo tempo, disputando os núcleos.
+- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário; v16 R6: cada ajuste aceito vira uma versão); medida em 2026-12-07.
 
 ## Livros
 

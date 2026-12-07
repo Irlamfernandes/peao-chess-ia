@@ -1051,6 +1051,34 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Incidente:** um primeiro duelo oficial foi descartado porque a cobertura dos testes rodou ao mesmo tempo, disputando os núcleos.
 - **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário; v16 R6: cada ajuste aceito vira uma versão); medida em 2026-12-07.
 
+### v26 · A rede pequena
+
+- **Fonte:** o autojogo (decisões 0018, 0019, 0023 e 0024): as posições de `dados/autojogo/` com o resultado de cada partida. Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-07: "sim, como é feito a rede neural? Pode ir implementando".
+- **Ensinamento:** nenhuma teoria nova escrita por nós: uma rede pequena, que vê cada peça em cada casa, aprende com o resultado das partidas o que os 43 ensinamentos não enxergam, e corrige a nota da v25.
+- **Por quê:** a nota da v25 é uma soma de 43 itens com pesos fixos. Ela não combina itens: um peão passado vale o mesmo com o rei inimigo longe ou perto. O ajuste dos 38 pesos já mostra o limite: 2.055 partidas deram cerca de +27 ± 19, e o erro de previsão caiu só 0,3%. A rede tem uns 25 mil números para aprender, e a nuvem gera mais de um milhão de posições por rodada.
+- **A rede:** 768 entradas (12 peças × 64 casas; numa posição, só as das peças presentes ficam ligadas) → 32 neurônios escondidos, cada um a soma dos pesos das entradas ligadas mais um viés, com os negativos zerados → uma saída, a soma dos neurônios vezes os seus pesos mais um viés, em centipeões para as brancas. A nota da v26 é a nota da v25 mais essa correção.
+- **O treino:** a previsão é a mesma do ajuste dos pesos, `1 / (1 + 10^(−K·nota/400))`, com a nota da v25 mais a correção; o erro é a média de `(resultado − previsão)²`. A rede começa com os pesos da saída zerados, então começa igual à v25; os da entrada começam pequenos e sorteados com semente fixa. Ela aprende pela descida do gradiente (Adam) em lotes, uma partida em cada 5 fica para a validação, e fica a rede com o menor erro na validação. Cada posição também entra espelhada (cores trocadas, tabuleiro virado e o resultado invertido), para a rede aprender o mesmo para os dois lados.
+- **Requisitos:**
+  - R1: cada peça numa casa liga uma das 768 entradas, sempre a mesma para a mesma peça na mesma casa; a posição espelhada liga as entradas espelhadas
+    - Como verificar: `motor/src/conhecimento/rede.rs` → `cada_peca_liga_uma_entrada`, `o_espelho_liga_as_entradas_espelhadas`
+  - R2: a conta da rede: cada escondido é o viés mais a soma das entradas ligadas, com os negativos zerados; a saída é o viés mais a soma dos escondidos vezes os pesos; a rede com a saída zerada dá zero
+    - Como verificar: `rede.rs` → `a_rede_soma_as_entradas_ligadas`, `a_rede_zerada_da_zero`
+  - R3: a rede vai para um arquivo de bytes e volta igual; um arquivo do tamanho errado dá erro em português
+    - Como verificar: `rede.rs` → `a_rede_vai_e_volta_do_arquivo`, `o_arquivo_do_tamanho_errado_da_erro`
+  - R4: o treino começa igual à nota de base, aprende um padrão simples, é repetível com a mesma semente e usa cada posição também espelhada
+    - Como verificar: `motor/src/aprendizado/treino_da_rede.rs` → `a_rede_nova_nao_muda_a_nota`, `o_treino_aprende_um_padrao_simples`, `o_treino_e_repetivel`, `cada_posicao_entra_tambem_espelhada`
+  - R5: `peao treinar` lê `dados/autojogo/`, treina por até 8 minutos, relata o erro na validação antes e depois e escreve a rede num arquivo novo em `dados/rede/`
+    - Como verificar: `motor/src/aprendizado/comandos.rs` → `o_treino_relata_e_escreve_a_rede`, `o_treino_sem_posicoes_diz_o_que_rodar`
+  - R6: a v26 joga com tudo da v25; a nota é a da v25 mais a correção da rede de `motor/src/conhecimento/redes/v26.rede`, treinada com as posições de autojogo do notebook; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/conhecimento/rede.rs` → `a_rede_da_v26_e_a_do_arquivo`, `a_nota_da_v26_e_a_da_v25_mais_a_rede`; `motor/src/versoes.rs` → `a_v26_e_a_v25_com_a_rede`
+  - R7: a rodada na nuvem também treina a rede com as posições dela e guarda o arquivo junto com os outros dados
+    - Como verificar: o resumo de uma rodada do GitHub Actions depois do push
+- **Limites:** a rede é calculada inteira em cada posição (sem atualizar só o que o lance mudou), então a nota fica mais lenta e a busca vê menos posições. No notebook há só umas 240 mil posições (as da v16 e da v24): para 25 mil números, é pouco. A rede é das brancas: o espelho no treino ensina a simetria, mas não a garante.
+- **Hipótese:** incerta. Com as posições do notebook, igual à v25 ou um pouco melhor; o ganho de verdade deve vir com as rodadas da nuvem.
+- **Medição:** (a fazer)
+- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário: "pode ir implementando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

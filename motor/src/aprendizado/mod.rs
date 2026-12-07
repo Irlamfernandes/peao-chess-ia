@@ -4,3 +4,4 @@
 pub mod ajuste;
 pub mod autojogo;
 pub mod comandos;
+pub mod treino_da_rede;

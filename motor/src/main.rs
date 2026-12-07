@@ -30,7 +30,7 @@ const INTERVALO_DO_PAINEL: Duration = Duration::from_millis(150);
 type Execucao = fn(&[String], &Path) -> io::Result<()>;
 
 /// O que cada modo roda, na ordem de [`principal::Modo`].
-const MODOS: [Execucao; 9] = [
+const MODOS: [Execucao; 10] = [
     conversar_com_o_jogo,
     mostrar_o_painel,
     medir,
@@ -40,6 +40,7 @@ const MODOS: [Execucao; 9] = [
     autojogar,
     ajustar,
     procurar_erros,
+    treinar,
 ];
 
 fn main() -> io::Result<()> {
@@ -259,6 +260,27 @@ fn ajustar(argumentos: &[String], _: &Path) -> io::Result<()> {
         &mut resultado,
     )?;
     println!("Pesos novos em {}", caminho.display());
+    Ok(())
+}
+
+fn treinar(_: &[String], _: &Path) -> io::Result<()> {
+    let textos = fs::read_dir(pasta_de_dados("autojogo")?)?
+        .map(|entrada| entrada.and_then(|entrada| fs::read_to_string(entrada.path())))
+        .collect::<io::Result<Vec<String>>>()?;
+    // Uma rede nova a cada treino, com a hora no nome, sem sobrescrever as anteriores.
+    let segundos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(io::Error::other)?
+        .as_secs();
+    let caminho = pasta_de_dados("rede")?.join(format!("{segundos}.rede"));
+    let mut resultado = File::create_new(&caminho)?;
+    aprendizado::comandos::treinar_e_relatar(
+        &textos,
+        milissegundos_desde_o_inicio,
+        &mut io::stdout(),
+        &mut resultado,
+    )?;
+    println!("Rede nova em {}", caminho.display());
     Ok(())
 }
 

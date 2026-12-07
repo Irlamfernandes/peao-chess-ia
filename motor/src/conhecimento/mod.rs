@@ -21,6 +21,7 @@ pub mod pacote;
 pub mod pensar;
 pub mod pesos;
 pub mod posicional;
+pub mod rede;
 pub mod rei_seguro;
 pub mod resposta;
 pub mod tabela;

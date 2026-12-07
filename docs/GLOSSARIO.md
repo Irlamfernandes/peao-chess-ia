@@ -122,3 +122,9 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Marco | `Marco` | A primeira vez que alguma versão vence num nível |
 | Nível alcançado | `nivel_alcancado` | Maior nível do adversário de medição com ≥ 50% dos pontos (decisão 0010) |
 | Medição | `Medicao` | Uma série de partidas de uma versão contra os níveis do adversário |
+| Rede | `Rede` | A rede neural pequena da v26: entradas, escondidos e saída, com números aprendidos no autojogo |
+| Entrada da rede | `entradas` | Uma das 768 combinações de peça e casa; ligada quando aquela peça está naquela casa |
+| Escondido (neurônio) | `escondidos` | Uma soma das entradas ligadas, com os negativos zerados; cada um aprende a reparar num padrão |
+| Viés | `vies` | O número somado a um escondido ou à saída mesmo sem nenhuma entrada ligada |
+| Espelho | `espelhada` | A posição com as cores trocadas e o tabuleiro virado: o que vale para as brancas vale para as pretas |
+| Treino | `treinar` | Ajustar os números da rede pelo gradiente, para a nota prever o resultado das partidas |

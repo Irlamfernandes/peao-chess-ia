@@ -1,9 +1,12 @@
-//! Os comandos do aprendizado: `peao autojogo vN` e `peao ajustar vN` (v16 R4 e R5).
+//! Os comandos do aprendizado: `peao autojogo vN` e `peao ajustar vN` (v16 R4 e R5), e
+//! `peao treinar` (v26 R5).
 
 use std::io::{self, Write};
 
 use crate::aprendizado::ajuste::{Ajuste, Limites, ajustar, em_centipeoes, separar};
 use crate::aprendizado::autojogo::{Amostra, amostras_da_partida, ler_amostras, linha_da_amostra};
+use crate::aprendizado::treino_da_rede::{self, Treino, melhor_escala, rede_nova, treinar};
+use crate::conhecimento::aprendidos::nota_da_v25;
 use crate::conhecimento::pesos::{NOMES, Pesos, QUANTAS};
 use crate::regua::comando::{PARAR_DE_COMECAR_EM, PARES_DO_RAPIDO, fabrica_ou_erro};
 use crate::regua::duelo::{Duelo, Ritmo};
@@ -27,6 +30,16 @@ const TEMPO_DO_AJUSTE: u64 = 3 * 60 * 1_000;
 /// No máximo tantas rodadas de ajuste, e quantas sem melhorar na validação antes de parar.
 const RODADAS_DO_AJUSTE: usize = 100_000;
 const PACIENCIA: usize = 200;
+
+/// Quanto tempo o treino da rede pode levar: 8 minutos, para caber no ciclo de 10 (v26 R5).
+const TEMPO_DO_TREINO: u64 = 8 * 60 * 1_000;
+
+/// No máximo tantas rodadas de treino, e quantas sem melhorar na validação antes de parar.
+const RODADAS_DO_TREINO: usize = 1_000;
+const PACIENCIA_DO_TREINO: usize = 5;
+
+/// A semente que sorteia a rede de partida e a ordem dos exemplos.
+const SEMENTE_DO_TREINO: u64 = 26;
 
 /// Quantos pesos que mais mudaram o relato mostra.
 const PESOS_NO_RELATO: usize = 10;
@@ -150,6 +163,65 @@ pub fn ajustar_e_relatar(
         .iter()
         .zip(NOMES)
         .try_for_each(|(peso, nome)| writeln!(resultado, "{peso} {nome}"))
+}
+
+/// Treina a rede sobre a nota da v25 com as posições de autojogo, relata os erros e escreve a
+/// rede em `resultado`, em bytes (v26 R5).
+///
+/// # Errors
+/// Sem posições, a mensagem diz o que rodar antes; e os erros de escrita.
+pub fn treinar_e_relatar(
+    textos: &[String],
+    agora: fn() -> u64,
+    saida: &mut dyn Write,
+    resultado: &mut dyn Write,
+) -> io::Result<()> {
+    let amostras: Vec<Amostra> = textos
+        .iter()
+        .flat_map(|texto| ler_amostras(texto))
+        .collect();
+    (!amostras.is_empty()).then_some(()).ok_or_else(|| {
+        io::Error::other("nenhuma posição de autojogo: rode antes `peao autojogo v25`")
+    })?;
+    let [para_treinar, para_validar] = treino_da_rede::separar(&amostras, nota_da_v25);
+    let escala = melhor_escala(&para_treinar);
+    let limites = Limites {
+        agora,
+        parar_em: agora() + TEMPO_DO_TREINO,
+        rodadas: RODADAS_DO_TREINO,
+        paciencia: PACIENCIA_DO_TREINO,
+    };
+    let treino = treinar(
+        &rede_nova(SEMENTE_DO_TREINO),
+        (&para_treinar, &para_validar),
+        escala,
+        limites,
+        SEMENTE_DO_TREINO,
+    );
+    let cabecalho = format!(
+        "Treino da rede sobre a nota da v25: {} posições, {} com os espelhos \
+         ({} no treino, {} na validação), K = {}",
+        amostras.len(),
+        para_treinar.len() + para_validar.len(),
+        para_treinar.len(),
+        para_validar.len(),
+        decimal(f64::from(escala), 2)
+    );
+    writeln!(saida, "{cabecalho}")?;
+    writeln!(saida, "{}", relato_do_treino(&treino))?;
+    resultado.write_all(&treino.rede.em_bytes())
+}
+
+/// `Erro no treino: 0,1118 → 0,1091 · na validação: 0,1094 → 0,1085 (9 rodadas)`.
+fn relato_do_treino(treino: &Treino) -> String {
+    format!(
+        "Erro no treino: {} → {} · na validação: {} → {} ({} rodadas)",
+        decimal(treino.antes[0], 4),
+        decimal(treino.depois[0], 4),
+        decimal(treino.antes[1], 4),
+        decimal(treino.depois[1], 4),
+        treino.rodadas
+    )
 }
 
 /// O número com tantas casas decimais e vírgula.
@@ -298,5 +370,39 @@ mod testes {
             Err("nenhuma posição de autojogo: rode antes `peao autojogo v16`".to_owned())
         );
         Ok(())
+    }
+
+    // v26 R5: o treino relata o erro antes e depois e escreve a rede inteira.
+    #[test]
+    fn o_treino_relata_e_escreve_a_rede() -> Result<(), Erro> {
+        let posicoes = [
+            "0 1 4k3/8/8/8/8/8/8/1N2K1N1 w - - 0 1",
+            "1 0 1n2k1n1/8/8/8/8/8/8/4K3 w - - 0 1",
+            "4 0.5 4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+        ];
+        let textos = [posicoes.join("\n")];
+        let (mut saida, mut resultado) = (Vec::new(), Vec::new());
+
+        treinar_e_relatar(&textos, || 0, &mut saida, &mut resultado)?;
+
+        let relato = String::from_utf8(saida)?;
+        assert!(relato.starts_with(
+            "Treino da rede sobre a nota da v25: 3 posições, 6 com os espelhos \
+             (4 no treino, 2 na validação), K = "
+        ));
+        assert!(relato.contains("\nErro no treino: "));
+        assert_eq!(resultado.len(), crate::conhecimento::rede::BYTES_DA_REDE);
+        Ok(())
+    }
+
+    // v26 R5: sem posições, diz o que rodar antes.
+    #[test]
+    fn o_treino_sem_posicoes_diz_o_que_rodar() {
+        let erro = treinar_e_relatar(&[], || 0, &mut Vec::new(), &mut Vec::new());
+
+        assert_eq!(
+            erro.map_err(|erro| erro.to_string()),
+            Err("nenhuma posição de autojogo: rode antes `peao autojogo v25`".to_owned())
+        );
     }
 }

@@ -1,0 +1,29 @@
+{
+  "versao": "v26",
+  "anterior": "v25",
+  "data": "2026-12-07",
+  "nome": "A rede pequena",
+  "livro": "nenhum: autojogo (decisões 0018, 0019, 0023 e 0024)",
+  "trechos": [],
+  "ensinamento": "Uma rede pequena (768 entradas de peça e casa, 32 escondidos, uma saída) aprende com o resultado das partidas de autojogo uma correção para a nota da v25.",
+  "ficha": "docs/ENSINAMENTOS.md#v26--a-rede-pequena",
+  "decisao": "docs/decisoes/0023-autojogo-continuo-no-github-actions.md",
+  "aprovada_pelo_usuario": "2026-12-07",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v16.txt",
+      "sha256": "ed6472f222231cd56dcb646fe904f08dbcb615e3c8da8433e492d2f7545c12bd",
+      "bytes": 2819224
+    },
+    {
+      "arquivo": "dados/autojogo/v24.txt",
+      "sha256": "9c35ed9bf8178195b9cec631986f3e78963567e9a25f526f936bb800177c5ac6",
+      "bytes": 11027745
+    },
+    {
+      "arquivo": "motor/src/conhecimento/redes/v26.rede",
+      "sha256": "a1677b8cd30a7d10f43856c3c7526805db52fa9f0c24d2fc0b3ae13aa425dc15",
+      "bytes": 98564
+    }
+  ]
+}

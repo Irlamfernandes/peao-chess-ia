@@ -73,6 +73,18 @@ Na raiz do projeto, depois de compilar:
 
   As posições se acumulam em `dados/autojogo/`; os pesos novos ficam num arquivo novo a cada ajuste,
   `dados/ajuste/v16-<hora>.txt` (nunca por cima de um anterior), e viram a versão seguinte, medida pelo duelo rápido contra a anterior.
+- **Autojogo contínuo no GitHub (decisão 0023):** a cada 6 horas, o GitHub Actions compila a
+  `main`, mede a versão mais recente contra a anterior (3 duelos rápidos), faz autojogo dela por
+  umas 4 horas e meia e ajusta os pesos. O resumo aparece na página de cada execução (aba
+  **Actions → Autojogo contínuo**). Para trazer os dados para o notebook:
+
+  ```bash
+  gh run list --workflow autojogo.yml          # as execuções
+  gh run download <número> --dir dados/nuvem/<número>   # partidas, duelos e pesos de uma delas
+  gh workflow run autojogo.yml                 # começar uma rodada agora
+  ```
+
+  Os pesos de lá são só candidatos: viram versão no notebook, com ficha e medição.
 - A medição longa contra os níveis do Stockfish (`peao medir vN`) leva horas; rode só quando
   quiser, por exemplo à noite. Ela retoma de onde parou.
 

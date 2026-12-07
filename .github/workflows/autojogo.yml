@@ -1,0 +1,106 @@
+# Autojogo contínuo (decisão 0023): a cada 6 horas, a versão mais recente da main é medida contra
+# a anterior, joga contra ela mesma e ajusta os pesos. Os dados ficam como arquivo da execução;
+# um candidato só vira versão no notebook, com ficha e medição.
+name: Autojogo contínuo
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+# Uma rodada por vez: se uma atrasar, a próxima espera.
+concurrency:
+  group: autojogo
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  PEAO: ./target/release/peao
+  # Minutos de autojogo por rodada (ciclos de 10 minutos cada).
+  MINUTOS_DE_AUTOJOGO: 270
+
+jobs:
+  rodada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar
+        run: cargo build --release
+
+      - name: Descobrir a versão mais recente e a anterior
+        id: versoes
+        run: |
+          atual=$(printf 'uci\nquit\n' | timeout 30 "$PEAO" | sed -n 's/^id name Peao //p')
+          anterior="v$(( ${atual#v} - 1 ))"
+          echo "atual=$atual" >> "$GITHUB_OUTPUT"
+          echo "anterior=$anterior" >> "$GITHUB_OUTPUT"
+          mkdir -p dados/evolucao
+          {
+            echo "# Rodada de autojogo: $atual (commit ${GITHUB_SHA::7})"
+            echo
+            echo "Máquina: $(nproc) núcleos, $(date -u '+%Y-%m-%d %H:%M') UTC"
+            echo
+          } > dados/evolucao/resumo.md
+
+      - name: Medir a mais recente contra a anterior (3 duelos rápidos)
+        env:
+          ATUAL: ${{ steps.versoes.outputs.atual }}
+          ANTERIOR: ${{ steps.versoes.outputs.anterior }}
+        run: |
+          echo "## Duelos $ATUAL × $ANTERIOR" >> dados/evolucao/resumo.md
+          echo >> dados/evolucao/resumo.md
+          for rodada in 1 2 3; do
+            "$PEAO" rapido "$ATUAL" "$ANTERIOR" > "dados/evolucao/duelo-$rodada.txt" 2>&1
+            # Um duelo novo substitui o arquivo das partidas (REGUA R17): guarda cada um.
+            cp "dados/duelos/rapido-$ATUAL-$ANTERIOR.txt" "dados/evolucao/partidas-do-duelo-$rodada.txt"
+            echo "- $(grep ' contra ' "dados/evolucao/duelo-$rodada.txt" | tail -n 1)" >> dados/evolucao/resumo.md
+          done
+          echo >> dados/evolucao/resumo.md
+
+      - name: Autojogo da mais recente
+        env:
+          ATUAL: ${{ steps.versoes.outputs.atual }}
+        run: |
+          fim=$(( $(date +%s) + MINUTOS_DE_AUTOJOGO * 60 ))
+          ciclo=0
+          while [ "$(date +%s)" -lt "$fim" ]; do
+            ciclo=$(( ciclo + 1 ))
+            "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$ciclo.txt" 2>&1
+          done
+          partidas=$(cat dados/evolucao/autojogo-*.txt | awk '/ partidas, / { soma += $1 } END { print soma }')
+          posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt")
+          {
+            echo "## Autojogo"
+            echo
+            echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas"
+            echo
+          } >> dados/evolucao/resumo.md
+
+      - name: Ajustar os pesos
+        env:
+          ATUAL: ${{ steps.versoes.outputs.atual }}
+        run: |
+          timeout 30m "$PEAO" ajustar "$ATUAL" > dados/evolucao/ajuste.txt 2>&1
+          {
+            echo "## Ajuste"
+            echo
+            echo '```'
+            cat dados/evolucao/ajuste.txt
+            echo '```'
+          } >> dados/evolucao/resumo.md
+
+      - name: Resumo na página da execução
+        if: always()
+        run: cat dados/evolucao/resumo.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Guardar os dados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autojogo-${{ steps.versoes.outputs.atual }}-${{ github.run_id }}
+          path: dados/
+          retention-days: 90

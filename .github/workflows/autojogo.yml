@@ -1,14 +1,23 @@
-# Autojogo contínuo (decisão 0023): a cada 6 horas, a versão mais recente da main é medida contra
-# a anterior, joga contra ela mesma e ajusta os pesos. Os dados ficam como arquivo da execução;
-# um candidato só vira versão no notebook, com ficha e medição.
+# Autojogo contínuo (decisão 0023): a cada 6 horas, e a cada push que muda o motor, a versão mais
+# recente da main é medida contra a anterior, joga contra ela mesma e ajusta os pesos. Os dados
+# ficam como arquivo da execução; um candidato só vira versão no notebook, com ficha e medição.
 name: Autojogo contínuo
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "motor/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".cargo/**"
+      - ".github/workflows/autojogo.yml"
   schedule:
     - cron: "0 */6 * * *"
   workflow_dispatch:
 
-# Uma rodada por vez: se uma atrasar, a próxima espera.
+# Uma rodada por vez: a próxima espera na fila (só a mais recente). A rodada em andamento vê a
+# mudança na main e encerra o autojogo mais cedo, sem perder nada.
 concurrency:
   group: autojogo
   cancel-in-progress: false
@@ -18,6 +27,8 @@ permissions:
 
 env:
   PEAO: ./target/release/peao
+  # O que, mudando na main, pede uma rodada nova com a versão nova.
+  CAMINHOS_DO_MOTOR: motor Cargo.toml Cargo.lock .cargo .github/workflows/autojogo.yml
   # Minutos de autojogo por rodada (ciclos de 10 minutos cada).
   MINUTOS_DE_AUTOJOGO: 270
 
@@ -67,16 +78,23 @@ jobs:
         run: |
           fim=$(( $(date +%s) + MINUTOS_DE_AUTOJOGO * 60 ))
           ciclo=0
+          motivo="fim do tempo"
           while [ "$(date +%s)" -lt "$fim" ]; do
             ciclo=$(( ciclo + 1 ))
             "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$ciclo.txt" 2>&1
+            # Motor novo na main: encerra aqui, e a rodada da fila joga com ele.
+            git fetch --quiet origin main
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- $CAMINHOS_DO_MOTOR; then
+              motivo="motor novo na main ($(git rev-parse --short FETCH_HEAD))"
+              break
+            fi
           done
           partidas=$(cat dados/evolucao/autojogo-*.txt | awk '/ partidas, / { soma += $1 } END { print soma }')
           posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt")
           {
             echo "## Autojogo"
             echo
-            echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas"
+            echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas; parou por: $motivo"
             echo
           } >> dados/evolucao/resumo.md
 

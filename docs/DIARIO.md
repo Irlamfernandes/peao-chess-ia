@@ -65,4 +65,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v28, o freio mais curto:** a mesma rede com freio de ±30. Experimentos contra a v27: ±20 −3, ±30 +25 e +31, ±75 −29. Duelo oficial: **−3 ± 34**; somando os três, cerca de +18 ± 19: joga como a v27.
 - Teste instável achado: a sequência prevista no painel às vezes sai curta, porque é relida da tabela que os 4 núcleos dividem (issue #50).
 
-**Próximo passo**: uma rede que erre menos (as rodadas da nuvem com a v27 já trazem a rede treinada; testar mais tempo por lance no autojogo), para o freio poder afrouxar; o conserto da issue #50; a rede mais barata (atualizar só o que o lance muda).
+- **v29, a sequência guardada:** a busca anota a linha principal enquanto pensa; o painel não depende mais da tabela dividida pelos núcleos. O teste do programa de verdade passou 30 vezes seguidas. Duelo: −5 ± 32 contra a v28 (joga igual). O usuário preferiu não mexer na v28 já medida: a história fica certa.
+- Ideia do usuário: prever o adversário. A busca já prevê e planeja; o que falta é **conferir se acertou** (VISAO) e medir a taxa de acerto.
+
+**Próximo passo**: v30, a rede treinada com as rodadas da nuvem; v31, conferir se a previsão acertou e medir a taxa de acerto; a rede mais barata (atualizar só o que o lance muda).

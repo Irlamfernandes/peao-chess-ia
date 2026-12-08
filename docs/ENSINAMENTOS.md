@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v28 (o freio mais curto, ±30) é a mais recente e **joga como a v27** (−3 ± 34 no duelo oficial; cerca de +18 ± 19 somando três duelos). **v27 (a rede com freio)**: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25 nos experimentos. A rede, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem, corrige a nota da v25 em até meio peão. Antes: v26 (a rede pequena, treinada com 240 mil posições), −68 ± 34 contra a v25; v25 (os pesos aprendidos da v24), +17 ± 32 contra a v24, cerca de +27 ± 19 somando os três duelos do notebook. v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v29 (a sequência guardada) é a mais recente: joga como a v28 (−5 ± 32) e o painel não perde mais a sequência prevista. A v28 (o freio mais curto, ±30) **joga como a v27** (−3 ± 34 no duelo oficial; cerca de +18 ± 19 somando três duelos). **v27 (a rede com freio)**: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25 nos experimentos. A rede, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem, corrige a nota da v25 em até meio peão. Antes: v26 (a rede pequena, treinada com 240 mil posições), −68 ± 34 contra a v25; v25 (os pesos aprendidos da v24), +17 ± 32 contra a v24, cerca de +27 ± 19 somando os três duelos do notebook. v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -1142,8 +1142,11 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `motor/src/versoes.rs` → `a_v29_e_a_v28_com_a_sequencia_guardada`
 - **Limites:** se a tabela resolve uma posição no meio da linha principal, a sequência guardada para ali e é completada pela tabela, que ainda pode ter sido trocada (bem mais raro).
 - **Hipótese:** a v29 joga como a v28 (duelo: pode ser sorte), e o teste do programa de verdade deixa de falhar.
-- **Medição:** a fazer: duelo rápido oficial v29 × v28 e 30 rodadas seguidas do teste do programa de verdade.
-- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos seguir como planejamos").
+- **Medição:**
+  - **Teste do programa de verdade:** 30 rodadas seguidas, 30 passaram (antes, cerca de 1 falha em 6).
+  - **Duelo rápido v29 × v28** (2026-12-08, REGUA R16 e R20, commit `5a4aa17`): 338 partidas, 122 vitórias, 89 empates, 127 derrotas, 49,3% dos pontos, **−5 ± 32: pode ser sorte**. **Conferência** (REGUA R18): v29, 33,8 centipeões perdidos por lance, 5,6 erros e 0,6 erro grave por partida; v28, 33,7, 5,6 e 0,6.
+  - **Hipótese:** confirmada: a v29 joga como a v28, e o painel não perde mais a sequência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos seguir como planejamos"); medida em 2026-12-08.
 
 ## Livros
 

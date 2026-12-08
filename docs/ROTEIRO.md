@@ -6,7 +6,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v28 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v29 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
 - **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16, com um núcleo por versão e 8 partidas ao mesmo tempo desde a decisão 0021, REGUA R20); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
@@ -24,7 +24,8 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   13. ~~**a rede pequena (v26)**~~ e o autojogo contínuo na nuvem (decisões 0023 e 0024): a rede, o treino e o `peao treinar` prontos; com 240 mil posições ela decorou, −68 ± 34 contra a v25; com 1,7 milhão (primeira rodada da nuvem, 15.991 partidas), −44 ± 33 num experimento;
   14. ~~**a rede com freio (v27)**~~: a rede treinada com 3,7 milhões de posições (notebook e duas rodadas da nuvem) e a correção limitada a ±50: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25; o site com a evolução de cada versão (decisão 0025), com o bot em laranja e a IA em azul;
   15. ~~**o freio mais curto (v28)**~~: ±30 em vez de ±50, −3 ± 34 contra a v27 (cerca de +18 ± 19 em três duelos): entre 30 e 50 o freio quase não muda a força;
-  16. a seguir: uma rede que erre menos (mais partidas da nuvem, partidas com mais tempo por lance) para o freio poder afrouxar; a rede mais barata (atualizar só o que o lance muda); os pesos ajustados na nuvem como candidatos; os finais (com páginas de livro).
+  16. ~~**a sequência guardada (v29)**~~: a busca guarda a linha principal enquanto pensa; o teste do programa de verdade parou de falhar (issue #50); −5 ± 32 contra a v28, joga igual;
+  17. a seguir (v30): uma rede que erre menos (mais partidas da nuvem, partidas com mais tempo por lance) para o freio poder afrouxar; depois (v31), conferir se a previsão acertou (VISAO: "o que previu e se acertou") e medir a taxa de acerto; a rede mais barata (atualizar só o que o lance muda); os pesos ajustados na nuvem como candidatos; os finais (com páginas de livro).
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

@@ -111,7 +111,7 @@ fn na_frente(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
 }
 
 /// Os peões passados da cor (v7 R7).
-fn passados_da_cor(tabuleiro: &Tabuleiro, cor: Cor) -> Mapa {
+pub(crate) fn passados_da_cor(tabuleiro: &Tabuleiro, cor: Cor) -> Mapa {
     let lado = Lado::de(tabuleiro, cor, false);
     passados(&lado, &Peoes::de(&lado))
 }

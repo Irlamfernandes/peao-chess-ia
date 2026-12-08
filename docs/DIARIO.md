@@ -74,6 +74,8 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v30, a torre atrás do peão passado** (*Finais* p. 97 e 99): no final, +20 por torre atrás de um peão passado, nosso ou dele. Duelo: **+4 ± 33 contra a v29** (pode ser sorte); 33,1 centipeões perdidos por lance (a v29, 33,6); erros graves nos finais com torres de 50 para 40 (dentro do acaso).
 
 - **v31, pacote dos finais** (o usuário liberou pacotes: "se quiser colocar mais informação de uma só vez pode colocar"): o mate básico (p. 15–20), o rei que acompanha o peão (p. 97), o rei na frente do peão dele (p. 43) e a regra do quadrado (p. 49–50). Duelo: **−8 ± 32 contra a v30** (pode ser sorte); erros graves nos finais 103 (eram 98). As situações do pacote quase não aparecem: só 2 erros graves em finais de reis e peões e 7 com um rei sozinho. Lição: contar a frequência da situação nos erros antes de escolher o ensinamento.
+- Os erros graves por partida pareciam cair (v29 0,66 · v30 0,57 · v31 0,51), mas cada número veio de um duelo diferente. O duelo direto **v31 × v29** (333 partidas) deu **−1 ± 34**, com 37,8 e 38,0 centipeões por lance e 0,8 e 0,9 erro grave por partida: na mesma régua, jogam igual. A mesma v31 fez 0,51 erro grave num duelo e 0,8 no outro. Regra: só comparar versões nas mesmas partidas; a contagem de erros por tipo serve para escolher o alvo, não para medir o ganho.
+- **v32, o rei vai buscar o peão passado dele** (*Finais* p. 78 e 99): mira 52% dos erros graves de final (104 de 201 com peão passado do adversário; em 47, o melhor lance era de rei).
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

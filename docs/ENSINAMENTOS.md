@@ -1215,6 +1215,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** não confirmada. O pacote não diminuiu os erros graves nos finais nem os empates pelos 50 lances. A causa mais provável: as situações que ele ensina são raras nas partidas. Só 2 erros graves em finais só de reis e peões (onde vale a regra do quadrado) e 7 com um rei sozinho (onde vale o mate básico); a maioria dos erros dos finais está nos finais com damas ou peças menores e peões (56) e nos de torres (45). Lição: antes de escolher um ensinamento, contar quantas vezes a situação dele aparece nos erros.
 - **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("sim"); implementada e medida em 2026-12-08.
 
+### v32 · O rei vai buscar o peão passado dele
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan: cap. 3 (Finais de Dama e peão), p. 78; cap. 4 (Finais de Torre), p. 99.
+- **Citação:** "o único caminho para a vitória das brancas é levar seu Rei de volta a fim de capturar o peão-e2 e ajudar a executar o xeque-mate. A Dama não pode vencer sozinha." (p. 78); "O lado superior sempre será capaz de ganhar um tempo para aproximar seu Rei e tomar o peão passado." (p. 78); "nos Diagramas 73 e 74, os Reis aproximaram-se um do outro na briga pelo controle de casas vitais" (p. 99)
+- **Ensinamento:** no final, o rei vai na direção do peão passado do adversário, para pará-lo e tomá-lo: nem a dama nem a torre conseguem sozinhas.
+- **Por quê:** somando os erros graves de final da v30 e da v31 (`peao erros`), **104 dos 201 (52%)** aconteceram com o adversário tendo um peão passado, e em **47** deles o melhor lance era de rei. Exemplos: partida 270 (v31 × v30), dama contra o peão de e2: jogou Rd6 e Rc7, afastando o rei, quando o certo era Rd4 e Re5 (perdeu 702 e 394); partida 255, dama contra os peões de c4 e d3: jogou Df4 e De4 em vez de Re3 (perdeu 815 e 321). A v31 já sabe acompanhar o próprio peão (R2) e ficar na frente do dele (R3), mas não sabe ir atrás do peão dele quando não está na frente.
+- **Requisitos:**
+  - R1: no final, para cada peão passado dele, perco **5 por casa** de distância entre o meu rei e esse peão (contada em lances de rei); o mesmo vale para ele, com os meus peões passados
+    - De onde vem: p. 78 e 99
+    - Exemplo: em `8/8/8/8/1p6/8/8/K6k w - - 0 1`, o rei branco em a1 está a 3 casas do peão passado preto de b4: −15 para as brancas e +15 para as pretas (as brancas não têm peão passado)
+    - Como verificar: `motor/src/conhecimento/rei_contra_o_peao.rs` → `o_rei_longe_do_peao_dele_perde`, `o_rei_perto_do_peao_dele_perde_menos`, `o_peao_dele_que_nao_e_passado_nao_conta`
+  - R2: a nota da v32 é a da v31 mais o termo do R1, só no final; a v32 joga com tudo da v31 e essa nota. As versões anteriores não mudam
+    - Como verificar: `rei_contra_o_peao.rs` → `a_nota_da_v32_e_a_da_v31_mais_o_rei_contra_o_peao`, `fora_do_final_o_rei_contra_o_peao_nao_conta`; `motor/src/versoes.rs` → `a_v32_e_a_v31_com_o_rei_contra_o_peao`
+- **Limites:** não confere se o rei chega a tempo (a regra do quadrado da v31 só vale com reis e peões), nem escolhe entre dois peões passados: soma a distância até cada um. O 5 é escolha nossa, o mesmo do R2 da v31.
+- **Hipótese:** menos erros graves nos finais com peão passado do adversário (104 em 201, somando a v30 e a v31) e, entre eles, menos erros em que o melhor lance era de rei (47). No duelo contra a v31, ganho pequeno, provavelmente "pode ser sorte".
+- **Medição:** a fazer: duelo rápido v32 × v31, conferência e `peao erros v32 v31`, contando os erros graves de final com peão passado do adversário.
+- **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("vamos ir implementando mais e mais capítulos").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -1274,8 +1292,8 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Finais.pdf` (308 páginas, tem texto; 
 | Introdução | 11–14 | sim | nos finais, centralização, peças ativas e peões passados viram estratégias reais; a torre supera as peças menores (p. 13) |
 | 1. Mates básicos! | 15–40 | p. 31–32 | "leve o Rei e as outras peças para o centro" (p. 32), que o Peão já sabe (v7 R9) |
 | 2. Finais de Rei e peão | 41–76 | não | (oposição e a regra do quadrado aparecem aqui) |
-| 3. Finais de Dama e peão | 77–94 | não | |
-| 4. Finais de Torre | 95–178 | p. 95–99 e 115 | a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115 |
+| 3. Finais de Dama e peão | 77–94 | p. 77–84 | a dama não vence sozinha: o rei vai buscar o peão (p. 78, **v32**); peões das colunas a, c, f e h empatam contra a dama se o rei dela estiver longe (p. 79–82); o rei defensor na frente do peão passado (p. 83, como na v31 R3) |
+| 4. Finais de Torre | 95–178 | p. 95–99, 115 e 141 | a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115; com peão a mais, o defensor troca peões, o atacante evita trocá-los, troca as torres e avança os peões com o apoio do rei (p. 141) |
 | 5 a 9 | 179–306 | não | |
 
 ## Ideias de ensinamentos (fila, ainda sem ficha)

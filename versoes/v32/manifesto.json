@@ -1,0 +1,23 @@
+{
+  "versao": "v32",
+  "anterior": "v31",
+  "data": "2026-12-08",
+  "nome": "O rei vai buscar o peão passado dele",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 3 p. 78: o único caminho para a vitória das brancas é levar seu Rei de volta a fim de capturar o peão-e2 e ajudar a executar o xeque-mate. A Dama não pode vencer sozinha",
+    "Finais cap. 3 p. 78: o lado superior sempre será capaz de ganhar um tempo para aproximar seu Rei e tomar o peão passado",
+    "Finais cap. 4 p. 99: os Reis aproximaram-se um do outro na briga pelo controle de casas vitais"
+  ],
+  "ensinamento": "No final, o rei vai na direção do peão passado do adversário, para pará-lo e tomá-lo: nem a dama nem a torre conseguem sozinhas.",
+  "ficha": "docs/ENSINAMENTOS.md#v32--o-rei-vai-buscar-o-peão-passado-dele",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

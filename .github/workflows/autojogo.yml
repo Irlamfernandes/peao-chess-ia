@@ -111,6 +111,18 @@ jobs:
             echo '```'
           } >> dados/evolucao/resumo.md
 
+      # v26 R7: a rede também é treinada com as posições da rodada e vai junto, em dados/rede/.
+      - name: Treinar a rede
+        run: |
+          timeout 15m "$PEAO" treinar > dados/evolucao/treino.txt 2>&1
+          {
+            echo "## Treino da rede"
+            echo
+            echo '```'
+            cat dados/evolucao/treino.txt
+            echo '```'
+          } >> dados/evolucao/resumo.md
+
       - name: Resumo na página da execução
         if: always()
         run: cat dados/evolucao/resumo.md >> "$GITHUB_STEP_SUMMARY" || true

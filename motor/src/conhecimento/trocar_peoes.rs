@@ -24,7 +24,7 @@ const COM_VALOR: [TipoDePeca; 5] = [
 
 /// Os pontos de material da cor, contados pelos mapas (v1: dama 9, torre 5, bispo e cavalo 3,
 /// peão 1).
-fn material(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+pub(crate) fn material(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     COM_VALOR
         .iter()
         .map(|&tipo| {

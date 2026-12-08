@@ -1262,6 +1262,28 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** refutada: a v33 é mais fraca que a v32.
 - **Situação:** proposta e aprovada em 2026-12-08, pela autorização do usuário de seguir pelos capítulos ("vamos ir implementando mais e mais capítulos"); implementada e medida em 2026-12-08.
 
+### v34 · Não trocar peões, só no final de verdade
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan, cap. 4 (Finais de Torre), p. 141 (o mesmo trecho da v33).
+- **Citação:** "Os princípios a seguir orientam os finais com peão extra. • O defensor deve tentar trocar peões. • O atacante deve evitar a troca de peões." (p. 141)
+- **Ensinamento:** no final de verdade, com poucas peças, quem está à frente em material quer peões no tabuleiro, e quem está atrás quer trocá-los; quanto maior a vantagem, mais vale guardar os peões.
+- **Por quê:** a v33 tentou este ensinamento e ficou **mais fraca (−51 ± 33)**, por dois defeitos de desenho: agia em toda posição sem damas, mesmo no meio-jogo, e dava um salto de ±5 por peão no tabuleiro assim que o material deixava de ser igual (um peão a mais com 14 peões valia +70). A v34 parte da v32 (sem o termo da v33) e corrige os dois.
+- **Requisitos:**
+  - R1: o **final de verdade** é quando cada lado tem no máximo 8 pontos de peças (dama 9, torre 5, bispo e cavalo 3; sem contar os peões). Uma posição sem damas com as torres e as peças menores ainda no tabuleiro não é final de verdade
+    - De onde vem: p. 141 fala de finais de torre; o limite de 8 pontos é o da v7 R9, sem a regra "sem damas"
+    - Exemplo: `6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1` é final de verdade; `r1b1kb1r/pppppppp/2n2n2/8/8/2N2N2/PPPPPPPP/R1B1KB1R w - - 0 1` (sem damas) não é
+    - Como verificar: `motor/src/conhecimento/guardar_peoes.rs` → `com_poucas_pecas_e_final_de_verdade`, `sem_damas_mas_com_muitas_pecas_nao_e`
+  - R2: no final de verdade, o termo vale **2 × a vantagem de material (limitada a 3) × os peões no tabuleiro** (dos dois lados), a favor de quem está à frente; com material igual, 0
+    - De onde vem: p. 141; o 2 e o limite de 3 são escolha nossa, para que um peão a mais não salte a nota
+    - Exemplo: torre e 3 peões contra torre e 2 peões (vantagem 1, 5 peões): +10 para quem está à frente; trocando um par de peões (3 peões): +6. Com uma torre a mais e 6 peões (vantagem 5, limitada a 3): +36
+    - Como verificar: `guardar_peoes.rs` → `um_peao_a_mais_vale_pouco`, `trocar_peoes_ajuda_quem_esta_atras`, `a_vantagem_conta_ate_tres`, `com_material_igual_nao_conta`
+  - R3: a nota da v34 é a da **v32** mais o termo do R2; a v34 joga com tudo da v32 e essa nota. A v33 e as anteriores não mudam
+    - Como verificar: `guardar_peoes.rs` → `a_nota_da_v34_e_a_da_v32_mais_os_peoes`, `fora_do_final_de_verdade_os_peoes_nao_contam`; `motor/src/versoes.rs` → `a_v34_e_a_v32_com_os_peoes_guardados`
+- **Limites:** não separa os peões que podem virar peão passado; não confere se os peões estão do mesmo lado do tabuleiro. Os números (2 e 3) são nossos.
+- **Hipótese:** a v34 joga pelo menos como a v32 (o termo é pequeno e só age em finais de verdade), com um ganho pequeno: "pode ser sorte" no duelo, e a soma da nuvem diz o tamanho.
+- **Medição:** a fazer: duelo rápido v34 × v32 (a melhor até aqui) e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

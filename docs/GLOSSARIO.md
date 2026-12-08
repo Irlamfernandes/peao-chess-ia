@@ -140,3 +140,5 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Quadrado do peão | `fora_do_quadrado` | O quadrado entre o peão passado e a fileira de promoção: o rei dele que não consegue entrar nele não alcança o peão (*Finais* p. 49–50, v31) |
 | Rei contra o peão | `rei_contra_o_peao` | No final, o rei que vai na direção do peão passado do adversário para pará-lo e tomá-lo (*Finais* p. 78, v32) |
 | Trocar peões | `trocar_peoes` | No final, quem está à frente em material evita trocar peões e quem está atrás procura trocá-los (*Finais* p. 141, v33) |
+| Final de verdade | `com_poucas_pecas` | Cada lado com no máximo 8 pontos de peças (sem contar os peões): o final sem o caso "sem damas" do `no_final` (v34) |
+| Guardar os peões | `guardar_peoes` | No final de verdade, quem está à frente evita trocar peões, tanto mais quanto maior a vantagem (*Finais* p. 141, v34) |

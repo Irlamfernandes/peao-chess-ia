@@ -1,0 +1,21 @@
+{
+  "versao": "v34",
+  "anterior": "v33",
+  "data": "2026-12-08",
+  "nome": "Não trocar peões, só no final de verdade",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 4 p. 141: os princípios a seguir orientam os finais com peão extra. O defensor deve tentar trocar peões. O atacante deve evitar a troca de peões."
+  ],
+  "ensinamento": "No final de verdade, com poucas peças, quem está à frente em material quer peões no tabuleiro, e quem está atrás quer trocá-los; quanto maior a vantagem, mais vale guardar os peões.",
+  "ficha": "docs/ENSINAMENTOS.md#v34--não-trocar-peões-só-no-final-de-verdade",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

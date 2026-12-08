@@ -1287,6 +1287,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada: corrigidos os dois defeitos da v33, o ensinamento não atrapalha mais e joga pelo menos como a v32. A soma da nuvem vai dizer o tamanho do ganho.
 - **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v35 · O bispo cresce quando os peões saem
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan, cap. 7 (Bispo contra Cavalo), p. 235.
+- **Citação:** "À medida que os peões vão sendo trocados e a posição fica aberta, o Bispo começa a despontar como a peça superior" (p. 235); "Bispos são peças poderosas de longo alcance que funcionam muito bem em posições abertas." (cap. 5, p. 179)
+- **Ensinamento:** no final, cada peão que sai do tabuleiro abre a posição e faz o bispo valer mais que o cavalo.
+- **Por quê:** nos 385 erros graves de final da v29 à v32, **44 (11%)** foram em finais de peças menores. Hoje o Peão dá o mesmo valor ao bispo e ao cavalo (3 pontos, v1) em qualquer fase; o livro diz que, no final aberto, o bispo é superior.
+- **Requisitos:**
+  - R1: no final de verdade (v34 R1), cada lado soma **(bispos − cavalos) × (16 − peões no tabuleiro)**, e a nota é a minha soma menos a dele; com as mesmas peças menores dos dois lados (ou sem elas), 0
+    - De onde vem: p. 235 (e p. 179); o peso 1 por peão que saiu é escolha nossa. O termo cresce aos poucos, peão a peão, sem salto
+    - Exemplo: bispo contra cavalo com 8 peões no tabuleiro: +16 para o lado do bispo; com 2 peões: +28
+    - Como verificar: `motor/src/conhecimento/bispo_aberto.rs` → `o_bispo_vale_mais_que_o_cavalo_no_final`, `com_menos_peoes_o_bispo_vale_mais`, `pecas_iguais_nao_contam`
+  - R2: a nota da v35 é a da v34 mais o termo do R1, só no final de verdade; a v35 joga com tudo da v34 e essa nota. As versões anteriores não mudam
+    - Como verificar: `bispo_aberto.rs` → `a_nota_da_v35_e_a_da_v34_mais_o_bispo`, `fora_do_final_de_verdade_o_bispo_nao_cresce`; `motor/src/versoes.rs` → `a_v35_e_a_v34_com_o_bispo_aberto`
+- **Limites:** conta os peões, não a estrutura (se estão bloqueados ou dos dois lados do tabuleiro, p. 235). Não sabe o bispo errado (p. 180) nem que o cavalo detesta bloquear peões das colunas a e h (p. 206). O peso é nosso.
+- **Hipótese:** pequeno ganho ou nada: os finais de peças menores são 11% dos erros de final. Duelo contra a v34: "pode ser sorte".
+- **Medição:** a fazer: duelo rápido v35 × v34 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -1348,7 +1366,10 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Finais.pdf` (308 páginas, tem texto; 
 | 2. Finais de Rei e peão | 41–76 | não | (oposição e a regra do quadrado aparecem aqui) |
 | 3. Finais de Dama e peão | 77–94 | p. 77–84 | a dama não vence sozinha: o rei vai buscar o peão (p. 78, **v32**); peões das colunas a, c, f e h empatam contra a dama se o rei dela estiver longe (p. 79–82); o rei defensor na frente do peão passado (p. 83, como na v31 R3) |
 | 4. Finais de Torre | 95–178 | p. 95–99, 115 e 141 | a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115; com peão a mais, o defensor troca peões, o atacante evita trocá-los, troca as torres e avança os peões com o apoio do rei (p. 141) |
-| 5 a 9 | 179–306 | não | |
+| 5. Finais de Bispo | 179–202 | p. 179–180 | o bispo funciona bem em posições abertas (p. 179, v35); o bispo errado no peão-torre (p. 180) |
+| 6. Finais de Cavalo | 203–234 | p. 206 | o cavalo é menos eficaz nas bordas e detesta bloquear peões das colunas a e h (p. 206) |
+| 7. Bispo contra Cavalo | 235–266 | p. 235 | com os peões trocados e a posição aberta, o bispo supera o cavalo (p. 235, **v35**); o cavalo prefere peões num flanco só e posições fechadas |
+| 8 e 9 | 267–306 | não | |
 
 ## Ideias de ensinamentos (fila, ainda sem ficha)
 

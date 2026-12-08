@@ -1,0 +1,22 @@
+{
+  "versao": "v35",
+  "anterior": "v34",
+  "data": "2026-12-08",
+  "nome": "O bispo cresce quando os peões saem",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 7 p. 235: à medida que os peões vão sendo trocados e a posição fica aberta, o Bispo começa a despontar como a peça superior",
+    "Finais cap. 5 p. 179: Bispos são peças poderosas de longo alcance que funcionam muito bem em posições abertas"
+  ],
+  "ensinamento": "No final, cada peão que sai do tabuleiro abre a posição e faz o bispo valer mais que o cavalo.",
+  "ficha": "docs/ENSINAMENTOS.md#v35--o-bispo-cresce-quando-os-peões-saem",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

@@ -8,6 +8,7 @@ use crate::conhecimento::aprendidos::{
 };
 use crate::conhecimento::ataque_duplo::VeOAtaqueDuplo;
 use crate::conhecimento::baterias::AJUSTES_DA_V15;
+use crate::conhecimento::bispo_aberto::AJUSTES_DA_V35;
 use crate::conhecimento::busca_melhor::{AJUSTES_DA_V11, AJUSTES_DA_V12};
 use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
@@ -36,7 +37,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 35] = [
+const VERSOES: [(&str, Fabrica); 36] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -72,6 +73,7 @@ const VERSOES: [(&str, Fabrica); 35] = [
     ("v32", v32),
     ("v33", v33),
     ("v34", v34),
+    ("v35", v35),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -86,7 +88,7 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 19] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 20] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
@@ -106,6 +108,7 @@ const QUE_APRENDEM: [(&str, Pesos, Fabrica); 19] = [
     ("v32", PESOS_DA_V25, v32_com_um_nucleo),
     ("v33", PESOS_DA_V25, v33_com_um_nucleo),
     ("v34", PESOS_DA_V25, v34_com_um_nucleo),
+    ("v35", PESOS_DA_V25, v35_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -573,10 +576,27 @@ fn v34(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V34))
 }
 
+/// A v35 com um núcleo, para o autojogo e o duelo rápido.
+fn v35_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V35
+        },
+    ))
+}
+
+/// A v35: a v34 em que, no final de verdade, o bispo cresce quando os peões saem (v35 R2).
+fn v35(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V35))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
     use crate::conhecimento::aprendidos::nota_da_v25;
+    use crate::conhecimento::bispo_aberto::nota_da_v35;
     use crate::conhecimento::capturas::ordem_da_captura;
     use crate::conhecimento::finais::nota_da_v30;
     use crate::conhecimento::guardar_peoes::nota_da_v34;
@@ -631,7 +651,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30, v31, v32, v33, v34, v35"
         );
     }
 
@@ -765,6 +785,7 @@ mod testes {
         assert_eq!(pesos_da_versao("v32"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v33"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v34"), Some(PESOS_DA_V25));
+        assert_eq!(pesos_da_versao("v35"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
@@ -773,13 +794,13 @@ mod testes {
     fn no_autojogo_a_versao_usa_um_nucleo() {
         let nucleos: Vec<Option<usize>> = [
             "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27",
-            "v28", "v29", "v30", "v31", "v32", "v33", "v34",
+            "v28", "v29", "v30", "v31", "v32", "v33", "v34", "v35",
         ]
         .iter()
         .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
         .collect();
 
-        assert_eq!(nucleos, [Some(1); 19]);
+        assert_eq!(nucleos, [Some(1); 20]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -800,7 +821,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v34");
+        assert_eq!(nome, "v35");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -1211,6 +1232,36 @@ mod testes {
         );
         assert_eq!(
             fabrica_da_versao("v34").map(|criar| criar(0).nucleos() > 0),
+            Some(true)
+        );
+    }
+
+    // v35 R2: a v35 é a v34 com o bispo aberto no final de verdade: a mesma busca; só a nota
+    // muda.
+    #[test]
+    fn a_v35_e_a_v34_com_o_bispo_aberto() {
+        let [nova, base] = [AJUSTES_DA_V35, AJUSTES_DA_V34];
+
+        assert!(std::ptr::fn_addr_eq(
+            nova.avaliacao,
+            nota_da_v35 as fn(&Posicao, Cor) -> i32
+        ));
+        assert_eq!(
+            (
+                nova.orcamento,
+                nova.nucleos,
+                nova.notas_guardadas,
+                nova.sequencia_guardada
+            ),
+            (
+                base.orcamento,
+                base.nucleos,
+                base.notas_guardadas,
+                base.sequencia_guardada
+            )
+        );
+        assert_eq!(
+            fabrica_da_versao("v35").map(|criar| criar(0).nucleos() > 0),
             Some(true)
         );
     }

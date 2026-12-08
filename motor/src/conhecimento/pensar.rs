@@ -68,6 +68,9 @@ pub struct Ajustes {
     pub notas_guardadas: usize,
     /// Como pôr os lances em ordem: em dois passos, ou de uma vez (v23 R2).
     pub ordem: Ordem,
+    /// Se guarda, enquanto pensa, a sequência esperada depois de cada lance, em vez de relê-la
+    /// da tabela no fim (v29 R1 e R2).
+    pub sequencia_guardada: bool,
 }
 
 /// Como a busca põe os lances em ordem antes de olhar (v23 R2).
@@ -183,6 +186,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     geracao: GERACAO_DAS_REGRAS,
     notas_guardadas: 0,
     ordem: ORDEM_EM_DOIS_PASSOS,
+    sequencia_guardada: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -376,6 +380,12 @@ struct Mente {
     dos_ajudantes: u64,
     /// As notas já calculadas: cada lugar guarda a chave da posição e a nota dela (v22 R1).
     notas: Vec<Cell<Option<(u64, i32)>>>,
+    /// A sequência esperada a partir de cada altura da busca: a linha principal (v29 R1).
+    linhas: Vec<Vec<Lance>>,
+    /// A sequência esperada depois de cada lance da raiz, na rodada em andamento (v29 R1).
+    sequencias_da_rodada: Vec<(Lance, Vec<Lance>)>,
+    /// A sequência esperada depois de cada lance da raiz, na última rodada completa (v29 R1).
+    sequencias: Vec<(Lance, Vec<Lance>)>,
 }
 
 impl Mente {
@@ -426,6 +436,9 @@ impl Mente {
             historico: vec![0; PARES_DE_CASAS],
             contra_ataques: vec![None; PARES_DE_CASAS],
             notas: vec![Cell::new(None); ajustes.notas_guardadas],
+            linhas: vec![Vec::new(); ALTURAS + 1],
+            sequencias_da_rodada: Vec::new(),
+            sequencias: Vec::new(),
         }
     }
 
@@ -482,6 +495,7 @@ impl Mente {
         ];
         self.visitadas += 1;
         self.conferir_o_prazo();
+        self.esquecer_a_linha(no.altura);
         let etapa = usize::from(no.restantes == 0) + 2 * usize::from(self.esgotou());
         ETAPAS[etapa](self, posicao, no, janela)
     }
@@ -637,6 +651,12 @@ impl Mente {
             .enumerate()
             .try_fold(inicio, |melhor, (indice, &lance)| {
                 let valor = self.valor_do_lance(posicao, (indice, lance), filho, janela, melhor);
+                let melhorou = todas([
+                    self.ajustes.sequencia_guardada,
+                    valor > melhor.alfa,
+                    valor < janela.beta,
+                ]);
+                self.anotar(melhorou, filho.altura - 1, lance);
                 let novo = melhor.com(valor, lance);
                 PASSOS[usize::from(novo.alfa >= janela.beta)](novo)
             });
@@ -841,6 +861,7 @@ impl Mente {
             pode_passar: true,
             anterior: None,
         };
+        self.sequencias_da_rodada.clear();
         lances
             .iter()
             .fold((piso, Vec::new()), |(melhor, melhores), &lance| {
@@ -849,6 +870,7 @@ impl Mente {
                     beta: 1 - melhor,
                 };
                 let valor = -self.valor(&posicao.com_lance(lance), filho.depois_de(lance), janela);
+                self.guardar_a_sequencia_da_raiz(lance, filho.altura);
                 somar_aos_melhores((melhor, melhores), valor, lance)
             })
     }
@@ -1066,6 +1088,7 @@ fn aprofundar(mente: &mut Mente, posicao: &Posicao, a_mais: u8) -> Reflexao {
             rodadas: rodada,
         };
         let completa = !mente.esgotou();
+        mente.firmar_as_sequencias(completa);
         let resultado = [feita, nova][usize::from(completa)].clone();
         let ordem = primeiro_os_melhores(lances, &resultado.melhores);
         let acabou = !completa | (valor.abs() >= PERTO_DO_MATE);
@@ -1076,15 +1099,84 @@ fn aprofundar(mente: &mut Mente, posicao: &Posicao, a_mais: u8) -> Reflexao {
 }
 
 impl Mente {
-    /// Os lances que a busca espera a partir da posição, seguindo a tabela.
-    fn sequencia(&self, depois: &Posicao) -> Vec<Lance> {
-        (0..LANCES_CONTADOS)
+    /// Os lances que a busca espera a partir da posição, seguindo a tabela (até a v28).
+    fn sequencia_relida(&self, depois: &Posicao, quantos: usize) -> Vec<Lance> {
+        (0..quantos)
             .scan(*depois, |posicao, _| {
                 let lance = self.consultar((self.ajustes.geracao.chave)(posicao))?.lance;
                 *posicao = posicao.com_lance(lance);
                 Some(lance)
             })
             .collect()
+    }
+
+    /// A sequência guardada depois do lance da raiz, completada pela tabela se for curta
+    /// (v29 R2).
+    fn sequencia_guardada(&self, lance: Lance, depois: &Posicao) -> Vec<Lance> {
+        let guardada: Vec<Lance> = self
+            .sequencias
+            .iter()
+            .find(|(da_raiz, _)| *da_raiz == lance)
+            .map(|(_, sequencia)| sequencia.iter().copied().take(LANCES_CONTADOS).collect())
+            .unwrap_or_default();
+        let fim = guardada
+            .iter()
+            .fold(*depois, |posicao, &lance| posicao.com_lance(lance));
+        let falta = LANCES_CONTADOS - guardada.len();
+        guardada
+            .into_iter()
+            .chain(self.sequencia_relida(&fim, falta))
+            .collect()
+    }
+
+    /// A sequência que o painel conta depois do lance escolhido: guardada desde a v29, relida
+    /// da tabela antes (v29 R4).
+    fn sequencia_do_lance(&self, lance: Lance, depois: &Posicao) -> Vec<Lance> {
+        [
+            self.sequencia_relida(depois, LANCES_CONTADOS),
+            self.sequencia_guardada(lance, depois),
+        ][usize::from(self.ajustes.sequencia_guardada)]
+        .clone()
+    }
+
+    /// Começa uma linha nova nesta altura: a posição ainda não tem sequência (v29 R1).
+    fn esquecer_a_linha(&mut self, altura: i32) {
+        let lugar = usize::try_from(altura).unwrap_or_default();
+        self.linhas.get_mut(lugar).into_iter().for_each(Vec::clear);
+    }
+
+    /// O lance melhorou o valor da posição nesta altura: a sequência dela passa a ser ele e a
+    /// da posição seguinte (v29 R1).
+    fn anotar(&mut self, melhorou: bool, altura: i32, lance: Lance) {
+        let lugar = usize::try_from(altura).unwrap_or_default();
+        let seguinte = self
+            .linhas
+            .get(lugar + 1)
+            .filter(|_| melhorou)
+            .cloned()
+            .unwrap_or_default();
+        self.linhas
+            .get_mut(lugar)
+            .filter(|_| melhorou)
+            .into_iter()
+            .for_each(|linha| *linha = std::iter::once(lance).chain(seguinte.clone()).collect());
+    }
+
+    /// Guarda a sequência esperada depois do lance da raiz (v29 R1).
+    fn guardar_a_sequencia_da_raiz(&mut self, lance: Lance, altura_do_filho: i32) {
+        let lugar = usize::try_from(altura_do_filho).unwrap_or_default();
+        let sequencia = self.linhas.get(lugar).cloned().unwrap_or_default();
+        self.sequencias_da_rodada.push((lance, sequencia));
+    }
+
+    /// Ao fim de uma rodada completa, as sequências dela passam a valer (v29 R1).
+    fn firmar_as_sequencias(&mut self, completa: bool) {
+        let da_rodada = std::mem::take(&mut self.sequencias_da_rodada);
+        let anteriores = std::mem::take(&mut self.sequencias);
+        self.sequencias = [anteriores, da_rodada]
+            .into_iter()
+            .nth(usize::from(completa))
+            .unwrap_or_default();
     }
 }
 
@@ -1214,8 +1306,9 @@ impl Jogador for NaoJogaForaAVitoria {
         let escolhido = self.sorteio.sortear_entre(&candidatos);
         self.olhou = reflexao.rodadas;
         self.valor = reflexao.valor;
-        self.sequencia =
-            escolhido.map_or_else(Vec::new, |lance| mente.sequencia(&posicao.com_lance(lance)));
+        self.sequencia = escolhido.map_or_else(Vec::new, |lance| {
+            mente.sequencia_do_lance(lance, &posicao.com_lance(lance))
+        });
         escolhido
     }
 
@@ -1279,6 +1372,100 @@ mod testes {
             .chain([&LANCE_9, &kiwipete])
             .map(|fen| Ok(Posicao::de_fen(fen)?))
             .collect()
+    }
+
+    /// A busca de um núcleo da v22, guardando a sequência de cada lance (v29).
+    const COM_A_SEQUENCIA: Ajustes = Ajustes {
+        sequencia_guardada: true,
+        ..V22_DE_UM_NUCLEO
+    };
+
+    /// Cada lance da sequência é legal na posição em que é jogado.
+    fn sequencia_legal(inicio: &Posicao, sequencia: &[Lance]) -> bool {
+        sequencia
+            .iter()
+            .try_fold(*inicio, |posicao, &lance| {
+                (COM_A_SEQUENCIA.geracao.lances)(&posicao)
+                    .contains(&lance)
+                    .then(|| posicao.com_lance(lance))
+            })
+            .is_some()
+    }
+
+    // v29 R1: depois da busca, cada um dos melhores lances tem a sequência que ela espera
+    // depois dele, com os 3 meios-lances que o painel conta, todos legais.
+    #[test]
+    fn a_busca_guarda_a_sequencia_de_cada_lance() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+
+        let (reflexao, mente) = pensar(&posicao, &[], COM_A_SEQUENCIA, None);
+
+        assert_ne!(reflexao.melhores, Vec::<Lance>::new());
+        assert!(reflexao.melhores.iter().all(|&lance| {
+            let depois = posicao.com_lance(lance);
+            let sequencia = mente.sequencia_guardada(lance, &depois);
+            sequencia.len() == LANCES_CONTADOS && sequencia_legal(&depois, &sequencia)
+        }));
+        Ok(())
+    }
+
+    // v29 R2: com a tabela apagada depois da busca, a sequência guardada continua inteira; a
+    // relida da tabela (o jeito até a v28) some, que era o defeito da issue #50.
+    #[test]
+    fn a_sequencia_guardada_nao_depende_da_tabela() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let (reflexao, mut mente) = pensar(&posicao, &[], COM_A_SEQUENCIA, None);
+        let lance = *reflexao.melhores.first().ok_or("sem lance")?;
+        let depois = posicao.com_lance(lance);
+        let antes = mente.sequencia_do_lance(lance, &depois);
+
+        mente.tabela = Arc::new(Tabela::nova(TAMANHO_DA_TABELA));
+
+        assert_eq!(mente.sequencia_do_lance(lance, &depois), antes);
+        assert_eq!(antes.len(), LANCES_CONTADOS);
+        mente.ajustes.sequencia_guardada = false;
+        assert_eq!(
+            mente.sequencia_do_lance(lance, &depois),
+            Vec::<Lance>::new()
+        );
+        Ok(())
+    }
+
+    // v29 R2: uma sequência guardada curta é completada pela tabela até os 3 meios-lances.
+    #[test]
+    fn a_sequencia_curta_e_completada_pela_tabela() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let (reflexao, mut mente) = pensar(&posicao, &[], COM_A_SEQUENCIA, None);
+        let lance = *reflexao.melhores.first().ok_or("sem lance")?;
+        let depois = posicao.com_lance(lance);
+        let inteira = mente.sequencia_guardada(lance, &depois);
+        let primeiro = *inteira.first().ok_or("sem sequência")?;
+
+        mente.sequencias = vec![(lance, vec![primeiro])];
+        let completada = mente.sequencia_guardada(lance, &depois);
+
+        assert_eq!(completada.len(), LANCES_CONTADOS);
+        assert_eq!(completada.first(), Some(&primeiro));
+        assert!(sequencia_legal(&depois, &completada));
+        Ok(())
+    }
+
+    // v29 R3: guardar a sequência não muda nenhuma escolha, valor ou rodada.
+    #[test]
+    fn guardar_a_sequencia_nao_muda_a_escolha() -> Result<(), Erro> {
+        let posicoes = posicoes_variadas()?;
+
+        let com: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, COM_A_SEQUENCIA))
+            .collect();
+        let sem: Vec<_> = posicoes
+            .iter()
+            .map(|posicao| refletir(posicao, V22_DE_UM_NUCLEO))
+            .collect();
+
+        assert_eq!(com, sem);
+        Ok(())
     }
 
     // v22 R1: com as notas guardadas, a busca dá o mesmo valor e o mesmo lance.
@@ -1386,6 +1573,7 @@ mod testes {
         geracao: GERACAO_DAS_REGRAS,
         notas_guardadas: 0,
         ordem: ORDEM_EM_DOIS_PASSOS,
+        sequencia_guardada: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.

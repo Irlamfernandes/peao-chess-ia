@@ -21,7 +21,7 @@ use crate::conhecimento::pensar::{
     AJUSTES_DA_V20, AJUSTES_DA_V22, AJUSTES_DA_V23, Ajustes, NaoJogaForaAVitoria, PensaMelhor,
 };
 use crate::conhecimento::pesos::{AJUSTES_DA_V16, PESOS_DOS_LIVROS, Pesos};
-use crate::conhecimento::rede::{AJUSTES_DA_V26, AJUSTES_DA_V27, AJUSTES_DA_V28};
+use crate::conhecimento::rede::{AJUSTES_DA_V26, AJUSTES_DA_V27, AJUSTES_DA_V28, AJUSTES_DA_V29};
 use crate::conhecimento::rei_seguro::AJUSTES_DA_V13;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::conhecimento::trocas::TrocaPecas;
@@ -31,7 +31,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 29] = [
+const VERSOES: [(&str, Fabrica); 30] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -61,6 +61,7 @@ const VERSOES: [(&str, Fabrica); 29] = [
     ("v26", v26),
     ("v27", v27),
     ("v28", v28),
+    ("v29", v29),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -75,7 +76,7 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 13] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 14] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
@@ -89,6 +90,7 @@ const QUE_APRENDEM: [(&str, Pesos, Fabrica); 13] = [
     ("v26", PESOS_DA_V25, v26_com_um_nucleo),
     ("v27", PESOS_DA_V25, v27_com_um_nucleo),
     ("v28", PESOS_DA_V25, v28_com_um_nucleo),
+    ("v29", PESOS_DA_V25, v29_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -198,6 +200,17 @@ fn v28_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
         Ajustes {
             nucleos: 1,
             ..AJUSTES_DA_V28
+        },
+    ))
+}
+
+/// A v29 com um núcleo, para o autojogo e o duelo rápido (v29 R4).
+fn v29_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V29
         },
     ))
 }
@@ -435,6 +448,11 @@ fn v28(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V28))
 }
 
+/// A v29: a v28 que guarda a sequência esperada enquanto pensa (v29 R4).
+fn v29(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V29))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -512,7 +530,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29"
         );
     }
 
@@ -640,6 +658,7 @@ mod testes {
         assert_eq!(pesos_da_versao("v26"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v27"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v28"), Some(PESOS_DA_V25));
+        assert_eq!(pesos_da_versao("v29"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
@@ -648,13 +667,13 @@ mod testes {
     fn no_autojogo_a_versao_usa_um_nucleo() {
         let nucleos: Vec<Option<usize>> = [
             "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27",
-            "v28",
+            "v28", "v29",
         ]
         .iter()
         .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
         .collect();
 
-        assert_eq!(nucleos, [Some(1); 13]);
+        assert_eq!(nucleos, [Some(1); 14]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -675,7 +694,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v28");
+        assert_eq!(nome, "v29");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -920,5 +939,26 @@ mod testes {
             Some(true)
         );
         Ok(())
+    }
+
+    // v29 R4: a v29 é a v28 que guarda a sequência: a mesma nota e a mesma busca; só ela e as
+    // seguintes guardam a sequência.
+    #[test]
+    fn a_v29_e_a_v28_com_a_sequencia_guardada() {
+        let [v29, v28] = [AJUSTES_DA_V29, AJUSTES_DA_V28];
+
+        assert!(std::ptr::fn_addr_eq(v29.avaliacao, v28.avaliacao));
+        assert_eq!(
+            (v29.orcamento, v29.nucleos, v29.notas_guardadas),
+            (v28.orcamento, v28.nucleos, v28.notas_guardadas)
+        );
+        assert_eq!(
+            [v29.sequencia_guardada, v28.sequencia_guardada],
+            [true, false]
+        );
+        assert_eq!(
+            fabrica_da_versao("v29").map(|criar| criar(0).nucleos() > 0),
+            Some(true)
+        );
     }
 }

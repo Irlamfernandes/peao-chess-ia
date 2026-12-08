@@ -1125,6 +1125,26 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** não confirmada. Entre 30 e 50, o tamanho do freio quase não muda a força: os dois primeiros duelos tiveram sorte. A v28 joga como a v27. O ganho de verdade tem de vir de uma rede que erre menos (mais partidas, partidas com mais tempo por lance), para o freio poder afrouxar.
 - **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "pode seguir com os próximos ajustes"); medida em 2026-12-08.
 
+### v29 · A sequência guardada
+
+- **Fonte:** nenhuma: é técnica da busca (decisão 0016), um conserto do que o painel conta. Issue #50.
+- **Citação:** do usuário, em 2026-12-08: "vamos seguir como planejamos, bom que temos como histórico que às vezes nos enganamos achando que temos que atacar um ponto sendo que não é esse ponto que devemos atacar de fato".
+- **Ensinamento:** a busca guarda, enquanto pensa, a sequência que espera depois de cada lance (a **linha principal**), em vez de relê-la da tabela no fim.
+- **Por quê:** o painel conta a sequência prevista ("Espero: ... · depois eu: ... · e ele: ...") relendo a tabela de posições depois da busca. A tabela é dividida pelos 4 núcleos e "quem chega por último fica": a posição de um lance da sequência pode ter sido trocada ou apagada, e a sequência sai curta. O teste do programa de verdade (`motor/tests/uci.rs`) falhava cerca de 1 vez em 6 por isso, na v27 e na v28, e travava commits ao acaso.
+- **Requisitos:**
+  - R1: quando um lance melhora o valor de uma posição, a busca anota a sequência dela: o lance e a sequência da posição seguinte. Na raiz, ao fim de cada rodada completa, fica guardada a sequência esperada depois de cada lance olhado por inteiro
+    - Como verificar: `motor/src/conhecimento/pensar.rs` → `a_busca_guarda_a_sequencia_de_cada_lance`
+  - R2: o painel da v29 conta a sequência guardada do lance escolhido, mesmo que a tabela tenha sido apagada depois da busca; se a guardada tiver menos de 3 meios-lances (a tabela resolveu uma posição no caminho), ela é completada pela tabela, como antes
+    - Como verificar: `pensar.rs` → `a_sequencia_guardada_nao_depende_da_tabela`, `a_sequencia_curta_e_completada_pela_tabela`
+  - R3: guardar a sequência não muda nenhuma escolha: com os mesmos ajustes, a v29 escolhe os mesmos lances, com o mesmo valor e as mesmas rodadas que a v28, e olha as mesmas posições
+    - Como verificar: `pensar.rs` → `guardar_a_sequencia_nao_muda_a_escolha`
+  - R4: a v29 joga com tudo da v28 e conta a sequência guardada; as versões anteriores contam a sequência relida da tabela, como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v29_e_a_v28_com_a_sequencia_guardada`
+- **Limites:** se a tabela resolve uma posição no meio da linha principal, a sequência guardada para ali e é completada pela tabela, que ainda pode ter sido trocada (bem mais raro).
+- **Hipótese:** a v29 joga como a v28 (duelo: pode ser sorte), e o teste do programa de verdade deixa de falhar.
+- **Medição:** a fazer: duelo rápido oficial v29 × v28 e 30 rodadas seguidas do teste do programa de verdade.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos seguir como planejamos").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

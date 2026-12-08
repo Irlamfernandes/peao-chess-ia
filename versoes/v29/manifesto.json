@@ -1,0 +1,13 @@
+{
+  "versao": "v29",
+  "anterior": "v28",
+  "data": "2026-12-08",
+  "nome": "A sequência guardada",
+  "livro": "nenhum: técnica da busca (decisão 0016)",
+  "trechos": [],
+  "ensinamento": "A busca guarda, enquanto pensa, a sequência que espera depois de cada lance (a linha principal), em vez de relê-la da tabela no fim; o painel conta essa sequência.",
+  "ficha": "docs/ENSINAMENTOS.md#v29--a-sequência-guardada",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": []
+}

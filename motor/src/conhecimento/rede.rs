@@ -258,6 +258,13 @@ pub const AJUSTES_DA_V28: Ajustes = Ajustes {
     ..AJUSTES_DA_V27
 };
 
+/// Os ajustes com que a v29 joga: tudo da v28, guardando a sequência esperada enquanto pensa
+/// (v29 R4).
+pub const AJUSTES_DA_V29: Ajustes = Ajustes {
+    sequencia_guardada: true,
+    ..AJUSTES_DA_V28
+};
+
 /// Os ajustes com que a v27 joga: tudo da v25, com a nota da rede com freio (v27 R3).
 pub const AJUSTES_DA_V27: Ajustes = Ajustes {
     avaliacao: nota_da_v27,

@@ -1,6 +1,7 @@
-"""O relatório da régua: o nível vencido de cada versão e quanto duram as partidas (REGUA R11).
+"""O relatório da régua: o nível vencido de cada versão e quanto duram as partidas (REGUA R11),
+e os duelos de cada versão contra a anterior.
 
-Lê `relatorios/historico.jsonl` e grava `relatorios/relatorio.html`, uma página sem nada de fora,
+Lê `relatorios/historico.jsonl` (e `relatorios/duelos.jsonl`, se existir) e grava `relatorios/relatorio.html`, uma página sem nada de fora,
 com os gráficos em SVG, a tabela com os números e o modo escuro.
 """
 
@@ -9,6 +10,8 @@ from __future__ import annotations
 import json
 from itertools import takewhile
 from pathlib import Path
+
+from ferramentas.duelos import ARQUIVO_DOS_DUELOS, ESTILO_DOS_DUELOS, ler_duelos, secao
 
 ARQUIVO_DO_HISTORICO = "relatorios/historico.jsonl"
 ARQUIVO_DO_RELATORIO = "relatorios/relatorio.html"
@@ -128,8 +131,16 @@ table { border-collapse: collapse; width: 100%; } td, th { padding: 4px 8px; tex
 """
 
 
-def pagina(medicoes: list[dict]) -> str:
-    """A página inteira: os três gráficos e a tabela com todas as medições."""
+# Sem duelos, a página não tem a parte deles.
+PARTE_DOS_DUELOS = {True: secao, False: lambda _: ""}
+
+# Sem o arquivo dos duelos, não há duelos.
+LER_SE_EXISTIR = {True: lambda caminho: caminho.read_text(encoding="utf-8"), False: lambda _: ""}
+
+
+def pagina(medicoes: list[dict], duelos: list[dict] | None = None) -> str:
+    """A página inteira: os três gráficos e a tabela com todas as medições, e os duelos."""
+    duelos = duelos or []
     ultimas = ultima_de_cada_versao(medicoes)
     nova = list(map(lambda m: (m["versao"], nivel_pela_regra_nova(m["niveis"])), ultimas))
     antiga = list(map(lambda m: (m["versao"], nivel_pela_regra_antiga(m["niveis"])), ultimas))
@@ -143,7 +154,7 @@ def pagina(medicoes: list[dict]) -> str:
     return f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régua do Peão</title><style>{ESTILO}</style></head><body>
+<title>Régua do Peão</title><style>{ESTILO}{ESTILO_DOS_DUELOS}</style></head><body>
 <h1>Régua do Peão</h1>
 <p>Cada versão contra o Stockfish 16, 10 partidas por nível. Desde a decisão 0017, só sobe de nível
 quem vence todas as partidas; as versões até a v7 foram medidas pela regra antiga (pelo menos uma
@@ -154,13 +165,16 @@ vitória), e o nível pela regra nova foi recalculado dos placares.</p>
 <table><thead><tr><th>Versão</th><th>Data</th><th>Nível (regra nova)</th><th>Nível (regra antiga)</th>
 <th>Lances por partida</th><th>Níveis jogados</th></tr></thead>
 <tbody>{"".join(map(linha_da_tabela, medicoes))}</tbody></table>
+{PARTE_DOS_DUELOS[bool(duelos)](duelos)}
 </body></html>
 """
 
 
 def gerar(raiz: Path) -> Path:
-    """Lê o histórico da raiz do projeto e grava o relatório ao lado dele."""
+    """Lê o histórico e os duelos da raiz do projeto e grava o relatório ao lado deles."""
     medicoes = ler_historico((raiz / ARQUIVO_DO_HISTORICO).read_text(encoding="utf-8"))
+    caminho_dos_duelos = raiz / ARQUIVO_DOS_DUELOS
+    duelos = ler_duelos(LER_SE_EXISTIR[caminho_dos_duelos.exists()](caminho_dos_duelos))
     destino = raiz / ARQUIVO_DO_RELATORIO
-    destino.write_text(pagina(medicoes), encoding="utf-8")
+    destino.write_text(pagina(medicoes, duelos), encoding="utf-8")
     return destino

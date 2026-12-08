@@ -12,13 +12,14 @@ sys.path.insert(0, str(RAIZ / ".claude/harness"))
 
 from guardiao.cobertura import linhas_faltando, monitorar  # noqa: E402
 
-from ferramentas import relatorio  # noqa: E402
+from ferramentas import duelos, relatorio  # noqa: E402
 
 
 def testar() -> int:
     """Roda os testes e confere que toda linha do código das ferramentas rodou."""
     arquivos = sorted((RAIZ / "ferramentas").glob("[!_]*.py"))
     with monitorar(sys.monitoring.COVERAGE_ID) as executadas:
+        __import__("importlib").reload(duelos)
         relatorio_recarregado = __import__("importlib").reload(relatorio)
         suite = unittest.TestLoader().discover(str(RAIZ / "ferramentas/testes"), top_level_dir=str(RAIZ))
         verdes = unittest.TextTestRunner(verbosity=1).run(suite).wasSuccessful()

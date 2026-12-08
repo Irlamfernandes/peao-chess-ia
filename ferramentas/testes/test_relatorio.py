@@ -98,3 +98,28 @@ class TestGerar(unittest.TestCase):
 
             self.assertEqual(destino, raiz / "relatorios/relatorio.html")
             self.assertIn("v9", destino.read_text(encoding="utf-8"))
+
+
+class TestComOsDuelos(unittest.TestCase):
+    """A página com a parte dos duelos, quando o arquivo deles existe."""
+
+    def test_sem_duelos_a_pagina_nao_tem_a_parte_deles(self) -> None:
+        self.assertNotIn("Duelos:", pagina(HISTORICO))
+
+    def test_com_o_arquivo_dos_duelos_a_pagina_mostra_os_duelos(self) -> None:
+        duelo = {
+            "versao": "v24", "contra": "v23", "data": "2026-12-05", "vitorias": 161, "empates": 76,
+            "derrotas": 111, "elo": 50, "margem": 33, "centipeoes_por_lance": 33.1,
+            "erros_graves_por_partida": 0.5, "regua": "fina",
+        }
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta)
+            (raiz / "relatorios").mkdir()
+            (raiz / "relatorios/historico.jsonl").write_text(json.dumps(HISTORICO[2]) + "\n", encoding="utf-8")
+            (raiz / "relatorios/duelos.jsonl").write_text(json.dumps(duelo) + "\n", encoding="utf-8")
+
+            texto = gerar(raiz).read_text(encoding="utf-8")
+
+            self.assertIn("Duelos: cada versão contra a anterior", texto)
+            self.assertIn("v24 contra v23: +50 ± 33, mais forte", texto)
+            self.assertIn("--ganho", texto)

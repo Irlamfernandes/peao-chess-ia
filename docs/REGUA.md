@@ -118,6 +118,10 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - Exemplo: v23 contra v21 joga umas 335 partidas em 10 minutos e dá +78 ± 33, "A é mais forte"
   - Limite: o duelo mede a diferença entre as duas versões, não a força no jogo, onde elas usam os 4 núcleos; os duelos rápidos até a v23 foram medidos do jeito antigo
   - Como verificar: `motor/src/versoes.rs` → `toda_versao_tem_a_forma_de_um_nucleo`; `motor/src/regua/comando.rs` → `o_duelo_rapido_usa_cada_versao_com_um_nucleo`, `duela_rapido_e_relata`
+- R21: **os duelos no relatório:** o relatório do R11 ganha a parte "Duelos: cada versão contra a anterior", lida de `relatorios/duelos.jsonl` (um duelo por linha, acrescentado a cada versão medida, com placar, diferença, margem, a conferência do Stockfish e a régua usada). Quatro gráficos: a diferença de cada versão com a margem (barra azul ganhou, vermelha perdeu, clara quando pode ser sorte), a força acumulada seguindo contra quem cada uma jogou, os centipeões perdidos por lance e os erros graves por partida; e a tabela com os números
+  - De onde vem: o pedido do usuário em 2026-12-07 ("criar um relatorio com graficos mostrando os nossos numeros de cada versão")
+  - Exemplo: a v26 aparece como barra vermelha, −68 ± 34, "mais fraca", e a força acumulada cai de +482 para +414
+  - Como verificar: `ferramentas/testes/test_duelos.py` (8 testes) e `ferramentas/testes/test_relatorio.py` → `TestComOsDuelos` ✅
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

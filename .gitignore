@@ -17,3 +17,4 @@ relatorios/*.html
 
 # Atalhos locais para jogar com outra versão (docs/COMO-JOGAR.md)
 peao-v*.sh
+peao.sh

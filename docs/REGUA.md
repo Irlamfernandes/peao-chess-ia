@@ -121,7 +121,8 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
 - R21: **os duelos no relatório:** o relatório do R11 ganha a parte "Duelos: cada versão contra a anterior", lida de `relatorios/duelos.jsonl` (um duelo por linha, acrescentado a cada versão medida, com placar, diferença, margem, a conferência do Stockfish e a régua usada). Quatro gráficos: a diferença de cada versão com a margem (barra azul ganhou, vermelha perdeu, clara quando pode ser sorte), a força acumulada seguindo contra quem cada uma jogou, os centipeões perdidos por lance e os erros graves por partida; e a tabela com os números
   - De onde vem: o pedido do usuário em 2026-12-07 ("criar um relatorio com graficos mostrando os nossos numeros de cada versão")
   - Exemplo: a v26 aparece como barra vermelha, −68 ± 34, "mais fraca", e a força acumulada cai de +482 para +414
-  - Como verificar: `ferramentas/testes/test_duelos.py` (8 testes) e `ferramentas/testes/test_relatorio.py` → `TestComOsDuelos` ✅
+  - Site (decisão 0025): a página é publicada em https://irlamfernandes.github.io/peao-chess-ia/ a cada push, com destaques no topo (última versão fechada, força acumulada, último duelo, centipeões por lance), e mostra só as **versões fechadas**: a mais nova de `versoes/` está em ajuste e fica de fora
+  - Como verificar: `ferramentas/testes/test_duelos.py` (9 testes) e `ferramentas/testes/test_relatorio.py` → `TestComOsDuelos`, `TestSoAsFechadas` ✅
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

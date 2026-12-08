@@ -62,6 +62,14 @@ com **Peao v0** de um lado e **stockfish** do outro.
 os 13 primeiros meios-lances **no lugar dos motores**: o Peão só entra no lance 7, depois de um
 começo que ele não sabe fazer. Isso seria informação de fora (regra 6) e inflaria a medição.
 
+## O site com a evolução (decisão 0025)
+
+https://irlamfernandes.github.io/peao-chess-ia/ mostra os gráficos de cada versão: a diferença contra
+a anterior, a força acumulada, os centipeões por lance e os erros graves. Ele se atualiza sozinho a
+cada push que mexe em `relatorios/`, `versoes/` ou `ferramentas/`, e mostra **só as versões
+fechadas**: a mais nova de `versoes/` está em ajuste e entra no site quando a seguinte for criada.
+Para ver a mesma página no notebook: `python3 -m ferramentas` e abra `relatorios/relatorio.html`.
+
 ## Ver a evolução em até 10 minutos (decisão 0019)
 
 Na raiz do projeto, depois de compilar:

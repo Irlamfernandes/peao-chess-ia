@@ -50,6 +50,12 @@ ESTILO_DOS_DUELOS = """
 .ponto circle { fill: var(--serie); stroke: var(--fundo); stroke-width: 2; }
 .ponto:hover circle { r: 6; }
 .grade { stroke: var(--linha); stroke-width: 1; }
+.destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+              margin: 24px 0; }
+.destaque { border: 1px solid var(--linha); border-radius: 8px; padding: 12px 16px; display: flex;
+            flex-direction: column; gap: 2px; color: var(--texto-2); font-size: 14px; }
+.destaque strong { color: var(--texto); font-size: 32px; font-weight: 600; }
+.destaque .rotulo { font-weight: 600; }
 .rotulo-y { fill: var(--texto-2); font-size: 11px; text-anchor: end; }
 """
 
@@ -253,12 +259,41 @@ def linha_da_tabela(duelo: dict) -> str:
     )
 
 
+def destaque(rotulo: str, valor: str, detalhe: str) -> str:
+    """Um número grande, com o que ele é em cima e o contexto embaixo."""
+    return (
+        f'<div class="destaque"><span class="rotulo">{rotulo}</span><strong>{valor}</strong>'
+        f"<span>{detalhe}</span></div>"
+    )
+
+
+def destaques(duelos: list[dict]) -> str:
+    """O topo do site: a última versão fechada, a força acumulada, o último duelo e a qualidade."""
+    ultimo = duelos[-1]
+    primeira, forca = forca_acumulada(duelos)[0][0], forca_acumulada(duelos)[-1][1]
+    return '<div class="destaques">{}</div>'.format(
+        destaque("Última versão fechada", ultimo["versao"], f"medida em {ultimo['data']}")
+        + destaque("Força acumulada", com_sinal(forca), f"pontos Elo desde a {primeira}")
+        + destaque(
+            f"Contra a {ultimo['contra']}",
+            f"{com_sinal(ultimo['elo'])} ± {ultimo['margem']}",
+            veredito(ultimo),
+        )
+        + destaque(
+            "Centipeões por lance",
+            com_virgula(ultimo["centipeoes_por_lance"]),
+            f"{com_virgula(ultimo['erros_graves_por_partida'])} erros graves por partida",
+        )
+    )
+
+
 def secao(duelos: list[dict]) -> str:
-    """A parte dos duelos: os quatro gráficos e a tabela."""
+    """A parte dos duelos: os destaques, os quatro gráficos e a tabela."""
     acumulada = forca_acumulada(duelos)
     centipeoes = list(map(lambda duelo: (duelo["versao"], duelo["centipeoes_por_lance"]), duelos))
     erros = list(map(lambda duelo: (duelo["versao"], duelo["erros_graves_por_partida"]), duelos))
-    return f"""<h2>Duelos: cada versão contra a anterior</h2>
+    return f"""{destaques(duelos)}
+<h2>Duelos: cada versão contra a anterior</h2>
 <p>Da v15 em diante, cada versão é medida no duelo rápido contra a anterior (100 ms por lance, 10
 minutos). Até a v23, a régua jogava 2 partidas ao mesmo tempo com 4 núcleos por versão (margem de
 uns ±70 pontos); desde a v24 (decisão 0021), 8 partidas com um núcleo cada (margem de uns ±33). O

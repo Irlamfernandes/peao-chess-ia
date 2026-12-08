@@ -1,0 +1,49 @@
+# O site com a evolução de cada versão (decisão 0025): gera o relatório e publica no GitHub Pages,
+# só com as versões fechadas (a mais nova de versoes/ está em ajuste e fica de fora).
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "relatorios/**"
+      - "versoes/**"
+      - "ferramentas/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Testar as ferramentas
+        run: python3 -m ferramentas testes
+
+      - name: Gerar a página
+        run: |
+          python3 -m ferramentas
+          mkdir -p _site
+          cp relatorios/relatorio.html _site/index.html
+
+      - uses: actions/upload-pages-artifact@v3
+
+      - id: publicacao
+        uses: actions/deploy-pages@v4

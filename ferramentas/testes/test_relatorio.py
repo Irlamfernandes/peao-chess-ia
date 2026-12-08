@@ -123,3 +123,33 @@ class TestComOsDuelos(unittest.TestCase):
             self.assertIn("Duelos: cada versão contra a anterior", texto)
             self.assertIn("v24 contra v23: +50 ± 33, mais forte", texto)
             self.assertIn("--ganho", texto)
+
+
+class TestSoAsFechadas(unittest.TestCase):
+    """O site mostra só as versões fechadas: a mais nova de versoes/ ainda está em ajuste."""
+
+    def test_a_versao_em_ajuste_nao_aparece(self) -> None:
+        duelos = [
+            {"versao": "v7", "contra": "v6", "data": "2026-12-05", "vitorias": 161, "empates": 76,
+             "derrotas": 111, "elo": 50, "margem": 33, "centipeoes_por_lance": 33.1,
+             "erros_graves_por_partida": 0.5, "regua": "fina"},
+            {"versao": "v9", "contra": "v7", "data": "2026-12-06", "vitorias": 100, "empates": 50,
+             "derrotas": 200, "elo": -68, "margem": 34, "centipeoes_por_lance": 35.9,
+             "erros_graves_por_partida": 0.5, "regua": "fina"},
+        ]
+        with tempfile.TemporaryDirectory() as pasta:
+            raiz = Path(pasta)
+            (raiz / "relatorios").mkdir()
+            list(map(lambda versao: (raiz / "versoes" / versao).mkdir(parents=True), ["v6", "v7", "v9"]))
+            (raiz / "relatorios/historico.jsonl").write_text(
+                "\n".join(map(json.dumps, HISTORICO)) + "\n", encoding="utf-8"
+            )
+            (raiz / "relatorios/duelos.jsonl").write_text("\n".join(map(json.dumps, duelos)) + "\n", encoding="utf-8")
+
+            texto = gerar(raiz).read_text(encoding="utf-8")
+
+            self.assertIn("v7 contra v6", texto)
+            self.assertNotIn(">v9<", texto)
+            self.assertNotIn("v9 contra", texto)
+            self.assertIn("Até a v7", texto)
+            self.assertIn("Em ajuste: v9", texto)

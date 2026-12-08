@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 
 from ferramentas.duelos import (
+    destaques,
     forca_acumulada,
     grafico_de_diferencas,
     grafico_de_linha,
@@ -26,7 +27,7 @@ def duelo(versao: str, contra: str, elo: int, margem: int = 33, **outros) -> dic
         "derrotas": 130,
         "elo": elo,
         "margem": margem,
-        "centipeoes_por_lance": 34.2,
+        "centipeoes_por_lance": 38.5,
         "erros_graves_por_partida": 0.6,
         "regua": "fina",
         **outros,
@@ -88,12 +89,22 @@ class TestDuelos(unittest.TestCase):
         self.assertNotIn(">−", svg)
         self.assertIn(">1,0<", svg)
 
+    def test_os_destaques_mostram_a_ultima_versao_fechada(self) -> None:
+        html = destaques(DUELOS)
+
+        self.assertIn("v19", html)
+        self.assertIn("+107", html)
+        self.assertIn("+129 ± 76", html)
+        self.assertIn("mais forte", html)
+        self.assertIn("38,5", html)
+
     def test_a_secao_tem_os_graficos_e_a_tabela(self) -> None:
         html = secao(DUELOS)
 
         self.assertEqual(html.count("<figure>"), 4)
         self.assertEqual(html.count("<tr><td>v"), 4)
         self.assertIn("130 derrotas", html)
+        self.assertIn("38,5", html)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""O relatório da régua: o nível vencido de cada versão e quanto duram as partidas (REGUA R11),
+"""O relatório da régua, que também é o site do projeto (decisão 0025): o nível vencido de cada versão e quanto duram as partidas (REGUA R11),
 e os duelos de cada versão contra a anterior.
 
 Lê `relatorios/historico.jsonl` (e `relatorios/duelos.jsonl`, se existir) e grava `relatorios/relatorio.html`, uma página sem nada de fora,
@@ -8,6 +8,7 @@ com os gráficos em SVG, a tabela com os números e o modo escuro.
 from __future__ import annotations
 
 import json
+import math
 from itertools import takewhile
 from pathlib import Path
 
@@ -138,8 +139,45 @@ PARTE_DOS_DUELOS = {True: secao, False: lambda _: ""}
 LER_SE_EXISTIR = {True: lambda caminho: caminho.read_text(encoding="utf-8"), False: lambda _: ""}
 
 
-def pagina(medicoes: list[dict], duelos: list[dict] | None = None) -> str:
-    """A página inteira: os três gráficos e a tabela com todas as medições, e os duelos."""
+def numero_da_versao(versao: str) -> int:
+    """`v25` → 25."""
+    return int(versao[1:])
+
+
+def versoes_criadas(raiz: Path) -> list[int]:
+    """Os números das versões com pasta em `versoes/`."""
+    return list(map(lambda pasta: numero_da_versao(pasta.name), (raiz / "versoes").glob("v*")))
+
+
+def versao_em_ajuste(raiz: Path) -> float:
+    """A versão mais nova em `versoes/`, que ainda está sendo ajustada; sem versões, nenhuma
+    está em ajuste (infinito) e tudo aparece."""
+    return max(versoes_criadas(raiz), default=math.inf)
+
+
+def ultima_fechada(raiz: Path) -> int:
+    """A versão criada mais nova antes da que está em ajuste."""
+    em_ajuste = versao_em_ajuste(raiz)
+    return max(filter(lambda numero: numero < em_ajuste, versoes_criadas(raiz)), default=0)
+
+
+def so_as_fechadas(itens: list[dict], em_ajuste: float) -> list[dict]:
+    """As medições ou duelos das versões anteriores à que está em ajuste."""
+    return list(filter(lambda item: numero_da_versao(item["versao"]) < em_ajuste, itens))
+
+
+# A linha que diz até onde o site vai; sem versões em ajuste, não há o que dizer.
+AVISO_DAS_FECHADAS = {
+    True: lambda fechada, em_ajuste: (
+        f"<p class=\"aviso\">Até a v{fechada}, a última versão fechada. Em ajuste: v{em_ajuste}. "
+        "Os números de uma versão só aparecem aqui quando a seguinte é criada.</p>"
+    ),
+    False: lambda _fechada, _em_ajuste: "",
+}
+
+
+def pagina(medicoes: list[dict], duelos: list[dict] | None = None, aviso: str = "") -> str:
+    """A página inteira: os destaques e os duelos, depois os níveis contra o Stockfish."""
     duelos = duelos or []
     ultimas = ultima_de_cada_versao(medicoes)
     nova = list(map(lambda m: (m["versao"], nivel_pela_regra_nova(m["niveis"])), ultimas))
@@ -154,8 +192,12 @@ def pagina(medicoes: list[dict], duelos: list[dict] | None = None) -> str:
     return f"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régua do Peão</title><style>{ESTILO}{ESTILO_DOS_DUELOS}</style></head><body>
-<h1>Régua do Peão</h1>
+<title>Peão: a evolução de cada versão</title><style>{ESTILO}{ESTILO_DOS_DUELOS}</style></head><body>
+<h1>Peão: a evolução de cada versão</h1>
+<p>Uma IA de xadrez feita do zero, que aprende aos poucos. Cada versão é medida antes da próxima.</p>
+{aviso}
+{PARTE_DOS_DUELOS[bool(duelos)](duelos)}
+<h2>Níveis contra o Stockfish</h2>
 <p>Cada versão contra o Stockfish 16, 10 partidas por nível. Desde a decisão 0017, só sobe de nível
 quem vence todas as partidas; as versões até a v7 foram medidas pela regra antiga (pelo menos uma
 vitória), e o nível pela regra nova foi recalculado dos placares.</p>
@@ -165,7 +207,6 @@ vitória), e o nível pela regra nova foi recalculado dos placares.</p>
 <table><thead><tr><th>Versão</th><th>Data</th><th>Nível (regra nova)</th><th>Nível (regra antiga)</th>
 <th>Lances por partida</th><th>Níveis jogados</th></tr></thead>
 <tbody>{"".join(map(linha_da_tabela, medicoes))}</tbody></table>
-{PARTE_DOS_DUELOS[bool(duelos)](duelos)}
 </body></html>
 """
 
@@ -175,6 +216,10 @@ def gerar(raiz: Path) -> Path:
     medicoes = ler_historico((raiz / ARQUIVO_DO_HISTORICO).read_text(encoding="utf-8"))
     caminho_dos_duelos = raiz / ARQUIVO_DOS_DUELOS
     duelos = ler_duelos(LER_SE_EXISTIR[caminho_dos_duelos.exists()](caminho_dos_duelos))
+    em_ajuste = versao_em_ajuste(raiz)
+    aviso = AVISO_DAS_FECHADAS[em_ajuste < math.inf](ultima_fechada(raiz), em_ajuste)
     destino = raiz / ARQUIVO_DO_RELATORIO
-    destino.write_text(pagina(medicoes, duelos), encoding="utf-8")
+    destino.write_text(
+        pagina(so_as_fechadas(medicoes, em_ajuste), so_as_fechadas(duelos, em_ajuste), aviso), encoding="utf-8"
+    )
     return destino

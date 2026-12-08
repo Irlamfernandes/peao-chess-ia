@@ -36,6 +36,18 @@ contra ele (ou ponha o Peão contra o computador do jogo, num nível escolhido).
 O jogo e o painel se encontram pelo arquivo `peao-painel.txt`, na pasta temporária do sistema.
 Para usar outro arquivo, defina a variável `PEAO_PAINEL` com o mesmo caminho nos dois.
 
+### Jogar com outra versão
+
+O jogo usa a versão mais recente. Para escolher outra (por exemplo, a v25, que hoje é mais forte
+que a v26), crie um arquivo `peao-v25.sh` ao lado do programa e cadastre esse arquivo no jogo:
+
+```bash
+#!/bin/sh
+PEAO_VERSAO=v25 exec "$(dirname "$0")/target/release/peao" "$@"
+```
+
+Depois, `chmod +x peao-v25.sh`. O nome que aparece no jogo passa a ser **Peao v25**.
+
 ## Testado no Ubuntu: PyChess + Stockfish
 
 ```bash

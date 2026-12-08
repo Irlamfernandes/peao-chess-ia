@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v25 (os pesos aprendidos da v24), a nota da v24 com os pesos do autojogo de 2.055 partidas: +17 ± 32 contra a v24 no duelo oficial, cerca de +27 ± 19 somando os três duelos. Antes: v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v26 (a rede pequena) é a mais recente, mas é **mais fraca** que a v25 (−68 ± 34); para jogar com a mais forte, use `PEAO_VERSAO=v25` (veja `docs/COMO-JOGAR.md`). A v25 (os pesos aprendidos da v24) ficou em +17 ± 32 contra a v24 no duelo oficial, cerca de +27 ± 19 somando os três duelos do notebook; na nuvem, +12, +14 e −0 em três duelos. Antes: v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -26,7 +26,7 @@ As páginas citadas são as **impressas no livro**.
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
 - **Régua mais fina (2026-12-05, decisão 0021):** o duelo rápido joga cada versão com um núcleo e 8 partidas ao mesmo tempo: umas 335 partidas em 9 minutos, margem de ±33. A v23 contra a v21 deu **+78 ± 33, "A é mais forte"**: a velocidade da v22 e da v23 ajudou. Um experimento fora do projeto, a redução dos lances tardios calibrada pela profundidade, deu −0 ± 33 e não virou versão.
-- **Próximo passo:** em ciclos de até 10 minutos (decisão 0019): mais autojogo, agora da v25, para um novo ajuste (o sinal cresce com as partidas: 594 deram +5 ± 75; 2.055 deram cerca de +27 ± 19); os finais (rei longe dos peões passados, mate com dama), que pedem páginas de livro; mais velocidade rende pouco agora (com a compilação da decisão 0022, cerca de 465 mil posições por segundo, e os números mágicos dariam só 3% a mais). Ajustes de busca testados depois da v24 não ajudaram (ficha da v25).
+- **Próximo passo:** a nuvem (decisões 0023 e 0024) joga umas 16 mil partidas por rodada e já treina a rede; a cada rodada, treinar de novo com tudo junto e medir. Para a rede valer a pena: atualizar só o que o lance muda (em vez de calcular a rede inteira), treinar com mais partidas e com mais tempo por lance, e talvez uma rede ainda menor. Os pesos ajustados na nuvem (1,5 milhão de posições, validação 0,1106 → 0,1098) são candidatos a uma versão de pesos. Os finais pedem páginas de livro.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -1076,8 +1076,13 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: o resumo de uma rodada do GitHub Actions depois do push
 - **Limites:** a rede é calculada inteira em cada posição (sem atualizar só o que o lance mudou), então a nota fica mais lenta e a busca vê menos posições. No notebook há só umas 240 mil posições (as da v16 e da v24): para 25 mil números, é pouco. A rede é das brancas: o espelho no treino ensina a simetria, mas não a garante.
 - **Hipótese:** incerta. Com as posições do notebook, igual à v25 ou um pouco melhor; o ganho de verdade deve vir com as rodadas da nuvem.
-- **Medição:** (a fazer)
-- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário: "pode ir implementando").
+- **O treino** (2026-12-07, no notebook): 239.416 posições da v16 e da v24, 478.832 com os espelhos (385.764 no treino, 93.068 na validação), K = 0,65; erro no treino 0,1118 → 0,1091, **na validação 0,1094 → 0,1085** (9 rodadas, cerca de 1 minuto). Antes, numa cópia do projeto: com passo 0,001, o erro no treino caiu até 0,081 enquanto o da validação subia, a rede decorava as partidas; passo 0,0001 com lote de 1.024 e um freio que puxa os pesos para zero pararam todos perto de 0,1085. O limite eram os dados: umas 2.600 partidas.
+- **Medição:**
+  - **Velocidade:** a busca com a rede vê cerca de 432 mil posições por segundo, contra 485 mil da v25 (89%).
+  - **Duelo rápido v26 × v25** (2026-12-07, REGUA R16 e R20, commit `6f226c5`): 349 partidas, 116 vitórias, 50 empates, 183 derrotas, 40,4% dos pontos, **−68 ± 34: a v26 é mais fraca**. **Conferência** (REGUA R18): v26, **35,9 centipeões perdidos por lance**, 6,1 erros e 0,5 erro grave por partida; v25, 33,5, 5,4 e 0,5.
+  - **Hipótese:** refutada. Com 2.600 partidas, a rede decorou mais do que aprendeu, e ainda deixou a busca 11% mais lenta. A v26 fica na história; a estrutura (a rede, o treino e o `peao treinar`) fica pronta para dados maiores. A primeira rodada da nuvem, terminada no mesmo dia, jogou **15.991 partidas (1,5 milhão de posições)** em umas 4 horas: o próximo treino usa esses dados.
+  - **Experimento com os dados da nuvem** (fora do projeto, mesmo código com outra rede): 1.736.528 posições (as do notebook mais as 1.497.112 da primeira rodada da nuvem), 3.473.056 com os espelhos, K = 0,80; erro **na validação 0,1105 → 0,1079** (2,4%, contra 0,8% com os dados do notebook; 17 rodadas, 2 min 15 s, 0,9 GB). Duelo contra a v25: 370 partidas, 138 vitórias, 47 empates, 185 derrotas, **−44 ± 33: ainda mais fraca**. Mais dados ajudaram (de −68 para −44), mas não bastaram. Suspeitas para a próxima versão da rede: o custo de calcular a rede inteira em cada posição (11% de velocidade), a correção aprendida só em posições calmas de partidas a 25 ms e a rede ainda decorando (no treino o erro caiu 6,3%).
+- **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário: "pode ir implementando"); medida em 2026-12-07.
 
 ## Livros
 

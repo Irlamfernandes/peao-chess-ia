@@ -62,4 +62,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 
 **Decisões**: 0025 (o site, só com as versões fechadas).
 
-**Próximo passo**: treinar de novo a cada rodada da nuvem e testar afrouxar o freio; a rede mais barata (atualizar só o que o lance muda).
+- **v28, o freio mais curto:** a mesma rede com freio de ±30. Experimentos contra a v27: ±20 −3, ±30 +25 e +31, ±75 −29. Duelo oficial: **−3 ± 34**; somando os três, cerca de +18 ± 19: joga como a v27.
+- Teste instável achado: a sequência prevista no painel às vezes sai curta, porque é relida da tabela que os 4 núcleos dividem (issue #50).
+
+**Próximo passo**: uma rede que erre menos (as rodadas da nuvem com a v27 já trazem a rede treinada; testar mais tempo por lance no autojogo), para o freio poder afrouxar; o conserto da issue #50; a rede mais barata (atualizar só o que o lance muda).

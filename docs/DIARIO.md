@@ -68,4 +68,11 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v29, a sequência guardada:** a busca anota a linha principal enquanto pensa; o painel não depende mais da tabela dividida pelos núcleos. O teste do programa de verdade passou 30 vezes seguidas. Duelo: −5 ± 32 contra a v28 (joga igual). O usuário preferiu não mexer na v28 já medida: a história fica certa.
 - Ideia do usuário: prever o adversário. A busca já prevê e planeja; o que falta é **conferir se acertou** (VISAO) e medir a taxa de acerto.
 
-**Próximo passo**: v30, a rede treinada com as rodadas da nuvem; v31, conferir se a previsão acertou e medir a taxa de acerto; a rede mais barata (atualizar só o que o lance muda).
+- A nuvem passou a duelar a versão atual contra a anterior, alternando com o autojogo, e a somar os duelos (decisão 0026, REGUA R22): umas 4 mil partidas por rodada, margem perto de ±10.
+- A rede nova (5,5 milhões de posições) deu 0 ± 34 contra a v29 com freio ±50: o freio deixou de ser o gargalo.
+- Diagnóstico (`peao erros v29 v28`): 223 erros graves em 338 partidas, **47% nos finais**, quase todos "outro" (peça no lugar errado), 50 em finais com torres. O usuário trouxe o livro *Xadrez Vitorioso: Finais*.
+- **v30, a torre atrás do peão passado** (*Finais* p. 97 e 99): no final, +20 por torre atrás de um peão passado, nosso ou dele. Duelo: **+4 ± 33 contra a v29** (pode ser sorte); 33,1 centipeões perdidos por lance (a v29, 33,6); erros graves nos finais com torres de 50 para 40 (dentro do acaso).
+
+**Decisões**: 0026 (duelos na nuvem, somados).
+
+**Próximo passo**: o próximo ensinamento do livro de finais (o rei acompanha o peão, p. 97; ou Lucena e Philidor, p. 115), um por versão; a soma dos duelos da nuvem dirá se a v30 ganhou de fato; v31 ou depois: conferir se a previsão acertou; a rede mais barata.

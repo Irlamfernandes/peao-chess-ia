@@ -51,3 +51,15 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 **Decisões**: nenhuma nova (aprovações delegadas pelo usuário, decisões 0018 e 0019).
 
 **Próximo passo**: escolher com o usuário entre mais velocidade (geração e chave incrementais, sem depender de livro) e os finais (mate com dama contra rei, que a v21 ainda não sabe dar), que precisam de páginas de livro dele.
+
+## 2026-12-08
+
+**Feito**
+- Relatório com gráficos virou site, no GitHub Pages (decisão 0025): https://irlamfernandes.github.io/peao-chess-ia/. Ele mostra só as versões fechadas (a mais nova de `versoes/` está em ajuste), com o bot (até a v16) em laranja e a IA (da v17 em diante) em azul, e a virada marcada na v17.
+- A nuvem jogou 20.796 partidas da v26 numa noite (1,9 milhão de posições) e confirmou a v26 mais fraca que a v25 (−71, −76, −81). O passo de treinar a rede (v26 R7) faltava no workflow e foi acrescentado.
+- **v27, a rede com freio:** a rede treinada com 3,7 milhões de posições, corrigindo a nota da v25 em até meio peão. Experimentos contra a v25: ±100 deu +14 ± 33; ±50 deu +35 ± 33 e +56 ± 33. Duelo oficial: **+100 ± 35 contra a v26**; 36,0 centipeões perdidos por lance (a v26, 39,6).
+- O procedimento de versão nova ganhou o passo do site: criar a vN mostra a anterior no site.
+
+**Decisões**: 0025 (o site, só com as versões fechadas).
+
+**Próximo passo**: treinar de novo a cada rodada da nuvem e testar afrouxar o freio; a rede mais barata (atualizar só o que o lance muda).

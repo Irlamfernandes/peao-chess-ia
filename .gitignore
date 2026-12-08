@@ -14,3 +14,6 @@ dados/*
 
 # Relatórios HTML são gerados a partir do histórico; o histórico é versionado.
 relatorios/*.html
+
+# Atalhos locais para jogar com outra versão (docs/COMO-JOGAR.md)
+peao-v*.sh

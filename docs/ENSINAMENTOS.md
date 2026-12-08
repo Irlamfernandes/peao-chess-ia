@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v26 (a rede pequena) é a mais recente, mas é **mais fraca** que a v25 (−68 ± 34); para jogar com a mais forte, use `PEAO_VERSAO=v25` (veja `docs/COMO-JOGAR.md`). A v25 (os pesos aprendidos da v24) ficou em +17 ± 32 contra a v24 no duelo oficial, cerca de +27 ± 19 somando os três duelos do notebook; na nuvem, +12, +14 e −0 em três duelos. Antes: v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** **v27 (a rede com freio)**, a mais forte: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25 nos experimentos. A rede, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem, corrige a nota da v25 em até meio peão. Antes: v26 (a rede pequena, treinada com 240 mil posições), −68 ± 34 contra a v25; v25 (os pesos aprendidos da v24), +17 ± 32 contra a v24, cerca de +27 ± 19 somando os três duelos do notebook. v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -26,7 +26,7 @@ As páginas citadas são as **impressas no livro**.
 - **v19 (a nota rápida):** a nota 3,6 vezes mais rápida, com as mesmas características e os pesos da v18: **+129 ± 76 contra a v18**, e o erro grave caiu de 1,0 para 0,8 por partida. É a versão em jogo.
 - **v20 (a geração rápida):** os lances legais 3,2 vezes mais rápidos e as capturas 4,6 vezes: **+75 ± 71 contra a v19**, 36,1 centipeões perdidos por lance (a v19, 38,6). É a versão em jogo.
 - **Régua mais fina (2026-12-05, decisão 0021):** o duelo rápido joga cada versão com um núcleo e 8 partidas ao mesmo tempo: umas 335 partidas em 9 minutos, margem de ±33. A v23 contra a v21 deu **+78 ± 33, "A é mais forte"**: a velocidade da v22 e da v23 ajudou. Um experimento fora do projeto, a redução dos lances tardios calibrada pela profundidade, deu −0 ± 33 e não virou versão.
-- **Próximo passo:** a nuvem (decisões 0023 e 0024) joga umas 16 mil partidas por rodada e já treina a rede; a cada rodada, treinar de novo com tudo junto e medir. Para a rede valer a pena: atualizar só o que o lance muda (em vez de calcular a rede inteira), treinar com mais partidas e com mais tempo por lance, e talvez uma rede ainda menor. Os pesos ajustados na nuvem (1,5 milhão de posições, validação 0,1106 → 0,1098) são candidatos a uma versão de pesos. Os finais pedem páginas de livro.
+- **Próximo passo:** a cada rodada da nuvem (umas 20 mil partidas, agora com a rede treinada junto), treinar de novo com tudo e medir; testar afrouxar o freio conforme os dados crescem (±50 hoje). Para a rede ficar mais barata: atualizar só o que o lance muda, em vez de calcular a rede inteira (hoje a busca fica uns 10% mais lenta). Os pesos ajustados na nuvem (peão passado na 7ª de 119 para 174) são candidatos a uma versão de pesos. Os finais pedem páginas de livro.
 - **Livro em estudo:** os três da série *Xadrez Vitorioso*.
 
 ## Como um ensinamento entra (sempre nesta ordem)
@@ -1100,8 +1100,11 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `motor/src/versoes.rs` → `a_v27_e_a_v25_com_a_rede_com_freio`
 - **Limites:** a rede continua calculada inteira em cada posição (a busca fica uns 10% mais lenta). O limite de 50 foi escolhido pelos duelos, não por teoria; com mais dados, o freio pode afrouxar. A rede ainda decora um pouco (no treino o erro caiu 6,5%; na validação, 2,5%).
 - **Hipótese:** a v27 é mais forte que a v26 (a v26 perde da v25) e deve ficar uns 30 a 50 pontos acima da v25.
-- **Medição:** a fazer: duelo rápido oficial v27 × v26 e conferência.
-- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos coletar os dados e vamos melhorar o que tiver que melhorar").
+- **Medição:**
+  - **Duelo rápido v27 × v26** (2026-12-08, REGUA R16 e R20, commit `c45a830`): 343 partidas, 192 vitórias, 55 empates, 96 derrotas, 64,0% dos pontos, **+100 ± 35: a v27 é mais forte**. **Conferência** (REGUA R18): v27, **36,0 centipeões perdidos por lance**, 5,5 erros e 0,8 erro grave por partida; v26, 39,6, 6,6 e 0,8.
+  - **Contra a v25** (a mais forte antes dela, nos experimentos com o mesmo código e a mesma rede): +35 ± 33 e +56 ± 33, cerca de **+45 ± 23** em 686 partidas.
+  - **Hipótese:** confirmada. A v27 é a primeira versão com rede que ganha da v25: com 15 vezes mais posições e o freio de meio peão, a rede passou a ajudar. É a versão em jogo.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos coletar os dados e vamos melhorar o que tiver que melhorar"); medida em 2026-12-08.
 
 ## Livros
 

@@ -38,8 +38,8 @@ Para usar outro arquivo, defina a variável `PEAO_PAINEL` com o mesmo caminho no
 
 ### Jogar com outra versão
 
-O jogo usa a versão mais recente. Para escolher outra (por exemplo, a v25, que hoje é mais forte
-que a v26), crie um arquivo `peao-v25.sh` ao lado do programa e cadastre esse arquivo no jogo:
+O jogo usa a versão mais recente (hoje a v27, também a mais forte). Para escolher outra (por
+exemplo, a v25, para comparar), crie um arquivo `peao-v25.sh` ao lado do programa e cadastre esse arquivo no jogo:
 
 ```bash
 #!/bin/sh

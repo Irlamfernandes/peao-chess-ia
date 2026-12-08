@@ -78,6 +78,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v32, o rei vai buscar o peão passado dele** (*Finais* p. 78 e 99): mira 52% dos erros graves de final (104 de 201 com peão passado do adversário; em 47, o melhor lance era de rei).
 - v32 medida: **+7 ± 33 contra a v31**; os erros do alvo (peão passado dele, melhor lance de rei) caíram de 24 para 11, em duelos diferentes.
 - O loop da nuvem (decisão 0026) entregou as primeiras somas: com o notebook, v30 × v29 **+3 ± 16** (1.382 partidas) e v31 × v30 **+6 ± 15** (1.737 partidas). Os ensinamentos de final são reais no rumo, mas pequenos.
+- **v33, com material a mais, não trocar peões** (*Finais* p. 141): **−51 ± 33 contra a v32, mais fraca**. O "final" do código inclui qualquer posição sem damas; ali, um peão a mais com 14 peões no tabuleiro valia +70. Lição: um termo de final precisa valer só no final de verdade, e não pode ter salto no material igual.
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

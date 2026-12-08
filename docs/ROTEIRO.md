@@ -6,7 +6,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v32 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v33 implementadas e medidas. Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
 - **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16, com um núcleo por versão e 8 partidas ao mesmo tempo desde a decisão 0021, REGUA R20); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
@@ -28,7 +28,8 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   17. ~~**a torre atrás do peão passado (v30)**~~: primeiro ensinamento do livro de finais, depois do diagnóstico que achou 47% dos erros graves nos finais; +4 ± 33 contra a v29 (pode ser sorte), erros graves nos finais com torres de 50 para 40;
   18. ~~**pacote dos finais (v31)**~~: o mate básico, o rei e o peão, a regra do quadrado; −8 ± 32 contra a v30, joga igual: as situações do pacote quase não aparecem nos erros;
   19. ~~**o rei vai buscar o peão passado dele (v32)**~~: +7 ± 33 contra a v31; a soma da nuvem deu v30 × v29 +3 ± 16 e v31 × v30 +6 ± 15;
-  20. a seguir: os próximos capítulos do livro de finais, um ensinamento por versão, escolhido pela frequência nos erros (torres com peão a mais, p. 141; peças menores, cap. 5 a 7); a profundidade nos finais; a rede mais barata.
+  20. ~~**com material a mais, não trocar peões (v33)**~~: −51 ± 33 contra a v32, mais fraca: o termo agia em toda posição sem damas e dava ao peão quase o dobro do valor;
+  21. a seguir: os próximos capítulos de finais, um ensinamento por versão, só no final de verdade (poucas peças) e sem salto no material igual; a profundidade nos finais; a rede mais barata.
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

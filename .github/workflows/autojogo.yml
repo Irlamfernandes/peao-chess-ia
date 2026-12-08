@@ -1,6 +1,7 @@
 # Autojogo contínuo (decisão 0023): a cada 6 horas, e a cada push que muda o motor, a versão mais
-# recente da main é medida contra a anterior, joga contra ela mesma e ajusta os pesos. Os dados
-# ficam como arquivo da execução; um candidato só vira versão no notebook, com ficha e medição.
+# recente da main é medida contra a anterior em duelos que se somam (decisão 0026), joga contra ela
+# mesma, ajusta os pesos e treina a rede (v26 R7). Os dados ficam como arquivo da execução; um
+# candidato só vira versão no notebook, com ficha e medição.
 name: Autojogo contínuo
 
 on:
@@ -29,7 +30,7 @@ env:
   PEAO: ./target/release/peao
   # O que, mudando na main, pede uma rodada nova com a versão nova.
   CAMINHOS_DO_MOTOR: motor Cargo.toml Cargo.lock .cargo .github/workflows/autojogo.yml
-  # Minutos de autojogo por rodada (ciclos de 10 minutos cada).
+  # Minutos de duelos e autojogo por rodada (ciclos de 10 minutos cada, alternados).
   MINUTOS_DE_AUTOJOGO: 270
 
 jobs:
@@ -57,31 +58,26 @@ jobs:
             echo
           } > dados/evolucao/resumo.md
 
-      - name: Medir a mais recente contra a anterior (3 duelos rápidos)
+      # Decisão 0026: ciclos de 10 minutos alternados, um duelo da mais recente contra a anterior
+      # e um de autojogo. Os duelos se somam: em 4 horas, umas 3.000 partidas e margem de ±12.
+      - name: Duelos e autojogo, alternados
         env:
           ATUAL: ${{ steps.versoes.outputs.atual }}
           ANTERIOR: ${{ steps.versoes.outputs.anterior }}
-        run: |
-          echo "## Duelos $ATUAL × $ANTERIOR" >> dados/evolucao/resumo.md
-          echo >> dados/evolucao/resumo.md
-          for rodada in 1 2 3; do
-            "$PEAO" rapido "$ATUAL" "$ANTERIOR" > "dados/evolucao/duelo-$rodada.txt" 2>&1
-            # Um duelo novo substitui o arquivo das partidas (REGUA R17): guarda cada um.
-            cp "dados/duelos/rapido-$ATUAL-$ANTERIOR.txt" "dados/evolucao/partidas-do-duelo-$rodada.txt"
-            echo "- $(grep ' contra ' "dados/evolucao/duelo-$rodada.txt" | tail -n 1)" >> dados/evolucao/resumo.md
-          done
-          echo >> dados/evolucao/resumo.md
-
-      - name: Autojogo da mais recente
-        env:
-          ATUAL: ${{ steps.versoes.outputs.atual }}
         run: |
           fim=$(( $(date +%s) + MINUTOS_DE_AUTOJOGO * 60 ))
           ciclo=0
           motivo="fim do tempo"
           while [ "$(date +%s)" -lt "$fim" ]; do
             ciclo=$(( ciclo + 1 ))
-            "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$ciclo.txt" 2>&1
+            if [ $(( ciclo % 2 )) -eq 1 ]; then
+              duelo=$(( (ciclo + 1) / 2 ))
+              "$PEAO" rapido "$ATUAL" "$ANTERIOR" > "dados/evolucao/duelo-$duelo.txt" 2>&1
+              # Um duelo novo substitui o arquivo das partidas (REGUA R17): guarda cada um.
+              cp "dados/duelos/rapido-$ATUAL-$ANTERIOR.txt" "dados/evolucao/partidas-do-duelo-$duelo.txt"
+            else
+              "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$(( ciclo / 2 )).txt" 2>&1
+            fi
             # Motor novo na main: encerra aqui, e a rodada da fila joga com ele.
             git fetch --quiet origin main
             if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- $CAMINHOS_DO_MOTOR; then
@@ -89,9 +85,18 @@ jobs:
               break
             fi
           done
-          partidas=$(cat dados/evolucao/autojogo-*.txt | awk '/ partidas, / { soma += $1 } END { print soma }')
-          posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt")
+          partidas=$(cat dados/evolucao/autojogo-*.txt 2>/dev/null | awk '/ partidas, / { soma += $1 } END { print soma + 0 }')
+          posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt" 2>/dev/null || echo 0)
           {
+            echo "## Duelos $ATUAL × $ANTERIOR"
+            echo
+            # Sem nenhum duelo (motor novo logo no começo), o resumo só fica sem eles.
+            grep -h ' contra ' dados/evolucao/duelo-*.txt 2>/dev/null | sed 's/^/- /' || true
+            echo
+            echo '```'
+            python3 -m ferramentas somar dados/evolucao/duelo-*.txt 2>/dev/null || echo 'Nenhum duelo para somar.'
+            echo '```'
+            echo
             echo "## Autojogo"
             echo
             echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas; parou por: $motivo"

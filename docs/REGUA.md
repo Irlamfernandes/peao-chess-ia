@@ -123,6 +123,11 @@ usa um tempo fixo por lance, para todas as medições terem as mesmas condiçõe
   - Exemplo: a v26 aparece como barra vermelha, −68 ± 34, "mais fraca", e a força acumulada cai de +482 para +414
   - Site (decisão 0025): a página é publicada em https://irlamfernandes.github.io/peao-chess-ia/ a cada push, com destaques no topo (última versão fechada, força acumulada, último duelo, centipeões por lance), e mostra só as **versões fechadas**: a mais nova de `versoes/` está em ajuste e fica de fora. As duas fases têm cores diferentes em todos os gráficos: **laranja para o bot** (até a v16, regras escritas à mão) e **azul para a IA** (da v17 em diante, aprende jogando), com a linha tracejada "A virada: de bot para IA" antes da v17, a legenda em cada gráfico, a coluna "Fase" na tabela e o cartão "A IA desde a virada"
   - Como verificar: `ferramentas/testes/test_duelos.py` (11 testes) e `ferramentas/testes/test_relatorio.py` → `TestComOsDuelos`, `TestSoAsFechadas` ✅
+- R22: **os duelos somados:** `python3 -m ferramentas somar ARQUIVOS...` lê as linhas "vA contra vB: N vitórias, N empates, N derrotas" de cada arquivo, soma os placares de cada par e relata, numa linha por par, os pontos, a diferença e a margem com a mesma conta do R16. A rodada da nuvem joga um duelo a cada dois ciclos e soma todos no resumo
+  - De onde vem: decisão 0026, do usuário: "deixar no actions rodando versão atual contra a versão antiga como um loop"
+  - Exemplo: dois duelos v29 × v28 de −5 ± 32 (122 vitórias, 89 empates, 127 derrotas) somados dão −5 ± 23: a mesma diferença, com a margem menor
+  - Limite: só soma duelos com a mesma régua (100 ms por lance, um núcleo por versão)
+  - Como verificar: `ferramentas/testes/test_somar_duelos.py` (8 testes) ✅
 ## Limites
 
 - O Stockfish com força limitada tem sorteio interno, sem semente que possamos fixar. Repetir uma medição pode dar placares um pouco diferentes.

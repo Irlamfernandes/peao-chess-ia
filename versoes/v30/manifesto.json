@@ -1,0 +1,22 @@
+{
+  "versao": "v30",
+  "anterior": "v29",
+  "data": "2026-12-08",
+  "nome": "A torre atrás do peão passado",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 4 p. 97: A Torre precisa estar atrás do peão passado",
+    "Finais cap. 4 p. 99: as brancas recolocaram favoravelmente a Torre em sua posição ideal, atrás do peão passado, com um ganho de tempo"
+  ],
+  "ensinamento": "No final, o lugar da torre é atrás do peão passado: atrás do nosso, ela empurra o peão; atrás do dele, ela o persegue até a promoção.",
+  "ficha": "docs/ENSINAMENTOS.md#v30--a-torre-atrás-do-peão-passado",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

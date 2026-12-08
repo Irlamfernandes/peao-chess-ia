@@ -132,3 +132,6 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Virada | `VERSAO_DA_VIRADA` | A v17, a primeira versão com números aprendidos no autojogo: onde o bot vira IA |
 | Versão fechada | `so_as_fechadas` | Uma versão que já tem a seguinte criada; a mais nova de `versoes/` ainda está em ajuste |
 | Freio da rede | `nota_com_freio`, `FREIO_DA_V27`, `FREIO_DA_V28` | O limite de quanto a rede pode corrigir a nota da v25, para cada lado: 50 centipeões na v27, 30 na v28 |
+| Peão passado | `passados` | Peão sem peão inimigo à frente, na coluna dele e nas vizinhas: nada o impede de promover (v7 R7) |
+| Final | `no_final` | A partida sem damas e com pouco material de peças, onde o rei deve ser ativo (v7 R9) |
+| Torre atrás do peão passado | `torres_atras_dos_passados`, `TORRE_ATRAS_DO_PEAO_PASSADO` | A torre na coluna de um peão passado, do lado de onde ele veio e sem peça no meio: empurra o nosso e persegue o dele (*Finais* p. 97, v30) |

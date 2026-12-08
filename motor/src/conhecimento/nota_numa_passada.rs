@@ -93,7 +93,7 @@ fn dos_peoes(lado: &Lado) -> Mapa {
 }
 
 /// O que os peões dos dois lados deixam ver, calculado uma vez.
-struct Peoes {
+pub(crate) struct Peoes {
     /// As colunas com peão meu e as com peão dele.
     minhas: Mapa,
     dele: Mapa,
@@ -102,7 +102,7 @@ struct Peoes {
 }
 
 impl Peoes {
-    fn de(lado: &Lado) -> Self {
+    pub(crate) fn de(lado: &Lado) -> Self {
         Self {
             minhas: colunas_de(lado.peoes),
             dele: colunas_de(lado.peoes_dele),
@@ -122,7 +122,7 @@ fn isolados(lado: &Lado, peoes: &Peoes) -> Mapa {
 }
 
 /// Os peões sem peão inimigo à frente, na coluna deles e nas vizinhas.
-fn passados(lado: &Lado, peoes: &Peoes) -> Mapa {
+pub(crate) fn passados(lado: &Lado, peoes: &Peoes) -> Mapa {
     lado.peoes & !(peoes.frente_dele | dos_lados(peoes.frente_dele))
 }
 

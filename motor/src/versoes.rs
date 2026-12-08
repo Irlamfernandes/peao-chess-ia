@@ -11,6 +11,7 @@ use crate::conhecimento::baterias::AJUSTES_DA_V15;
 use crate::conhecimento::busca_melhor::{AJUSTES_DA_V11, AJUSTES_DA_V12};
 use crate::conhecimento::contar_pontos::ContadorDePontos;
 use crate::conhecimento::desenvolvimento::DesenvolveAsPecas;
+use crate::conhecimento::finais::AJUSTES_DA_V30;
 use crate::conhecimento::mate::nao_deixa_levar_mate;
 use crate::conhecimento::nota_em_bloco::AJUSTES_DA_V21;
 use crate::conhecimento::nota_numa_passada::AJUSTES_DA_V24;
@@ -31,7 +32,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 30] = [
+const VERSOES: [(&str, Fabrica); 31] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -62,6 +63,7 @@ const VERSOES: [(&str, Fabrica); 30] = [
     ("v27", v27),
     ("v28", v28),
     ("v29", v29),
+    ("v30", v30),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -76,7 +78,7 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 14] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 15] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
@@ -91,6 +93,7 @@ const QUE_APRENDEM: [(&str, Pesos, Fabrica); 14] = [
     ("v27", PESOS_DA_V25, v27_com_um_nucleo),
     ("v28", PESOS_DA_V25, v28_com_um_nucleo),
     ("v29", PESOS_DA_V25, v29_com_um_nucleo),
+    ("v30", PESOS_DA_V25, v30_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -211,6 +214,17 @@ fn v29_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
         Ajustes {
             nucleos: 1,
             ..AJUSTES_DA_V29
+        },
+    ))
+}
+
+/// A v30 com um núcleo, para o autojogo e o duelo rápido (v30 R4).
+fn v30_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V30
         },
     ))
 }
@@ -453,6 +467,11 @@ fn v29(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V29))
 }
 
+/// A v30: a v29 que sabe que, no final, a torre vai atrás do peão passado (v30 R4).
+fn v30(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V30))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -483,10 +502,12 @@ mod testes {
     use super::*;
     use crate::conhecimento::aprendidos::nota_da_v25;
     use crate::conhecimento::capturas::ordem_da_captura;
+    use crate::conhecimento::finais::nota_da_v30;
     use crate::conhecimento::nota_numa_passada::nota_da_v24;
     use crate::conhecimento::pensar::{LUGARES_DAS_NOTAS, ORDEM_DE_UMA_VEZ};
     use crate::conhecimento::rede::{nota_da_v26, nota_da_v27, nota_da_v28};
     use crate::conhecimento::resposta::Avaliacao;
+    use crate::regras::cor::Cor;
     use crate::regras::posicao::Posicao;
     use std::cmp::Reverse;
 
@@ -530,7 +551,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27, v28, v29, v30"
         );
     }
 
@@ -659,6 +680,7 @@ mod testes {
         assert_eq!(pesos_da_versao("v27"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v28"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v29"), Some(PESOS_DA_V25));
+        assert_eq!(pesos_da_versao("v30"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
@@ -667,13 +689,13 @@ mod testes {
     fn no_autojogo_a_versao_usa_um_nucleo() {
         let nucleos: Vec<Option<usize>> = [
             "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27",
-            "v28", "v29",
+            "v28", "v29", "v30",
         ]
         .iter()
         .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
         .collect();
 
-        assert_eq!(nucleos, [Some(1); 14]);
+        assert_eq!(nucleos, [Some(1); 15]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -694,7 +716,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v29");
+        assert_eq!(nome, "v30");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -958,6 +980,36 @@ mod testes {
         );
         assert_eq!(
             fabrica_da_versao("v29").map(|criar| criar(0).nucleos() > 0),
+            Some(true)
+        );
+    }
+
+    // v30 R4: a v30 é a v29 com a nota da torre atrás do peão passado: a mesma busca, a mesma
+    // sequência guardada; só a nota muda.
+    #[test]
+    fn a_v30_e_a_v29_com_a_torre_atras_do_peao_passado() {
+        let [v30, v29] = [AJUSTES_DA_V30, AJUSTES_DA_V29];
+
+        assert!(std::ptr::fn_addr_eq(
+            v30.avaliacao,
+            nota_da_v30 as fn(&Posicao, Cor) -> i32
+        ));
+        assert_eq!(
+            (
+                v30.orcamento,
+                v30.nucleos,
+                v30.notas_guardadas,
+                v30.sequencia_guardada
+            ),
+            (
+                v29.orcamento,
+                v29.nucleos,
+                v29.notas_guardadas,
+                v29.sequencia_guardada
+            )
+        );
+        assert_eq!(
+            fabrica_da_versao("v30").map(|criar| criar(0).nucleos() > 0),
             Some(true)
         );
     }

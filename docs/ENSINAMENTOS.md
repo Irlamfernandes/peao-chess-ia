@@ -10,7 +10,7 @@ As páginas citadas são as **impressas no livro**.
 
 ## Onde estamos
 
-- **Versão em jogo:** v29 (a sequência guardada) é a mais recente: joga como a v28 (−5 ± 32) e o painel não perde mais a sequência prevista. A v28 (o freio mais curto, ±30) **joga como a v27** (−3 ± 34 no duelo oficial; cerca de +18 ± 19 somando três duelos). **v27 (a rede com freio)**: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25 nos experimentos. A rede, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem, corrige a nota da v25 em até meio peão. Antes: v26 (a rede pequena, treinada com 240 mil posições), −68 ± 34 contra a v25; v25 (os pesos aprendidos da v24), +17 ± 32 contra a v24, cerca de +27 ± 19 somando os três duelos do notebook. v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
+- **Versão em jogo:** v30 (a torre atrás do peão passado, do livro de finais) está em medição. A v29 (a sequência guardada) joga como a v28 (−5 ± 32) e o painel não perde mais a sequência prevista. A v28 (o freio mais curto, ±30) **joga como a v27** (−3 ± 34 no duelo oficial; cerca de +18 ± 19 somando três duelos). **v27 (a rede com freio)**: **+100 ± 35 contra a v26** e cerca de +45 ± 23 contra a v25 nos experimentos. A rede, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem, corrige a nota da v25 em até meio peão. Antes: v26 (a rede pequena, treinada com 240 mil posições), −68 ± 34 contra a v25; v25 (os pesos aprendidos da v24), +17 ± 32 contra a v24, cerca de +27 ± 19 somando os três duelos do notebook. v24 (a nota numa passada, +50 ± 33 contra a v23). v23 (os lances conferidos sem jogar e ordenados de uma vez), 88% do tempo da v22 e +54 ± 68 contra ela (pode ser sorte); v22 (a chave rápida e as notas guardadas), 86% do tempo da v21 e +57 ± 71 contra ela; v21 (a nota em bloco), +136 ± 74 contra a v20; v20 (a geração rápida), +75 ± 71 contra a v19; v19 (a nota rápida), +129 ± 76 contra a v18.
 - **v13:** 10 vitórias nos níveis 1, 2 e 3, 9 no nível 4, o mesmo placar da v12; no duelo, empate técnico com a v12 (+17 ± 105).
 - **v12:** 10 vitórias nos níveis 1 a 3, 9 no nível 4.
 - **v11:** 9 vitórias e 1 derrota no nível 1, pelo defeito do passe de vez. **v10:** 10 nos níveis 1 a 3, 7 no nível 4.
@@ -1148,6 +1148,30 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada: a v29 joga como a v28, e o painel não perde mais a sequência.
 - **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos seguir como planejamos"); medida em 2026-12-08.
 
+### v30 · A torre atrás do peão passado
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan, cap. 4 (Finais de Torre), p. 97, 99 e 115.
+- **Citação:** "A Torre precisa estar atrás do peão passado." (p. 97); "As brancas recolocaram favoravelmente a Torre em sua posição ideal, atrás do peão passado, com um ganho de tempo." (p. 99)
+- **Ensinamento:** no final, o lugar da torre é atrás do peão passado: atrás do nosso, ela empurra o peão; atrás do dele, ela o persegue até a promoção.
+- **Por quê:** `peao erros v29 v28` (REGUA R19, 2026-12-08) achou 223 erros graves em 338 partidas, e **105 deles nos finais** (47%), embora o final seja uma parte pequena de cada partida. Nos finais, 65 desses erros são "outro" (nem peça deixada nem troca ruim: peça no lugar errado) e **50 são finais com torres** (27 só com torres, 23 com torres e peças menores). O Peão já sabe "rei ativo no final" (v7 R9), mas não sabe onde pôr a torre.
+- **Requisitos:**
+  - R1: um **peão passado** é o da v7 R7 (sem peão inimigo à frente, na coluna dele e nas vizinhas). Uma torre está **atrás** dele quando está na mesma coluna, do lado de onde o peão veio (fileira menor para um peão branco, maior para um preto), sem nenhuma peça entre os dois. Vale para o peão passado dos dois lados
+    - De onde vem: p. 97 (a torre preta contra o peão branco) e p. 99 (a torre branca atrás do peão-g preto)
+    - Exemplo: em `8/1P6/8/8/8/8/8/1R2K2k w - - 0 1`, a torre de b1 está atrás do peão branco de b7; em `1R6/8/8/1p6/8/8/8/4K2k w - - 0 1`, a torre de b8 está atrás do peão preto de b5 (ele vem de cima); em `8/8/8/1p6/8/8/8/1R2K2k w - - 0 1`, a torre de b1 está à frente do peão preto, não atrás
+    - Como verificar: `motor/src/conhecimento/finais.rs` → `a_torre_atras_do_meu_peao_passado_conta`, `a_torre_atras_do_peao_passado_dele_conta`, `a_torre_a_frente_do_peao_nao_conta`, `atras_de_peao_que_nao_e_passado_nao_conta`
+  - R2: uma peça entre a torre e o peão corta a ligação: a torre não está atrás
+    - Exemplo: `8/1P6/8/8/1N6/8/8/1R2K2k w - - 0 1`: o cavalo em b4 corta; a torre de b1 não conta
+    - Como verificar: `finais.rs` → `uma_peca_no_meio_corta_a_torre_do_peao`
+  - R3: **só no final** (a definição da v7 R9, a mesma da nota da v25), cada torre minha atrás de um peão passado vale **+20** e cada uma dele, −20. Fora do final, o termo vale 0
+    - De onde vem: o livro não dá número; 20 é o mesmo valor da torre em coluna aberta (v7, *Estratégias* p. 59), escolha nossa
+    - Como verificar: `finais.rs` → `no_final_a_torre_atras_vale_vinte`, `fora_do_final_o_termo_vale_zero`
+  - R4: a nota da v30 é a da v29 (a da v25 com a rede da v27 e o freio de ±30) mais o termo do R3; a v30 joga com tudo da v29 e essa nota. As versões anteriores não mudam
+    - Como verificar: `finais.rs` → `a_nota_da_v30_e_a_da_v29_mais_a_torre_atras`; `motor/src/versoes.rs` → `a_v30_e_a_v29_com_a_torre_atras_do_peao_passado`
+- **Limites:** não sabe as posições Lucena e Philidor (construir a ponte, a torre na sexta), não conta os tempos de uma corrida de peão e não leva o rei junto com o peão: cada uma dessas é uma ideia do mesmo capítulo, para versões futuras. A rede foi treinada sem este termo e pode corrigir em parte o que ele soma.
+- **Hipótese:** menos erros graves nos finais com torres (eram 50 em 338 partidas na v29). No duelo contra a v29, o ganho deve ser pequeno, porque os finais de torre aparecem em parte das partidas: provavelmente "pode ser sorte".
+- **Medição:** a fazer: duelo rápido v30 × v29 (REGUA R16 e R20), conferência (R18) e `peao erros v30 v29` (R19), contando os erros graves nos finais com torres.
+- **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("vamos testar assim"); implementada em 2026-12-08.
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -1197,6 +1221,19 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Táticas.pdf` (tem texto; dá para bus
 Arquivo: `dados/livros/Xadrez Vitorioso - Aberturas - Xadrez Vitorioso - Aberturas - Yasser Seirawan.pdf` (páginas digitalizadas).
 
 Lido por OCR (cap. 1 a 3, os princípios): peões e peças menores primeiro (p. 37), segurança do rei e controle do centro (p. 38), evitar mover a mesma peça duas vezes (p. 66), o roque (p. 78), torres em colunas abertas (p. 79): v7. As linhas de cada abertura (o repertório) ficaram de fora.
+
+### 4. *Xadrez Vitorioso: Finais*, Yasser Seirawan
+
+Arquivo: `dados/livros/Xadrez Vitorioso - Finais.pdf` (308 páginas, tem texto; dá para buscar palavras). Fornecido pelo usuário em 2026-12-08, depois do diagnóstico dos erros graves da v29 nos finais.
+
+| Capítulo | Páginas | Lido | Ensinamentos tirados |
+|---|---|---|---|
+| Introdução | 11–14 | sim | nos finais, centralização, peças ativas e peões passados viram estratégias reais; a torre supera as peças menores (p. 13) |
+| 1. Mates básicos! | 15–40 | p. 31–32 | "leve o Rei e as outras peças para o centro" (p. 32), que o Peão já sabe (v7 R9) |
+| 2. Finais de Rei e peão | 41–76 | não | (oposição e a regra do quadrado aparecem aqui) |
+| 3. Finais de Dama e peão | 77–94 | não | |
+| 4. Finais de Torre | 95–178 | p. 95–99 e 115 | a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115 |
+| 5 a 9 | 179–306 | não | |
 
 ## Ideias de ensinamentos (fila, ainda sem ficha)
 

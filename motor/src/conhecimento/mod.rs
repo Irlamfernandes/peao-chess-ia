@@ -11,6 +11,7 @@ pub mod busca_melhor;
 pub mod capturas;
 pub mod contar_pontos;
 pub mod desenvolvimento;
+pub mod finais;
 pub mod mate;
 pub mod material;
 pub mod nota_em_bloco;

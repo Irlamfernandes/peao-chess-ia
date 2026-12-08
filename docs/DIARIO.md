@@ -73,6 +73,8 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - Diagnóstico (`peao erros v29 v28`): 223 erros graves em 338 partidas, **47% nos finais**, quase todos "outro" (peça no lugar errado), 50 em finais com torres. O usuário trouxe o livro *Xadrez Vitorioso: Finais*.
 - **v30, a torre atrás do peão passado** (*Finais* p. 97 e 99): no final, +20 por torre atrás de um peão passado, nosso ou dele. Duelo: **+4 ± 33 contra a v29** (pode ser sorte); 33,1 centipeões perdidos por lance (a v29, 33,6); erros graves nos finais com torres de 50 para 40 (dentro do acaso).
 
+- **v31, pacote dos finais** (o usuário liberou pacotes: "se quiser colocar mais informação de uma só vez pode colocar"): o mate básico (p. 15–20), o rei que acompanha o peão (p. 97), o rei na frente do peão dele (p. 43) e a regra do quadrado (p. 49–50). Duelo: **−8 ± 32 contra a v30** (pode ser sorte); erros graves nos finais 103 (eram 98). As situações do pacote quase não aparecem: só 2 erros graves em finais de reis e peões e 7 com um rei sozinho. Lição: contar a frequência da situação nos erros antes de escolher o ensinamento.
+
 **Decisões**: 0026 (duelos na nuvem, somados).
 
-**Próximo passo**: o próximo ensinamento do livro de finais (o rei acompanha o peão, p. 97; ou Lucena e Philidor, p. 115), um por versão; a soma dos duelos da nuvem dirá se a v30 ganhou de fato; v31 ou depois: conferir se a previsão acertou; a rede mais barata.
+**Próximo passo**: contar, nos erros graves dos finais, quais tipos de final aparecem mais (damas com peões, peças menores com peões, torres) e escolher o capítulo do livro que cobre o mais frequente (cap. 3, 5, 6 ou 7); a soma dos duelos da nuvem dirá se a v30 e a v31 ganharam de fato; conferir se a previsão acertou; a rede mais barata.

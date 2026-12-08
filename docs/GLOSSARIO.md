@@ -139,3 +139,4 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Distância entre casas | `distancia` | Quantos lances de rei separam duas casas: a maior das diferenças de coluna e de fileira |
 | Quadrado do peão | `fora_do_quadrado` | O quadrado entre o peão passado e a fileira de promoção: o rei dele que não consegue entrar nele não alcança o peão (*Finais* p. 49–50, v31) |
 | Rei contra o peão | `rei_contra_o_peao` | No final, o rei que vai na direção do peão passado do adversário para pará-lo e tomá-lo (*Finais* p. 78, v32) |
+| Trocar peões | `trocar_peoes` | No final, quem está à frente em material evita trocar peões e quem está atrás procura trocá-los (*Finais* p. 141, v33) |

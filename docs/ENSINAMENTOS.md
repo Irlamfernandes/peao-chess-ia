@@ -1239,6 +1239,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada no rumo: o duelo deu "pode ser sorte", e os erros do alvo caíram de 24 para 11 (em duelos diferentes). A soma da nuvem vai dizer o tamanho do ganho.
 - **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("vamos ir implementando mais e mais capítulos"); implementada e medida em 2026-12-08.
 
+### v33 · Com material a mais, não trocar peões
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan, cap. 4 (Finais de Torre), p. 141.
+- **Citação:** "Os princípios a seguir orientam os finais com peão extra. • O defensor deve tentar trocar peões. • O atacante deve evitar a troca de peões." (p. 141)
+- **Ensinamento:** no final, quem está à frente em material quer peões no tabuleiro, e quem está atrás quer trocá-los: com poucos peões, a vantagem fica difícil de virar vitória.
+- **Por quê:** nos 385 erros graves de final dos duelos da v29 à v32 (`peao erros`), **73 (19%)** foram em finais só de torres com material desigual: 34 do lado que estava à frente e 39 do lado que estava atrás. É o maior grupo depois do rei e do peão passado (v32). Hoje, a v6 ensina o contrário para os peões: à frente, ela prefere menos material no tabuleiro, peões incluídos.
+- **Requisitos:**
+  - R1: no final, quem está à frente em material (dama 9, torre 5, bispo e cavalo 3, peão 1) ganha **5 por peão** no tabuleiro, dos dois lados; quem está atrás perde o mesmo. Com material igual, o termo vale 0
+    - De onde vem: p. 141
+    - Exemplo: em `6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1`, com uma torre a mais e 6 peões no tabuleiro, as brancas ganham 30; em `6k1/6pp/8/8/8/8/6PP/3R2K1 w - - 0 1`, depois de trocar um par de peões (4 no tabuleiro), ganham 20
+    - Como verificar: `motor/src/conhecimento/trocar_peoes.rs` → `quem_esta_a_frente_ganha_com_os_peoes`, `trocar_peoes_ajuda_quem_esta_atras`, `com_material_igual_nao_conta`
+  - R2: a nota da v33 é a da v32 mais o termo do R1, só no final; a v33 joga com tudo da v32 e essa nota. As versões anteriores não mudam
+    - Como verificar: `trocar_peoes.rs` → `a_nota_da_v33_e_a_da_v32_mais_os_peoes`, `fora_do_final_os_peoes_nao_contam`; `motor/src/versoes.rs` → `a_v33_e_a_v32_com_os_peoes`
+- **Limites:** não separa os peões que podem virar peão passado dos que não podem; não confere se os peões estão no mesmo lado do tabuleiro, como no exemplo do livro. Os outros dois princípios da mesma página (o atacante troca as torres e avança os peões com o rei) a v6 e a v31 já cobrem em parte. O 5 é escolha nossa.
+- **Hipótese:** menos erros graves nos finais de torres com material desigual (73 em quatro duelos). No duelo contra a v32, ganho pequeno: a medida que decide é a soma da nuvem.
+- **Medição:** a fazer: duelo rápido v33 × v32, conferência e `peao erros v33 v32`.
+- **Situação:** proposta e aprovada em 2026-12-08, pela autorização do usuário de seguir pelos capítulos ("vamos ir implementando mais e mais capítulos"); implementada em 2026-12-08.
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

@@ -1176,6 +1176,40 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada no rumo, sem prova: o duelo deu "pode ser sorte", como previsto, e os erros graves nos finais com torres caíram de 50 para 40, dentro do acaso.
 - **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("vamos testar assim"); implementada e medida em 2026-12-08.
 
+### v31 · Pacote dos finais: o rei, o peão e o mate básico
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan: cap. 1 (Mates básicos), p. 15, 16 e 20; cap. 2 (Finais de Rei e peão), p. 43, 49 e 50; cap. 4 (Finais de Torre), p. 97. Pacote pedido pelo usuário em 2026-12-08: "se quiser colocar mais informação de uma só vez pode colocar, não tem problema" (decisão 0015).
+- **Citação:**
+  - "o lado mais forte precisa conduzir o Rei adversário para a lateral do tabuleiro" (p. 15); "As brancas também devem ativar seu Rei" (p. 15); "O rei precisa avançar no tabuleiro e contribuir pra forçar o Rei inimigo a recuar." (p. 16); "a Dama só pode dar o xeque-mate em um Rei que foi forçado para a borda do tabuleiro" (p. 20)
+  - "se o Rei defensor está diretamente em frente ao peão, o final resulta em empate" (p. 43)
+  - "Se o Rei defensor não consegue entrar no quadrado, o peão pode correr à vontade, sem ajuda, até a linha de chegada." (p. 49–50)
+  - "Rei precisa acompanhar o peão até a casa de promoção." (p. 97)
+- **Ensinamento:** no final, o rei trabalha: contra o rei sozinho, o lado mais forte empurra o rei dele para a borda e aproxima o seu; o rei acompanha o nosso peão passado e se põe na frente do dele; e, só com reis e peões, o peão que o rei dele não alcança (fora do quadrado) promove sozinho.
+- **Por quê:** a v30 ainda faz 98 erros graves nos finais em 344 partidas (`peao erros v30 v29`), a maioria "outro": peça e rei no lugar errado. Dos empates da v29, 18 foram pela regra dos 50 lances, alguns com dama contra rei sozinho (partida 140: a v29 tinha dama contra rei e não progredia).
+- **Requisitos:**
+  - R1: **mate básico:** quando um lado tem só o rei e o outro tem dama ou torre, o lado mais forte ganha **10 por casa** que o rei dele está longe do centro (0 a 3) e **10 por casa** que o seu rei está mais perto do rei dele (8 menos a distância entre os reis, contada em lances de rei)
+    - De onde vem: p. 15, 16 e 20
+    - Exemplo: em `8/8/8/8/8/8/1Q6/k1K5 w - - 0 1` o rei preto está no canto (3 do centro) e os reis estão a 2 casas: as brancas ganham 10 · 3 + 10 · (8 − 2) = 90
+    - Como verificar: `motor/src/conhecimento/pacote_dos_finais.rs` → `contra_o_rei_sozinho_vale_a_borda_e_a_aproximacao`, `o_rei_sozinho_no_centro_vale_menos`, `sem_rei_sozinho_ou_sem_peca_pesada_nao_vale`
+  - R2: **o rei acompanha o peão:** no final, para cada peão passado meu, perco **5 por casa** de distância entre o meu rei e ele
+    - De onde vem: p. 97
+    - Exemplo: em `8/8/8/8/1P6/8/8/K6k w - - 0 1`, o rei branco está a 3 casas do peão de b4: −15
+    - Como verificar: `pacote_dos_finais.rs` → `o_rei_longe_do_peao_passado_perde`, `o_rei_perto_do_peao_perde_menos`
+  - R3: **o rei na frente do peão dele:** no final, o meu rei numa casa à frente de um peão passado dele, na mesma coluna, vale **+20**
+    - De onde vem: p. 43
+    - Exemplo: em `8/1k6/8/8/1P6/8/8/K7 w - - 0 1`, o rei preto em b7 está na frente do peão de b4: +20 para as pretas
+    - Como verificar: `pacote_dos_finais.rs` → `o_rei_na_frente_do_peao_dele_vale`, `o_rei_atras_ou_ao_lado_nao_esta_na_frente`
+  - R4: **a regra do quadrado:** quando só restam reis e peões, um peão passado que o rei dele não alcança vale **+400**. O rei alcança quando a distância dele até a casa de promoção, menos 1 se a vez é dele, é no máximo o número de lances que o peão precisa (contando o passo duplo da casa inicial)
+    - De onde vem: p. 49–50
+    - Exemplo: em `8/8/8/8/8/1P6/8/K6k w - - 0 1` (vez das brancas) o peão de b3 precisa de 5 lances e o rei preto está a 7 casas de b8: fora do quadrado, +400. Com o rei preto em g7 (`8/6k1/8/8/8/1P6/8/K7 w - - 0 1`), ele entra no quadrado: 0
+    - Como verificar: `pacote_dos_finais.rs` → `o_peao_que_o_rei_dele_nao_alcanca_vale_400`, `o_rei_dentro_do_quadrado_alcanca_o_peao`, `a_vez_dele_conta_um_lance_a_mais`, `o_passo_duplo_conta_um_lance_so`, `vale_para_o_peao_preto`, `com_pecas_a_regra_do_quadrado_nao_vale`
+  - R5: a nota da v31 é a da v30 mais os quatro termos (R1 a R4); a v31 joga com tudo da v30 e essa nota. As versões anteriores não mudam
+    - Como verificar: `pacote_dos_finais.rs` → `a_nota_da_v31_e_a_da_v30_mais_o_pacote`, `fora_do_final_o_rei_e_o_peao_nao_contam`; `motor/src/versoes.rs` → `a_v31_e_a_v30_com_o_pacote_dos_finais`
+- **Limites:** sem oposição (p. 42–48), sem Lucena e Philidor (p. 115) e sem os mates com bispos e cavalo. A regra do quadrado não confere se o próprio rei atrapalha o peão nem se o peão dele promove antes. Os números (10, 5, 20 e 400) são escolha nossa: o livro não dá valores. A rede foi treinada sem esses termos.
+- **Hipótese:** menos erros graves nos finais (98 na v30) e menos empates pela regra dos 50 lances. No duelo contra a v30, ganho pequeno, provavelmente "pode ser sorte", como na v30.
+- **Medição:** a fazer: duelo rápido v31 × v30, conferência e `peao erros v31 v30`, contando os erros graves nos finais e os empates pela regra dos 50 lances.
+- **Situação:** proposta e aprovada pelo usuário em 2026-12-08 ("sim"); implementada em 2026-12-08.
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

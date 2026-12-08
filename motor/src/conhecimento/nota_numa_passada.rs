@@ -70,7 +70,7 @@ fn avancar(cor: Cor, mapa: Mapa, casas: u32) -> Mapa {
 
 /// Todas as casas à frente das do mapa, na mesma coluna, do ponto de vista da cor
 /// (preenchimento em três passos, como na v21).
-fn a_frente_de(cor: Cor, mapa: Mapa) -> Mapa {
+pub(crate) fn a_frente_de(cor: Cor, mapa: Mapa) -> Mapa {
     let uma = avancar(cor, mapa, 8);
     let duas = uma | avancar(cor, uma, 8);
     let quatro = duas | avancar(cor, duas, 16);

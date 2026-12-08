@@ -1,0 +1,26 @@
+{
+  "versao": "v31",
+  "anterior": "v30",
+  "data": "2026-12-08",
+  "nome": "Pacote dos finais: o rei, o peão e o mate básico",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 1 p. 15: o lado mais forte precisa conduzir o Rei adversário para a lateral do tabuleiro; as brancas também devem ativar seu Rei",
+    "Finais cap. 1 p. 16: o rei precisa avançar no tabuleiro e contribuir pra forçar o Rei inimigo a recuar",
+    "Finais cap. 1 p. 20: a Dama só pode dar o xeque-mate em um Rei que foi forçado para a borda do tabuleiro",
+    "Finais cap. 2 p. 43: se o Rei defensor está diretamente em frente ao peão, o final resulta em empate",
+    "Finais cap. 2 p. 49-50: se o Rei defensor não consegue entrar no quadrado, o peão pode correr à vontade, sem ajuda, até a linha de chegada",
+    "Finais cap. 4 p. 97: Rei precisa acompanhar o peão até a casa de promoção"
+  ],
+  "ensinamento": "No final, o rei trabalha: contra o rei sozinho, o lado mais forte empurra o rei dele para a borda e aproxima o seu; o rei acompanha o nosso peão passado e se põe na frente do dele; e, só com reis e peões, o peão que o rei dele não alcança promove sozinho.",
+  "ficha": "docs/ENSINAMENTOS.md#v31--pacote-dos-finais-o-rei-o-peão-e-o-mate-básico",
+  "decisao": "docs/decisoes/0015-v7-pacote-com-os-tres-livros.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

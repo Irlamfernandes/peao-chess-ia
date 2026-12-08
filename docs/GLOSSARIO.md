@@ -135,3 +135,6 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Peão passado | `passados` | Peão sem peão inimigo à frente, na coluna dele e nas vizinhas: nada o impede de promover (v7 R7) |
 | Final | `no_final` | A partida sem damas e com pouco material de peças, onde o rei deve ser ativo (v7 R9) |
 | Torre atrás do peão passado | `torres_atras_dos_passados`, `TORRE_ATRAS_DO_PEAO_PASSADO` | A torre na coluna de um peão passado, do lado de onde ele veio e sem peça no meio: empurra o nosso e persegue o dele (*Finais* p. 97, v30) |
+| Rei sozinho | `so_o_rei` | O lado que só tem o rei: o outro, com dama ou torre, dá o mate básico empurrando-o para a borda (*Finais* p. 15, v31) |
+| Distância entre casas | `distancia` | Quantos lances de rei separam duas casas: a maior das diferenças de coluna e de fileira |
+| Quadrado do peão | `fora_do_quadrado` | O quadrado entre o peão passado e a fileira de promoção: o rei dele que não consegue entrar nele não alcança o peão (*Finais* p. 49–50, v31) |

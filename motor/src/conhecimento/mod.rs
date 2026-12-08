@@ -19,6 +19,7 @@ pub mod nota_numa_passada;
 pub mod nota_rapida;
 pub mod nucleos;
 pub mod pacote;
+pub mod pacote_dos_finais;
 pub mod pensar;
 pub mod pesos;
 pub mod posicional;

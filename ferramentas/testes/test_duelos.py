@@ -5,6 +5,7 @@ from __future__ import annotations
 import unittest
 
 from ferramentas.duelos import (
+    fase,
     destaques,
     forca_acumulada,
     grafico_de_diferencas,
@@ -59,11 +60,16 @@ class TestDuelos(unittest.TestCase):
 
         self.assertEqual(acumulada, [("v15", 0), ("v16", -27), ("v17", -307), ("v18", -22), ("v19", 107)])
 
-    def test_o_grafico_de_diferencas_pinta_ganho_e_perda(self) -> None:
+    def test_ate_a_v16_e_o_bot_e_da_v17_em_diante_e_a_ia(self) -> None:
+        # A v17 foi a primeira com números vindos da experiência dela, não dos livros.
+        self.assertEqual(list(map(fase, ["v0", "v16", "v17", "v26"])), ["bot", "bot", "ia", "ia"])
+
+    def test_o_grafico_de_diferencas_pinta_cada_fase(self) -> None:
         svg = grafico_de_diferencas(DUELOS)
 
-        self.assertEqual(svg.count('class="marca ganho'), 2)
-        self.assertEqual(svg.count('class="marca perda'), 2)
+        self.assertEqual(svg.count('class="marca bot'), 1)
+        self.assertEqual(svg.count('class="marca ia'), 3)
+        self.assertIn("A virada: de bot para IA", svg)
         self.assertIn("sorte", svg)
         self.assertIn(">+129<", svg)
         self.assertIn(">−280<", svg)
@@ -74,8 +80,18 @@ class TestDuelos(unittest.TestCase):
         svg = grafico_de_linha("Centipeões", [("v24", 33.1), ("v25", 34.2), ("v26", 35.9)], "centipeões")
 
         self.assertEqual(svg.count("<circle"), 3)
-        self.assertIn("<polyline", svg)
         self.assertIn("v25: 34,2 centipeões", svg)
+        self.assertNotIn("A virada", svg)
+
+    def test_a_linha_muda_de_cor_na_virada(self) -> None:
+        # Cada trecho tem a cor da versão onde ele chega: v15→v16 é do bot, v16→v17 já é da IA.
+        svg = grafico_de_linha("Erros", [("v15", 1.0), ("v16", 1.0), ("v17", 1.0), ("v18", 0.9)], "erros")
+
+        self.assertEqual(svg.count('class="serie bot"'), 1)
+        self.assertEqual(svg.count('class="serie ia"'), 2)
+        self.assertEqual(svg.count('class="ponto bot"'), 2)
+        self.assertIn("A virada: de bot para IA", svg)
+        self.assertIn("Bot: regras dos livros", svg)
 
     def test_a_grade_usa_passos_redondos(self) -> None:
         # O passo é 1, 2 ou 5 vezes uma potência de dez, e os limites caem em múltiplos dele.
@@ -97,6 +113,8 @@ class TestDuelos(unittest.TestCase):
         self.assertIn("+129 ± 76", html)
         self.assertIn("mais forte", html)
         self.assertIn("38,5", html)
+        # Da v16 (−27, a última do bot) à v19 (+107): a IA ganhou 134 pontos.
+        self.assertIn("+134", html)
 
     def test_a_secao_tem_os_graficos_e_a_tabela(self) -> None:
         html = secao(DUELOS)
@@ -104,6 +122,7 @@ class TestDuelos(unittest.TestCase):
         self.assertEqual(html.count("<figure>"), 4)
         self.assertEqual(html.count("<tr><td>v"), 4)
         self.assertIn("130 derrotas", html)
+        self.assertIn("<td>IA</td>", html)
         self.assertIn("38,5", html)
 
 

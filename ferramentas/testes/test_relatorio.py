@@ -79,6 +79,10 @@ class TestPagina(unittest.TestCase):
     def test_cada_coluna_diz_o_valor_ao_passar_o_mouse(self) -> None:
         self.assertIn("<title>v9: nível 2</title>", self.pagina)
 
+    def test_as_versoes_do_bot_tem_a_cor_do_bot(self) -> None:
+        self.assertEqual(self.pagina.count('class="marca bot"'), 9)
+        self.assertIn("Bot: regras dos livros", self.pagina)
+
     def test_tem_modo_escuro(self) -> None:
         self.assertIn("prefers-color-scheme: dark", self.pagina)
 
@@ -122,7 +126,7 @@ class TestComOsDuelos(unittest.TestCase):
 
             self.assertIn("Duelos: cada versão contra a anterior", texto)
             self.assertIn("v24 contra v23: +50 ± 33, mais forte", texto)
-            self.assertIn("--ganho", texto)
+            self.assertIn("--ia", texto)
 
 
 class TestSoAsFechadas(unittest.TestCase):

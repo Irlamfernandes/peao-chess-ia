@@ -128,3 +128,6 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Viés | `vies` | O número somado a um escondido ou à saída mesmo sem nenhuma entrada ligada |
 | Espelho | `espelhada` | A posição com as cores trocadas e o tabuleiro virado: o que vale para as brancas vale para as pretas |
 | Treino | `treinar` | Ajustar os números da rede pelo gradiente, para a nota prever o resultado das partidas |
+| Fase (bot ou IA) | `fase` | **Bot** até a v16: tudo o que o Peão sabe foi escrito à mão, a partir dos livros. **IA** da v17 em diante: os números vêm da experiência dele, nas partidas contra si mesmo |
+| Virada | `VERSAO_DA_VIRADA` | A v17, a primeira versão com números aprendidos no autojogo: onde o bot vira IA |
+| Versão fechada | `so_as_fechadas` | Uma versão que já tem a seguinte criada; a mais nova de `versoes/` ainda está em ajuste |

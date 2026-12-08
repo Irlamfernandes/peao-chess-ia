@@ -12,7 +12,7 @@ import math
 from itertools import takewhile
 from pathlib import Path
 
-from ferramentas.duelos import ARQUIVO_DOS_DUELOS, ESTILO_DOS_DUELOS, ler_duelos, secao
+from ferramentas.duelos import ARQUIVO_DOS_DUELOS, ESTILO_DOS_DUELOS, LEGENDA, fase, ler_duelos, secao
 
 ARQUIVO_DO_HISTORICO = "relatorios/historico.jsonl"
 ARQUIVO_DO_RELATORIO = "relatorios/relatorio.html"
@@ -62,7 +62,7 @@ def ultima_de_cada_versao(medicoes: list[dict]) -> list[dict]:
     return sorted(ultimas.values(), key=lambda medicao: int(medicao["versao"][1:]))
 
 
-def coluna(indice: int, valor: float, maximo: float, rotulo: str, dica: str) -> str:
+def coluna(indice: int, valor: float, maximo: float, rotulo: str, dica: str, versao: str) -> str:
     """Uma coluna com a ponta arredondada, o valor em cima, a versão embaixo e a dica do mouse."""
     x = MARGEM + indice * PASSO_ENTRE_COLUNAS
     altura = ALTURA_DO_GRAFICO * valor / max(maximo, 1)
@@ -75,7 +75,7 @@ def coluna(indice: int, valor: float, maximo: float, rotulo: str, dica: str) -> 
     )
     meio = x + LARGURA_DA_COLUNA / 2
     return (
-        f'<g class="marca"><title>{dica}</title><path d="{ponta}"/>'
+        f'<g class="marca {fase(versao)}"><title>{dica}</title><path d="{ponta}"/>'
         f'<text class="valor" x="{meio}" y="{topo - 6}">{rotulo}</text></g>'
     )
 
@@ -85,7 +85,7 @@ def grafico(titulo: str, pontos: list[tuple[str, float, str, str]]) -> str:
     maximo = max(map(lambda ponto: ponto[1], pontos), default=1)
     largura = 2 * MARGEM + PASSO_ENTRE_COLUNAS * max(len(pontos), 1)
     colunas = "".join(
-        map(lambda indice, ponto: coluna(indice, ponto[1], maximo, ponto[2], ponto[3]), range(len(pontos)), pontos)
+        map(lambda indice, ponto: coluna(indice, ponto[1], maximo, ponto[2], ponto[3], ponto[0]), range(len(pontos)), pontos)
     )
     versoes = "".join(
         map(
@@ -98,7 +98,7 @@ def grafico(titulo: str, pontos: list[tuple[str, float, str, str]]) -> str:
         )
     )
     return (
-        f"<figure><figcaption>{titulo}</figcaption>"
+        f"<figure><figcaption>{titulo}</figcaption>{LEGENDA}"
         f'<svg viewBox="0 0 {largura} {BASE + 28}" role="img" aria-label="{titulo}">'
         f'<line class="base" x1="{MARGEM / 2}" y1="{BASE}" x2="{largura - MARGEM / 2}" y2="{BASE}"/>'
         f"{colunas}{versoes}</svg></figure>"

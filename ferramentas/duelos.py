@@ -40,17 +40,36 @@ FOLGA_DA_LINHA = 0.05
 
 VEREDITOS = {1: "mais forte", -1: "mais fraca", 0: "pode ser sorte"}
 
+# A virada (pedido do usuário em 2026-12-02, "deixar esse bot uma IA de verdade"): até a v16, tudo
+# o que o Peão sabe foi escrito à mão a partir dos livros (o bot); a v17 foi a primeira com números
+# vindos da experiência dela mesma, nas partidas contra si (a IA).
+VERSAO_DA_VIRADA = 17
+FASES = {False: "bot", True: "ia"}
+TEXTO_DA_VIRADA = "A virada: de bot para IA"
+
+LEGENDA = (
+    '<p class="legenda"><span class="amostra bot"></span>Bot: regras dos livros, escritas à mão (até a v16)'
+    '<span class="amostra ia"></span>IA: aprende jogando contra si mesma (da v17 em diante)</p>'
+)
+
 ESTILO_DOS_DUELOS = """
-:root { --ganho: #2a78d6; --perda: #ec4647; }
-@media (prefers-color-scheme: dark) { :root { --ganho: #3987e5; --perda: #eb6263; } }
-.ganho path.barra { fill: var(--ganho); } .perda path.barra { fill: var(--perda); }
+:root { --bot: #f47230; --ia: #257de0; }
+@media (prefers-color-scheme: dark) { :root { --bot: #e76624; --ia: #338ced; } }
+.marca.bot path, .ponto.bot circle, .amostra.bot { fill: var(--bot); background: var(--bot); }
+.marca.ia path, .ponto.ia circle, .amostra.ia { fill: var(--ia); background: var(--ia); }
+.serie.bot { stroke: var(--bot); } .serie.ia { stroke: var(--ia); }
 .sorte path.barra { opacity: .45; }
-.bigode { stroke: var(--texto-2); stroke-width: 1.5; fill: none; }
-.serie { stroke: var(--serie); stroke-width: 2; fill: none; }
-.ponto circle { fill: var(--serie); stroke: var(--fundo); stroke-width: 2; }
+.marca path.bigode { stroke: var(--texto-2); stroke-width: 1.5; fill: none; }
+.serie { stroke-width: 2; fill: none; }
+.ponto circle { stroke: var(--fundo); stroke-width: 2; }
+.virada { stroke: var(--texto-2); stroke-width: 1; stroke-dasharray: 4 4; }
+.rotulo-da-virada { fill: var(--texto-2); font-size: 11px; }
+.legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; }
+.amostra { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 8px; }
+.amostra:first-child { margin-left: 0; }
 .ponto:hover circle { r: 6; }
 .grade { stroke: var(--linha); stroke-width: 1; }
-.destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px;
+.destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;
               margin: 24px 0; }
 .destaque { border: 1px solid var(--linha); border-radius: 8px; padding: 12px 16px; display: flex;
             flex-direction: column; gap: 2px; color: var(--texto-2); font-size: 14px; }
@@ -69,6 +88,27 @@ def veredito(duelo: dict) -> str:
     """Mais forte ou mais fraca só quando a diferença passa da margem; se não, pode ser sorte."""
     sinal = int(duelo["elo"] > duelo["margem"]) - int(duelo["elo"] < -duelo["margem"])
     return VEREDITOS[sinal]
+
+
+def fase(versao: str) -> str:
+    """`bot` até a v16, `ia` da v17 em diante."""
+    return FASES[int(versao[1:]) >= VERSAO_DA_VIRADA]
+
+
+def marca_da_virada(versoes: list[str]) -> str:
+    """A linha tracejada antes da v17, se ela estiver no gráfico."""
+    indices = list(map(lambda par: par[0], filter(lambda par: par[1] == f"v{VERSAO_DA_VIRADA}", enumerate(versoes))))
+    return "".join(
+        map(
+            lambda indice: (
+                f'<line class="virada" x1="{centro(indice) - PASSO / 2}" y1="{TOPO - 14}" '
+                f'x2="{centro(indice) - PASSO / 2}" y2="{BASE}"/>'
+                f'<text class="rotulo-da-virada" x="{centro(indice) - PASSO / 2 + 4}" y="{TOPO - 4}">'
+                f"{TEXTO_DA_VIRADA}</text>"
+            ),
+            indices,
+        )
+    )
 
 
 def com_sinal(numero: int) -> str:
@@ -117,7 +157,7 @@ def rotulos_das_versoes(versoes: list[str]) -> str:
 def figura(titulo: str, nota: str, largura: float, conteudo: str) -> str:
     """O gráfico com o título, uma nota embaixo do título e o SVG."""
     return (
-        f"<figure><figcaption>{titulo}</figcaption><p>{nota}</p>"
+        f"<figure><figcaption>{titulo}</figcaption><p>{nota}</p>{LEGENDA}"
         f'<svg viewBox="0 0 {largura} {BASE + FOLGA_EMBAIXO}" role="img" aria-label="{titulo}">'
         f"{conteudo}</svg></figure>"
     )
@@ -142,7 +182,7 @@ def barra(indice: int, duelo: dict, para_y: Callable[[float], float]) -> str:
         f"M{meio - TAMANHO_DO_BIGODE},{baixo} H{meio + TAMANHO_DO_BIGODE}"
     )
     y_do_valor = [alto - 6, baixo + 14][elo < 0]
-    classe = ["ganho", "perda"][elo < 0] + ["", " sorte"][veredito(duelo) == "pode ser sorte"]
+    classe = fase(duelo["versao"]) + ["", " sorte"][veredito(duelo) == "pode ser sorte"]
     dica = (
         f"{duelo['versao']} contra {duelo['contra']}: {com_sinal(elo)} ± {margem}, {veredito(duelo)} "
         f"({duelo['vitorias']} vitórias, {duelo['empates']} empates, {duelo['derrotas']} derrotas)"
@@ -177,7 +217,7 @@ def grafico_de_diferencas(duelos: list[dict]) -> str:
         "A barra é a diferença no duelo rápido; o traço é a margem. Barra clara: dentro da margem, "
         "pode ser sorte. Passe o mouse para ver o placar.",
         largura,
-        zero + barras + rotulos_das_versoes(nomes),
+        zero + barras + marca_da_virada(nomes) + rotulos_das_versoes(nomes),
     )
 
 
@@ -227,11 +267,21 @@ def grafico_de_linha(
     para_y = escala(minimo, maximo)
     largura = largura_para(len(pontos))
     coordenadas = list(map(lambda indice, ponto: (centro(indice), para_y(ponto[1])), range(len(pontos)), pontos))
-    linha = '<polyline class="serie" points="{}"/>'.format(" ".join(map(lambda xy: f"{xy[0]},{xy[1]}", coordenadas)))
+    # Cada trecho tem a cor da versão onde ele chega.
+    trechos = "".join(
+        map(
+            lambda de, ate, ponto: (
+                f'<line class="serie {fase(ponto[0])}" x1="{de[0]}" y1="{de[1]}" x2="{ate[0]}" y2="{ate[1]}"/>'
+            ),
+            coordenadas,
+            coordenadas[1:],
+            pontos[1:],
+        )
+    )
     marcas = "".join(
         map(
             lambda xy, ponto: (
-                f'<g class="ponto"><title>{ponto[0]}: {formato(ponto[1])} {unidade}</title>'
+                f'<g class="ponto {fase(ponto[0])}"><title>{ponto[0]}: {formato(ponto[1])} {unidade}</title>'
                 f'<circle cx="{xy[0]}" cy="{xy[1]}" r="{RAIO_DO_PONTO}"/></g>'
             ),
             coordenadas,
@@ -239,7 +289,13 @@ def grafico_de_linha(
         )
     )
     nomes = list(map(lambda ponto: ponto[0], pontos))
-    conteudo = grade(minimo, maximo, passo, largura, formato) + linha + marcas + rotulos_das_versoes(nomes)
+    conteudo = (
+        grade(minimo, maximo, passo, largura, formato)
+        + marca_da_virada(nomes)
+        + trechos
+        + marcas
+        + rotulos_das_versoes(nomes)
+    )
     return figura(titulo, nota, largura, conteudo)
 
 
@@ -248,10 +304,13 @@ def com_sinal_decimal(numero: float) -> str:
     return com_sinal(round(numero))
 
 
+NOMES_DAS_FASES = {"bot": "bot", "ia": "IA"}
+
+
 def linha_da_tabela(duelo: dict) -> str:
     """Uma linha da tabela com os números de um duelo."""
     return (
-        f"<tr><td>{duelo['versao']}</td><td>{duelo['contra']}</td><td>{duelo['data']}</td>"
+        f"<tr><td>{duelo['versao']}</td><td>{NOMES_DAS_FASES[fase(duelo['versao'])]}</td><td>{duelo['contra']}</td><td>{duelo['data']}</td>"
         f"<td>{duelo['vitorias']} vitórias, {duelo['empates']} empates, {duelo['derrotas']} derrotas</td>"
         f"<td>{com_sinal(duelo['elo'])} ± {duelo['margem']}</td><td>{veredito(duelo)}</td>"
         f"<td>{com_virgula(duelo['centipeoes_por_lance'])}</td>"
@@ -270,10 +329,14 @@ def destaque(rotulo: str, valor: str, detalhe: str) -> str:
 def destaques(duelos: list[dict]) -> str:
     """O topo do site: a última versão fechada, a força acumulada, o último duelo e a qualidade."""
     ultimo = duelos[-1]
+    acumulada = dict(forca_acumulada(duelos))
     primeira, forca = forca_acumulada(duelos)[0][0], forca_acumulada(duelos)[-1][1]
+    ultima_do_bot = f"v{VERSAO_DA_VIRADA - 1}"
+    desde_a_virada = forca - acumulada.get(ultima_do_bot, forca)
     return '<div class="destaques">{}</div>'.format(
         destaque("Última versão fechada", ultimo["versao"], f"medida em {ultimo['data']}")
         + destaque("Força acumulada", com_sinal(forca), f"pontos Elo desde a {primeira}")
+        + destaque("A IA desde a virada", com_sinal(desde_a_virada), f"pontos Elo desde a {ultima_do_bot}, a última do bot")
         + destaque(
             f"Contra a {ultimo['contra']}",
             f"{com_sinal(ultimo['elo'])} ± {ultimo['margem']}",
@@ -315,7 +378,7 @@ Stockfish só confere os lances: centipeões perdidos por lance e erros graves (
     "Erros graves por partida (menos é melhor)", erros, "erros graves por partida",
     nota="Lances que perdem 300 centipeões ou mais.",
 )}
-<table><thead><tr><th>Versão</th><th>Contra</th><th>Data</th><th>Placar</th><th>Diferença (Elo)</th>
+<table><thead><tr><th>Versão</th><th>Fase</th><th>Contra</th><th>Data</th><th>Placar</th><th>Diferença (Elo)</th>
 <th>Veredito</th><th>Centipeões por lance</th><th>Erros graves por partida</th><th>Régua</th></tr></thead>
 <tbody>{"".join(map(linha_da_tabela, duelos))}</tbody></table>
 """

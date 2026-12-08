@@ -1084,6 +1084,25 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Experimento com os dados da nuvem** (fora do projeto, mesmo código com outra rede): 1.736.528 posições (as do notebook mais as 1.497.112 da primeira rodada da nuvem), 3.473.056 com os espelhos, K = 0,80; erro **na validação 0,1105 → 0,1079** (2,4%, contra 0,8% com os dados do notebook; 17 rodadas, 2 min 15 s, 0,9 GB). Duelo contra a v25: 370 partidas, 138 vitórias, 47 empates, 185 derrotas, **−44 ± 33: ainda mais fraca**. Mais dados ajudaram (de −68 para −44), mas não bastaram. Suspeitas para a próxima versão da rede: o custo de calcular a rede inteira em cada posição (11% de velocidade), a correção aprendida só em posições calmas de partidas a 25 ms e a rede ainda decorando (no treino o erro caiu 6,3%).
 - **Situação:** proposta e aprovada em 2026-12-07 (aprovação delegada pelo usuário: "pode ir implementando"); medida em 2026-12-07.
 
+### v27 · A rede com freio
+
+- **Fonte:** o autojogo das duas primeiras rodadas da nuvem (decisões 0023 e 0024) e do notebook: 3.681.229 posições em `dados/autojogo/` (v16 e v24 do notebook, v25 e v26 da nuvem), com o resultado de cada partida; rede em `motor/src/conhecimento/redes/v27.rede`. Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-07: "temos que ir ajustando até a versão mais nova ficar melhor que a versão anterior / temos que ir ajustando, ir moldando"; em 2026-12-08: "vamos coletar os dados e vamos melhorar o que tiver que melhorar".
+- **Ensinamento:** a rede da v26, treinada de novo com 15 vezes mais posições, corrige a nota da v25 só até **meio peão** (50 centipeões) para cada lado. Ela afina a nota; não manda nela.
+- **Por quê:** a v26 perdeu da v25 (−68 ± 34; na nuvem, −71, −76 e −81) com uma rede treinada em 240 mil posições. Nos experimentos (cópia do projeto, duelos contra a v25), mais dados ajudaram (−44 com 1,7 milhão de posições), mas o salto veio de **limitar a correção**: sem limite −44, ±200 −33, ±100 +30 e +12, ±50 +23. A rede aprende com posições calmas de partidas a 25 ms por lance; quando ela discorda muito da v25, quase sempre está errada, e quando discorda pouco, acerta mais que erra. Com a rede nova (3,7 milhões de posições): ±100 deu +14 ± 33; **±50 deu +35 ± 33 e +56 ± 33** (686 partidas, cerca de +45 ± 23).
+- **O treino** (2026-12-08, `peao treinar` no notebook): 3.681.229 posições, 7.362.458 com os espelhos (5.886.788 no treino, 1.475.670 na validação), K = 0,75; erro no treino 0,1113 → 0,1041, **na validação 0,1109 → 0,1081** (16 rodadas, 4 min 47 s, 1,9 GB).
+- **Requisitos:**
+  - R1: a correção da rede é limitada a ±50 centipeões: a nota da v27 é a nota da v25 mais a correção da rede da v27, cortada em ±50, para quem tem a vez; uma rede que pede mais de 50 corrige só 50
+    - Como verificar: `motor/src/conhecimento/rede.rs` → `a_correcao_fica_no_limite`, `a_nota_da_v27_e_a_da_v25_mais_a_rede_com_freio`
+  - R2: a rede da v27 é a do arquivo `motor/src/conhecimento/redes/v27.rede`, a de `dados/rede/1796735819.rede`; a da v26 não muda
+    - Como verificar: `rede.rs` → `a_rede_da_v27_e_a_do_arquivo`, `a_rede_da_v26_e_a_do_arquivo`
+  - R3: a v27 joga com tudo da v25 (busca e pesos) e a nota da R1, e o autojogo dela parte dos pesos da v25; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v27_e_a_v25_com_a_rede_com_freio`
+- **Limites:** a rede continua calculada inteira em cada posição (a busca fica uns 10% mais lenta). O limite de 50 foi escolhido pelos duelos, não por teoria; com mais dados, o freio pode afrouxar. A rede ainda decora um pouco (no treino o erro caiu 6,5%; na validação, 2,5%).
+- **Hipótese:** a v27 é mais forte que a v26 (a v26 perde da v25) e deve ficar uns 30 a 50 pontos acima da v25.
+- **Medição:** a fazer: duelo rápido oficial v27 × v26 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos coletar os dados e vamos melhorar o que tiver que melhorar").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

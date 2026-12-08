@@ -1,0 +1,39 @@
+{
+  "versao": "v27",
+  "anterior": "v26",
+  "data": "2026-12-08",
+  "nome": "A rede com freio",
+  "livro": "nenhum: autojogo (decisões 0018, 0019, 0023 e 0024)",
+  "trechos": [],
+  "ensinamento": "A rede da v26, treinada de novo com 3,7 milhões de posições de autojogo (notebook e nuvem), corrige a nota da v25 só até 50 centipeões para cada lado.",
+  "ficha": "docs/ENSINAMENTOS.md#v27--a-rede-com-freio",
+  "decisao": "docs/decisoes/0023-autojogo-continuo-no-github-actions.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v16.txt",
+      "sha256": "ed6472f222231cd56dcb646fe904f08dbcb615e3c8da8433e492d2f7545c12bd",
+      "bytes": 2819224
+    },
+    {
+      "arquivo": "dados/autojogo/v24.txt",
+      "sha256": "9c35ed9bf8178195b9cec631986f3e78963567e9a25f526f936bb800177c5ac6",
+      "bytes": 11027745
+    },
+    {
+      "arquivo": "dados/autojogo/v25-nuvem-47901934379.txt",
+      "sha256": "11061201e50af3fc70608f57b45adc945e441f8c1df605cdb888e59dc173e84b",
+      "bytes": 87350414
+    },
+    {
+      "arquivo": "dados/autojogo/v26-nuvem-47944862888.txt",
+      "sha256": "2d06fd81aade2e94fc7835496acfd4e4e9d92cf11f04e2a6f70bfa9a30b23169",
+      "bytes": 114371531
+    },
+    {
+      "arquivo": "motor/src/conhecimento/redes/v27.rede",
+      "sha256": "1c8af775a0ab8d6c66361cef5f9af6f043838d8411fd0bf00cdd1262fde59899",
+      "bytes": 98564
+    }
+  ]
+}

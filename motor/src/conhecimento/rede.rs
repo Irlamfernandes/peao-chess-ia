@@ -215,6 +215,41 @@ pub const AJUSTES_DA_V26: Ajustes = Ajustes {
     ..AJUSTES_DA_V25
 };
 
+/// Até quanto a rede pode corrigir a nota da v25, em centipeões, para cada lado (v27 R1): meio
+/// peão. Nos duelos, a rede errava quando discordava muito da v25 e acertava quando discordava
+/// pouco.
+pub const LIMITE_DA_CORRECAO: i32 = 50;
+
+/// A rede da v27, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem
+/// (v27 R2). Um arquivo estragado vira a rede zerada; o teste da v27 confere o arquivo.
+pub static REDE_DA_V27: LazyLock<Rede> =
+    LazyLock::new(|| Rede::de_bytes(include_bytes!("redes/v27.rede")).unwrap_or_default());
+
+/// A nota da v25 mais a correção da rede, cortada em ±`LIMITE_DA_CORRECAO`, para quem tem a vez
+/// (v27 R1).
+#[must_use]
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "a correção é de centenas de centipeões, longe dos limites de um i32"
+)]
+pub fn nota_com_freio(rede: &Rede, posicao: &Posicao, eu: Cor) -> i32 {
+    let correcao = rede.avaliar(entradas_ligadas(&posicao.tabuleiro)).round() as i32;
+    nota_da_v25(posicao, eu)
+        + [1, -1][eu.indice()] * correcao.clamp(-LIMITE_DA_CORRECAO, LIMITE_DA_CORRECAO)
+}
+
+/// A nota da v27: a da v25 mais a correção da rede da v27, com freio (v27 R1).
+#[must_use]
+pub fn nota_da_v27(posicao: &Posicao, eu: Cor) -> i32 {
+    nota_com_freio(&REDE_DA_V27, posicao, eu)
+}
+
+/// Os ajustes com que a v27 joga: tudo da v25, com a nota da rede com freio (v27 R3).
+pub const AJUSTES_DA_V27: Ajustes = Ajustes {
+    avaliacao: nota_da_v27,
+    ..AJUSTES_DA_V25
+};
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -343,6 +378,66 @@ mod testes {
 
         assert!((f64::from(das_brancas) - f64::from(da_v25) - f64::from(correcao)).abs() < 1.0);
         assert_eq!(nota_da_v26(&posicao, Cor::Pretas), -das_brancas);
+        Ok(())
+    }
+
+    // v27 R1: uma rede que pede 3 peões (viés da saída 3,0) para as brancas corrige só 50; uma
+    // que pede 30 centipeões corrige os 30.
+    #[test]
+    fn a_correcao_fica_no_limite() -> Result<(), Erro> {
+        let posicao =
+            Posicao::de_fen("r3r1k1/1pp2p2/1p2b2p/nNqp4/8/3P3P/2P2PP1/B1Q1RBK1 b - - 6 28")?;
+        let pede = |vies_da_saida| Rede {
+            vies_da_saida,
+            ..Rede::default()
+        };
+        let da_v25 = nota_da_v25(&posicao, Cor::Brancas);
+
+        assert_eq!(
+            nota_com_freio(&pede(3.0), &posicao, Cor::Brancas),
+            da_v25 + LIMITE_DA_CORRECAO
+        );
+        assert_eq!(
+            nota_com_freio(&pede(-3.0), &posicao, Cor::Brancas),
+            da_v25 - LIMITE_DA_CORRECAO
+        );
+        assert_eq!(
+            nota_com_freio(&pede(0.3), &posicao, Cor::Brancas),
+            da_v25 + 30
+        );
+        assert_eq!(
+            nota_com_freio(&pede(3.0), &posicao, Cor::Pretas),
+            -da_v25 - LIMITE_DA_CORRECAO
+        );
+        assert_eq!(LIMITE_DA_CORRECAO, 50);
+        Ok(())
+    }
+
+    // v27 R2: a rede da v27 é a do arquivo, treinada (não zerada), e diferente da v26.
+    #[test]
+    fn a_rede_da_v27_e_a_do_arquivo() -> Result<(), ErroDaRede> {
+        let do_arquivo = Rede::de_bytes(include_bytes!("redes/v27.rede"))?;
+
+        assert_eq!(*REDE_DA_V27, do_arquivo);
+        assert!(do_arquivo.saida.iter().any(|&peso| peso != 0.0));
+        assert_ne!(*REDE_DA_V27, *REDE_DA_V26);
+        Ok(())
+    }
+
+    // v27 R1: a nota da v27 é a da v25 mais a correção da rede da v27, cortada em ±50.
+    #[test]
+    fn a_nota_da_v27_e_a_da_v25_mais_a_rede_com_freio() -> Result<(), Erro> {
+        let posicao =
+            Posicao::de_fen("r3r1k1/1pp2p2/1p2b2p/nNqp4/8/3P3P/2P2PP1/B1Q1RBK1 b - - 6 28")?;
+
+        let das_brancas = nota_da_v27(&posicao, Cor::Brancas);
+
+        assert_eq!(
+            das_brancas,
+            nota_com_freio(&REDE_DA_V27, &posicao, Cor::Brancas)
+        );
+        assert!((das_brancas - nota_da_v25(&posicao, Cor::Brancas)).abs() <= LIMITE_DA_CORRECAO);
+        assert_eq!(nota_da_v27(&posicao, Cor::Pretas), -das_brancas);
         Ok(())
     }
 }

@@ -21,7 +21,7 @@ use crate::conhecimento::pensar::{
     AJUSTES_DA_V20, AJUSTES_DA_V22, AJUSTES_DA_V23, Ajustes, NaoJogaForaAVitoria, PensaMelhor,
 };
 use crate::conhecimento::pesos::{AJUSTES_DA_V16, PESOS_DOS_LIVROS, Pesos};
-use crate::conhecimento::rede::AJUSTES_DA_V26;
+use crate::conhecimento::rede::{AJUSTES_DA_V26, AJUSTES_DA_V27};
 use crate::conhecimento::rei_seguro::AJUSTES_DA_V13;
 use crate::conhecimento::resposta::PensaNaResposta;
 use crate::conhecimento::trocas::TrocaPecas;
@@ -31,7 +31,7 @@ use crate::jogador::{Aleatorio, Jogador};
 pub type Fabrica = fn(u64) -> Box<dyn Jogador>;
 
 /// As versões conhecidas, em ordem: a última é a mais recente.
-const VERSOES: [(&str, Fabrica); 27] = [
+const VERSOES: [(&str, Fabrica); 28] = [
     ("v0", v0),
     ("v1", v1),
     ("v2", v2),
@@ -59,6 +59,7 @@ const VERSOES: [(&str, Fabrica); 27] = [
     ("v24", v24),
     ("v25", v25),
     ("v26", v26),
+    ("v27", v27),
 ];
 
 /// A versão pedida pelo nome ou, sem pedido conhecido, a mais recente.
@@ -73,7 +74,7 @@ pub fn versao_pedida(nome: Option<&str>) -> (&'static str, Fabrica) {
 
 /// As versões que aprendem por autojogo: os pesos da nota e o jogador de um núcleo só, para
 /// caberem 4 partidas ao mesmo tempo (v16 R4 e R5).
-const QUE_APRENDEM: [(&str, Pesos, Fabrica); 11] = [
+const QUE_APRENDEM: [(&str, Pesos, Fabrica); 12] = [
     ("v16", PESOS_DOS_LIVROS, v16_com_um_nucleo),
     ("v17", PESOS_DA_V17, v17_com_um_nucleo),
     ("v18", PESOS_DA_V18, v18_com_um_nucleo),
@@ -85,6 +86,7 @@ const QUE_APRENDEM: [(&str, Pesos, Fabrica); 11] = [
     ("v24", PESOS_DA_V18, v24_com_um_nucleo),
     ("v25", PESOS_DA_V25, v25_com_um_nucleo),
     ("v26", PESOS_DA_V25, v26_com_um_nucleo),
+    ("v27", PESOS_DA_V25, v27_com_um_nucleo),
 ];
 
 /// A versão que aprende, se for uma delas.
@@ -172,6 +174,17 @@ fn v26_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
         Ajustes {
             nucleos: 1,
             ..AJUSTES_DA_V26
+        },
+    ))
+}
+
+/// A v27 com um núcleo, para o autojogo e o duelo rápido (v27 R3).
+fn v27_com_um_nucleo(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(
+        semente,
+        Ajustes {
+            nucleos: 1,
+            ..AJUSTES_DA_V27
         },
     ))
 }
@@ -399,6 +412,11 @@ fn v26(semente: u64) -> Box<dyn Jogador> {
     Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V26))
 }
 
+/// A v27: a v25 com a nota corrigida pela rede com freio (v27 R3).
+fn v27(semente: u64) -> Box<dyn Jogador> {
+    Box::new(NaoJogaForaAVitoria::com_ajustes(semente, AJUSTES_DA_V27))
+}
+
 /// A versão mais recente (a que joga no jogo): o nome e como criar o jogador.
 #[must_use]
 pub const fn mais_recente() -> (&'static str, Fabrica) {
@@ -431,7 +449,7 @@ mod testes {
     use crate::conhecimento::capturas::ordem_da_captura;
     use crate::conhecimento::nota_numa_passada::nota_da_v24;
     use crate::conhecimento::pensar::{LUGARES_DAS_NOTAS, ORDEM_DE_UMA_VEZ};
-    use crate::conhecimento::rede::nota_da_v26;
+    use crate::conhecimento::rede::{nota_da_v26, nota_da_v27};
     use crate::conhecimento::resposta::Avaliacao;
     use crate::regras::posicao::Posicao;
     use std::cmp::Reverse;
@@ -476,7 +494,7 @@ mod testes {
     fn lista_as_versoes_conhecidas() {
         assert_eq!(
             versoes_conhecidas(),
-            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26"
+            "v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21, v22, v23, v24, v25, v26, v27"
         );
     }
 
@@ -602,6 +620,7 @@ mod testes {
         assert_eq!(pesos_da_versao("v24"), Some(PESOS_DA_V18));
         assert_eq!(pesos_da_versao("v25"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v26"), Some(PESOS_DA_V25));
+        assert_eq!(pesos_da_versao("v27"), Some(PESOS_DA_V25));
         assert_eq!(pesos_da_versao("v15"), None);
     }
 
@@ -609,13 +628,13 @@ mod testes {
     #[test]
     fn no_autojogo_a_versao_usa_um_nucleo() {
         let nucleos: Vec<Option<usize>> = [
-            "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26",
+            "v16", "v17", "v18", "v19", "v20", "v21", "v22", "v23", "v24", "v25", "v26", "v27",
         ]
         .iter()
         .map(|nome| fabrica_do_autojogo(nome).map(|criar| criar(0).nucleos()))
         .collect();
 
-        assert_eq!(nucleos, [Some(1); 11]);
+        assert_eq!(nucleos, [Some(1); 12]);
         assert!(fabrica_do_autojogo("v15").is_none());
     }
 
@@ -636,7 +655,7 @@ mod testes {
     fn a_mais_recente_e_a_ultima_do_caderno() {
         let (nome, _) = mais_recente();
 
-        assert_eq!(nome, "v26");
+        assert_eq!(nome, "v27");
     }
 
     // v20 R4: a v20 é a v19 com a geração rápida: mesma busca, mesma nota e mesmos pesos.
@@ -822,6 +841,35 @@ mod testes {
         assert_eq!(igual(v26), igual(v25));
         assert_eq!([com_a_rede(v26), com_a_rede(v25)], [true, false]);
         assert_eq!(pesos_da_versao("v26"), Some(PESOS_DA_V25));
+        Ok(())
+    }
+
+    // v27 R3: a v27 é a v25 com a rede com freio, e o autojogo dela parte dos pesos da v25.
+    #[test]
+    fn a_v27_e_a_v25_com_a_rede_com_freio() -> Result<(), crate::regras::fen::ErroDeFen> {
+        let [v27, v25] = [AJUSTES_DA_V27, AJUSTES_DA_V25];
+        let kiwipete = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
+        let posicao = Posicao::de_fen(kiwipete)?;
+        let igual = |ajustes: Ajustes| {
+            (
+                (ajustes.geracao.chave)(&posicao),
+                (ajustes.geracao.lances)(&posicao),
+                (ajustes.geracao.capturas)(&posicao),
+                std::ptr::fn_addr_eq(ajustes.ordem.antes, ORDEM_DE_UMA_VEZ.antes),
+                ajustes.orcamento,
+                ajustes.nucleos,
+                ajustes.notas_guardadas,
+            )
+        };
+        let com_freio =
+            |ajustes: Ajustes| std::ptr::fn_addr_eq(ajustes.avaliacao, nota_da_v27 as Avaliacao);
+
+        assert_eq!(igual(v27), igual(v25));
+        assert_eq!([com_freio(v27), com_freio(v25)], [true, false]);
+        assert_eq!(
+            fabrica_da_versao("v27").map(|criar| criar(0).nucleos() > 0),
+            Some(true)
+        );
         Ok(())
     }
 }

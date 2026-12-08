@@ -131,4 +131,4 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Fase (bot ou IA) | `fase` | **Bot** até a v16: tudo o que o Peão sabe foi escrito à mão, a partir dos livros. **IA** da v17 em diante: os números vêm da experiência dele, nas partidas contra si mesmo |
 | Virada | `VERSAO_DA_VIRADA` | A v17, a primeira versão com números aprendidos no autojogo: onde o bot vira IA |
 | Versão fechada | `so_as_fechadas` | Uma versão que já tem a seguinte criada; a mais nova de `versoes/` ainda está em ajuste |
-| Freio da rede | `nota_com_freio`, `LIMITE_DA_CORRECAO` | O limite de quanto a rede pode corrigir a nota da v25: meio peão para cada lado (v27) |
+| Freio da rede | `nota_com_freio`, `FREIO_DA_V27`, `FREIO_DA_V28` | O limite de quanto a rede pode corrigir a nota da v25, para cada lado: 50 centipeões na v27, 30 na v28 |

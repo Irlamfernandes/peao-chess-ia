@@ -215,34 +215,48 @@ pub const AJUSTES_DA_V26: Ajustes = Ajustes {
     ..AJUSTES_DA_V25
 };
 
-/// Até quanto a rede pode corrigir a nota da v25, em centipeões, para cada lado (v27 R1): meio
-/// peão. Nos duelos, a rede errava quando discordava muito da v25 e acertava quando discordava
-/// pouco.
-pub const LIMITE_DA_CORRECAO: i32 = 50;
+/// Até quanto a rede da v27 pode corrigir a nota da v25, em centipeões, para cada lado (v27 R1):
+/// meio peão. Nos duelos, a rede errava quando discordava muito da v25 e acertava quando
+/// discordava pouco.
+pub const FREIO_DA_V27: i32 = 50;
+
+/// O freio da v28, escolhido pelos duelos contra a v27 (v28 R1): 30 centipeões.
+pub const FREIO_DA_V28: i32 = 30;
 
 /// A rede da v27, treinada com 3,7 milhões de posições de autojogo do notebook e da nuvem
 /// (v27 R2). Um arquivo estragado vira a rede zerada; o teste da v27 confere o arquivo.
 pub static REDE_DA_V27: LazyLock<Rede> =
     LazyLock::new(|| Rede::de_bytes(include_bytes!("redes/v27.rede")).unwrap_or_default());
 
-/// A nota da v25 mais a correção da rede, cortada em ±`LIMITE_DA_CORRECAO`, para quem tem a vez
-/// (v27 R1).
+/// A nota da v25 mais a correção da rede, cortada em ±`freio` centipeões, para quem tem a vez
+/// (v27 R1 e v28 R1).
 #[must_use]
 #[expect(
     clippy::cast_possible_truncation,
     reason = "a correção é de centenas de centipeões, longe dos limites de um i32"
 )]
-pub fn nota_com_freio(rede: &Rede, posicao: &Posicao, eu: Cor) -> i32 {
+pub fn nota_com_freio(rede: &Rede, freio: i32, posicao: &Posicao, eu: Cor) -> i32 {
     let correcao = rede.avaliar(entradas_ligadas(&posicao.tabuleiro)).round() as i32;
-    nota_da_v25(posicao, eu)
-        + [1, -1][eu.indice()] * correcao.clamp(-LIMITE_DA_CORRECAO, LIMITE_DA_CORRECAO)
+    nota_da_v25(posicao, eu) + [1, -1][eu.indice()] * correcao.clamp(-freio, freio)
 }
 
 /// A nota da v27: a da v25 mais a correção da rede da v27, com freio (v27 R1).
 #[must_use]
 pub fn nota_da_v27(posicao: &Posicao, eu: Cor) -> i32 {
-    nota_com_freio(&REDE_DA_V27, posicao, eu)
+    nota_com_freio(&REDE_DA_V27, FREIO_DA_V27, posicao, eu)
 }
+
+/// A nota da v28: a da v25 mais a correção da rede da v27, com o freio mais curto (v28 R1).
+#[must_use]
+pub fn nota_da_v28(posicao: &Posicao, eu: Cor) -> i32 {
+    nota_com_freio(&REDE_DA_V27, FREIO_DA_V28, posicao, eu)
+}
+
+/// Os ajustes com que a v28 joga: tudo da v27, com o freio mais curto (v28 R2).
+pub const AJUSTES_DA_V28: Ajustes = Ajustes {
+    avaliacao: nota_da_v28,
+    ..AJUSTES_DA_V27
+};
 
 /// Os ajustes com que a v27 joga: tudo da v25, com a nota da rede com freio (v27 R3).
 pub const AJUSTES_DA_V27: Ajustes = Ajustes {
@@ -381,8 +395,8 @@ mod testes {
         Ok(())
     }
 
-    // v27 R1: uma rede que pede 3 peões (viés da saída 3,0) para as brancas corrige só 50; uma
-    // que pede 30 centipeões corrige os 30.
+    // v27 R1 e v28 R1: uma rede que pede 3 peões (viés da saída 3,0) para as brancas corrige só o
+    // freio (50 na v27, 30 na v28); uma que pede 20 centipeões corrige os 20.
     #[test]
     fn a_correcao_fica_no_limite() -> Result<(), Erro> {
         let posicao =
@@ -392,24 +406,13 @@ mod testes {
             ..Rede::default()
         };
         let da_v25 = nota_da_v25(&posicao, Cor::Brancas);
+        let com = |rede: &Rede, freio, eu| nota_com_freio(rede, freio, &posicao, eu);
 
-        assert_eq!(
-            nota_com_freio(&pede(3.0), &posicao, Cor::Brancas),
-            da_v25 + LIMITE_DA_CORRECAO
-        );
-        assert_eq!(
-            nota_com_freio(&pede(-3.0), &posicao, Cor::Brancas),
-            da_v25 - LIMITE_DA_CORRECAO
-        );
-        assert_eq!(
-            nota_com_freio(&pede(0.3), &posicao, Cor::Brancas),
-            da_v25 + 30
-        );
-        assert_eq!(
-            nota_com_freio(&pede(3.0), &posicao, Cor::Pretas),
-            -da_v25 - LIMITE_DA_CORRECAO
-        );
-        assert_eq!(LIMITE_DA_CORRECAO, 50);
+        assert_eq!(com(&pede(3.0), FREIO_DA_V27, Cor::Brancas), da_v25 + 50);
+        assert_eq!(com(&pede(-3.0), FREIO_DA_V27, Cor::Brancas), da_v25 - 50);
+        assert_eq!(com(&pede(3.0), FREIO_DA_V28, Cor::Brancas), da_v25 + 30);
+        assert_eq!(com(&pede(0.2), FREIO_DA_V28, Cor::Brancas), da_v25 + 20);
+        assert_eq!(com(&pede(3.0), FREIO_DA_V28, Cor::Pretas), -da_v25 - 30);
         Ok(())
     }
 
@@ -434,10 +437,28 @@ mod testes {
 
         assert_eq!(
             das_brancas,
-            nota_com_freio(&REDE_DA_V27, &posicao, Cor::Brancas)
+            nota_com_freio(&REDE_DA_V27, FREIO_DA_V27, &posicao, Cor::Brancas)
         );
-        assert!((das_brancas - nota_da_v25(&posicao, Cor::Brancas)).abs() <= LIMITE_DA_CORRECAO);
+        assert!((das_brancas - nota_da_v25(&posicao, Cor::Brancas)).abs() <= 50);
         assert_eq!(nota_da_v27(&posicao, Cor::Pretas), -das_brancas);
+        Ok(())
+    }
+
+    // v28 R1: a nota da v28 é a da v25 mais a correção da mesma rede da v27, cortada em ±30.
+    #[test]
+    fn a_nota_da_v28_e_a_rede_da_v27_com_freio_de_30() -> Result<(), Erro> {
+        let posicao =
+            Posicao::de_fen("r3r1k1/1pp2p2/1p2b2p/nNqp4/8/3P3P/2P2PP1/B1Q1RBK1 b - - 6 28")?;
+
+        let das_brancas = nota_da_v28(&posicao, Cor::Brancas);
+
+        assert_eq!(
+            das_brancas,
+            nota_com_freio(&REDE_DA_V27, FREIO_DA_V28, &posicao, Cor::Brancas)
+        );
+        assert!((das_brancas - nota_da_v25(&posicao, Cor::Brancas)).abs() <= 30);
+        assert_eq!(nota_da_v28(&posicao, Cor::Pretas), -das_brancas);
+        assert_eq!([FREIO_DA_V27, FREIO_DA_V28], [50, 30]);
         Ok(())
     }
 }

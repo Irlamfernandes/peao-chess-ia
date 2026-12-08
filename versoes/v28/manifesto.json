@@ -1,0 +1,19 @@
+{
+  "versao": "v28",
+  "anterior": "v27",
+  "data": "2026-12-08",
+  "nome": "O freio mais curto",
+  "livro": "nenhum: autojogo (decisões 0018, 0019, 0023 e 0024)",
+  "trechos": [],
+  "ensinamento": "A rede da v27 corrige a nota da v25 só até 30 centipeões para cada lado, em vez de 50.",
+  "ficha": "docs/ENSINAMENTOS.md#v28--o-freio-mais-curto",
+  "decisao": "docs/decisoes/0023-autojogo-continuo-no-github-actions.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "motor/src/conhecimento/redes/v27.rede",
+      "sha256": "1c8af775a0ab8d6c66361cef5f9af6f043838d8411fd0bf00cdd1262fde59899",
+      "bytes": 98564
+    }
+  ]
+}

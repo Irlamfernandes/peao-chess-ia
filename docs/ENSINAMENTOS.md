@@ -1106,6 +1106,22 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada. A v27 é a primeira versão com rede que ganha da v25: com 15 vezes mais posições e o freio de meio peão, a rede passou a ajudar. É a versão em jogo.
 - **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "vamos coletar os dados e vamos melhorar o que tiver que melhorar"); medida em 2026-12-08.
 
+### v28 · O freio mais curto
+
+- **Fonte:** nenhum dado novo: a mesma rede da v27 (`motor/src/conhecimento/redes/v27.rede`). Só muda o tamanho do freio, escolhido pelos duelos.
+- **Citação:** do usuário, em 2026-12-08: "pode seguir com os próximos ajustes".
+- **Ensinamento:** a rede da v27 corrige a nota da v25 só até **30 centipeões** para cada lado, em vez de 50.
+- **Por quê:** depois da v27, a mesma rede foi testada com outros freios, em duelos rápidos contra a própria v27 (cópia do projeto): ±20 deu −3 ± 33, **±30 deu +25 ± 32 e +31 ± 33** (695 partidas, cerca de +28 ± 23), ±75 deu −29 ± 32. Com freio largo, a rede erra mais do que acerta quando discorda muito da v25; com freio muito curto, ela quase não ajuda.
+- **Requisitos:**
+  - R1: o freio é um número da versão: a nota com freio recebe o limite; a v27 continua com 50 e a v28 usa 30, com a mesma rede
+    - Como verificar: `motor/src/conhecimento/rede.rs` → `a_correcao_fica_no_limite`, `a_nota_da_v28_e_a_rede_da_v27_com_freio_de_30`
+  - R2: a v28 joga com tudo da v27, menos a nota; o autojogo dela parte dos pesos da v25; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v28_e_a_v27_com_o_freio_mais_curto`
+- **Limites:** o freio foi escolhido para esta rede; uma rede treinada com mais dados pode pedir outro. Duelos de 10 minutos têm margem de ±33: o ganho somado (+28 ± 23) é pequeno.
+- **Hipótese:** a v28 fica de 20 a 30 pontos acima da v27.
+- **Medição:** a fazer: duelo rápido oficial v28 × v27 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "pode seguir com os próximos ajustes").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

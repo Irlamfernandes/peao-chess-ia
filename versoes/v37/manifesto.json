@@ -1,0 +1,25 @@
+{
+  "versao": "v37",
+  "anterior": "v36",
+  "data": "2026-12-08",
+  "nome": "O resto do livro de finais (pacote)",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 2 p. 42: os Reis ficam cara a cara e um tem de ceder; este é o jogador que perde a oposição",
+    "Finais cap. 4 p. 103: o Rei defensor precisa ser mantido o mais distante possível do peão passado, usando-se a Torre para isolar o Rei",
+    "Finais cap. 5 p. 180: o Bispo não controla a casa de promoção a8; as brancas estão com o Bispo errado, e a partida está empatada",
+    "Finais cap. 6 p. 206: o cavalo é menos eficaz nas bordas",
+    "Finais cap. 9 p. 291: o lado da Dama força o Rei defensor para a lateral do tabuleiro até encurralá-lo em um canto"
+  ],
+  "ensinamento": "Pacote com o que falta do livro: a oposição, o rei cortado pela torre, o bispo errado, o cavalo na borda e a dama contra a torre.",
+  "ficha": "docs/ENSINAMENTOS.md#v37--o-resto-do-livro-de-finais-pacote",
+  "decisao": "docs/decisoes/0015-v7-pacote-com-os-tres-livros.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

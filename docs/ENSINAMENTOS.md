@@ -1323,6 +1323,34 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Medição (2026-12-08):** duelo rápido v36 × v34: 151 vitórias, 66 empates, 151 derrotas, 50,0% dos pontos, **−0 ± 32** (pode ser sorte). Conferência: v36 33,3 centipeões perdidos por lance e 0,5 erro grave por partida; v34 33,4 e 0,5. Joga igual à v34: o termo não atrapalha, mas o ganho, se existe, é menor que a régua. Fica como base do pacote seguinte.
 - **Situação:** implementada e medida em 2026-12-08; proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v37 · O resto do livro de finais (pacote)
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan: cap. 2 (Rei e peão), p. 42–45; cap. 4 (Torre), p. 103–106; cap. 5 (Bispo), p. 180; cap. 6 (Cavalo), p. 206; cap. 9 (Dama contra Torre), p. 291.
+- **Citação:** "Os Reis ficam cara a cara e, uma vez que nenhum deles pode avançar, um tem de ceder e este é o jogador que 'perde' a oposição." (p. 42); "Rei defensor precisa ser mantido o mais distante possível do peão passado. Isso é feito usando-se a Torre para isolar o Rei" (p. 103); "o Bispo não controla a casa de promoção a8. As brancas estão com o Bispo errado, e a partida está decididamente empatada" (p. 180); o cavalo é menos eficaz nas bordas (p. 206); o lado com a dama força "o deslocamento do Rei defensor para a lateral do tabuleiro até encurralá-lo em um canto" (p. 291).
+- **Ensinamento:** pacote com o que falta do livro: a oposição, o rei cortado pela torre (Lucena e Philidor), o bispo errado, o cavalo na borda e a dama contra a torre.
+- **Por quê:** o usuário pediu que o resto do livro entre de uma vez ("seria legal colocar tudo que falta na próxima versão?" → "pode ser"; decisão 0015). Cada ensinamento de final, sozinho, fica abaixo da régua (±33); juntos, o efeito tem mais chance de aparecer. Parte da v36, que joga igual à v34.
+- **Requisitos:**
+  - R1 (oposição, p. 42): só com reis e peões, se os reis estão na mesma coluna ou na mesma fileira com uma casa entre eles, quem **não** tem a vez tem a oposição e ganha 10; o outro perde 10. Fora disso, 0
+    - Exemplo: rei branco em e4, preto em e6, vez das brancas: −10 para as brancas, +10 para as pretas
+    - Como verificar: `motor/src/conhecimento/resto_dos_finais.rs` → `quem_nao_tem_a_vez_tem_a_oposicao`, `reis_longe_nao_tem_oposicao`, `com_pecas_a_oposicao_nao_conta`
+  - R2 (rei cortado, p. 103): para cada peão passado meu, se uma torre minha está numa coluna **entre** a do rei dele e a do peão (sem contar as duas), ganho 15; o mesmo vale para ele, contra mim
+    - Exemplo: peão branco em e5, rei preto em b6, torre branca em d1: +15 para as brancas; com a torre em a1 ou na coluna e, 0
+    - Como verificar: `resto_dos_finais.rs` → `a_torre_corta_o_rei_do_peao`, `a_torre_fora_do_meio_nao_corta`
+  - R3 (bispo errado, p. 180): um lado tem só o rei, um bispo e peões, todos na mesma coluna de borda (a ou h); o bispo não é da cor da casa de promoção; o outro lado tem só o rei, a no máximo uma casa da casa de promoção. Aí a posição é de **bispo errado**
+    - Exemplo: brancas com Rc6, Bd4 e peão a6; pretas com Rb8: bispo errado. Com o bispo em e4 (cor de a8) ou o rei preto em e8, não
+    - Como verificar: `resto_dos_finais.rs` → `o_bispo_errado_e_reconhecido`, `o_bispo_da_cor_da_promocao_nao_e_errado`, `com_o_rei_longe_o_bispo_nao_e_errado`
+  - R4 (cavalo na borda, p. 206): no final de verdade, cada cavalo meu na borda (coluna a ou h, fileira 1 ou 8) tira 8; cada um dele soma 8
+    - Como verificar: `resto_dos_finais.rs` → `o_cavalo_na_borda_vale_menos`
+  - R5 (dama contra torre, p. 291): se ele tem só o rei e uma torre e eu tenho uma dama, ganho 10 × (distância do rei dele ao centro + 8 − distância entre os reis), como no mate básico (v31 R1); o mesmo vale para ele
+    - Exemplo: rei preto em a8, torre em b2, rei branco em c6, dama branca: +90 para as brancas; com um peão preto a mais, 0
+    - Como verificar: `resto_dos_finais.rs` → `dama_contra_torre_empurra_o_rei`, `com_peoes_dama_contra_torre_nao_conta`
+  - R6: a nota da v37 é a da v36 mais R1, R5 e, no final de verdade, R2 e R4; com bispo errado (R3), a nota é dividida por 8 (perto do empate). A v37 joga com tudo da v36 e essa nota. As versões anteriores não mudam
+    - Como verificar: `resto_dos_finais.rs` → `a_nota_da_v37_e_a_da_v36_mais_o_pacote`, `com_o_bispo_errado_a_nota_cai_para_um_oitavo`, `fora_do_final_de_verdade_o_cortado_e_o_cavalo_nao_contam`; `motor/src/versoes.rs` → `a_v37_e_a_v36_com_o_pacote`
+- **Limites:** a oposição só olha os reis cara a cara (não a oposição a distância); o rei cortado olha só colunas (não fileiras); Lucena e Philidor exatos dependem de lances, e a busca é que os acha. Os pesos (10, 15, 8, 10 e 1/8) são nossos.
+- **Hipótese:** pequeno ganho, +0 a +20: as situações são raras, mas os termos não agem fora delas. Duelo contra a v36.
+- **Medição:** a fazer: duelo rápido v37 × v36 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (pacote pedido pelo usuário; aprovação delegada: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

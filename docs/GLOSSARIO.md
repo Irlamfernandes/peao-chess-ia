@@ -143,4 +143,9 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Final de verdade | `com_poucas_pecas` | Cada lado com no máximo 8 pontos de peças (sem contar os peões): o final sem o caso "sem damas" do `no_final` (v34) |
 | Guardar os peões | `guardar_peoes` | No final de verdade, quem está à frente evita trocar peões, tanto mais quanto maior a vantagem (*Finais* p. 141, v34) |
 | Trocar peças | `trocar_pecas` | No final de verdade, quem está à frente em material quer trocar as peças (não os peões), tanto mais quanto maior a vantagem (*Finais* p. 141 e 283, v36) |
+| Oposição | `oposicao` | Os reis cara a cara, com uma casa entre eles: quem tem de mover cede, e o outro "tem a oposição" (*Finais* p. 42, v37) |
+| Rei cortado | `rei_cortado` | A torre numa coluna entre o rei do defensor e o peão passado, que isola o rei do peão (*Finais* p. 103, v37) |
+| Bispo errado | `bispo_errado` | O bispo que não controla a casa de promoção do peão-torre: com o rei defensor no canto, empate (*Finais* p. 180, v37) |
+| Cavalo na borda | `cavalo_na_borda` | O cavalo na coluna a ou h ou na fileira 1 ou 8, onde rende menos (*Finais* p. 206, v37) |
+| Dama contra torre | `dama_contra_torre` | O lado da dama empurra o rei da torre para a borda e o canto (*Finais* p. 291, v37) |
 | Bispo aberto | `bispo_aberto` | No final, o bispo vale mais que o cavalo a cada peão que sai do tabuleiro (*Finais* p. 235, v35) |

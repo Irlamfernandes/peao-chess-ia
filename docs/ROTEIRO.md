@@ -34,7 +34,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   23. ~~**com material a mais, trocar peças (v36)**~~: −0 ± 32 contra a v34, joga igual;
   24. ~~**o resto do livro de finais, em pacote (v37)**~~: −14 ± 32 contra a v36, pode ser sorte; o livro está todo usado;
   25. ~~**a rede treinada de novo, com freio de 75 (v38)**~~: 4,95 milhões de posições da nuvem; +65 ± 34 contra a v36;
-  26. a seguir: a cada rodada grande da nuvem, treinar de novo (lendo os dados em partes, para caber em 4 GB) e reescolher o freio; a rede mais barata (atualizar só o que o lance muda); a poda de futilidade nos dois últimos meios-lances.
+  26. a seguir: a cada rodada grande da nuvem, treinar de novo (lendo os dados em partes, para caber em 4 GB) e reescolher o freio; a poda de futilidade nos dois últimos meios-lances já foi testada (+7 ± 23, não entrou); a rede mais barata renderia uns 10%.
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

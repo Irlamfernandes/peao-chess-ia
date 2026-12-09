@@ -86,6 +86,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **Somas da nuvem** (2026-12-09): v32 × v31 +19 ± 19; v33 × v32 −27 ± 23 (mais fraca); v37 × v36 **−10 ± 8 em 5.214 partidas** (mais fraca). Os oito ensinamentos de final somaram perto de zero. Diagnóstico: só 22% dos erros graves da v36 são no final de verdade; a busca chega a uns 5 meios-lances no meio-jogo em 100 ms (o Stockfish da régua vê 10); a rede custa meio meio-lance.
 - Experimento fora do projeto: podar os lances calmos tardios perto do horizonte deu **−267 ± 39** (jogava fora xeques e defesas contra mate). Só a futilidade nos dois últimos meios-lances ficou para medir.
 - **v38, a rede treinada de novo**: 4,95 milhões de posições da nuvem (v25 e v27 a v37), freio de 30 para 75, escolhido por duelos (30: +3; 50: +48 e +22; 75: +40 e +39; 100: +9). **+65 ± 34 contra a v36**, cerca de +48 ± 20 somando três duelos; 29,8 centipeões perdidos por lance. Pedido do usuário: "analisa os dados dos auto jogos e continua".
+- Experimento fora do projeto, em cima da v38: a poda de futilidade nos dois últimos meios-lances (sem podar xeques) deu +19 ± 33 e −5 ± 33, cerca de **+7 ± 23**: não virou versão. A rede da v38 é pequena (32 escondidos); atualizá-la só no que o lance muda renderia uns 10%, pouco para a mudança na busca.
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

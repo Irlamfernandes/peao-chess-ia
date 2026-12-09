@@ -83,6 +83,9 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v35, o bispo cresce quando os peões saem** (*Finais* p. 179 e 235): (bispos − cavalos) × peões que saíram, só no final de verdade. **−29 ± 33 contra a v34** (pende para pior); conferência 33,8 contra 32,9 centipeões por lance. A melhor continua a v34.
 - **v36, com material a mais, trocar peças** (*Finais* p. 141 e 283): 2 × vantagem (até 3) × pontos de peças que saíram, só no final de verdade. **−0 ± 32 contra a v34**, joga igual; conferência 33,3 contra 33,4. O usuário pediu que o que falta do livro entre num pacote só, a v37.
 - **v37, o resto do livro de finais (pacote pedido pelo usuário)**: oposição, rei cortado pela torre, bispo errado, cavalo na borda e dama contra torre. **−14 ± 32 contra a v36** (pode ser sorte); conferência 33,2 contra 32,7. O livro de finais está todo usado; nenhum ensinamento de final passou da régua sozinho. A melhor continua a v36.
+- **Somas da nuvem** (2026-12-09): v32 × v31 +19 ± 19; v33 × v32 −27 ± 23 (mais fraca); v37 × v36 **−10 ± 8 em 5.214 partidas** (mais fraca). Os oito ensinamentos de final somaram perto de zero. Diagnóstico: só 22% dos erros graves da v36 são no final de verdade; a busca chega a uns 5 meios-lances no meio-jogo em 100 ms (o Stockfish da régua vê 10); a rede custa meio meio-lance.
+- Experimento fora do projeto: podar os lances calmos tardios perto do horizonte deu **−267 ± 39** (jogava fora xeques e defesas contra mate). Só a futilidade nos dois últimos meios-lances ficou para medir.
+- **v38, a rede treinada de novo**: 4,95 milhões de posições da nuvem (v25 e v27 a v37), freio de 30 para 75, escolhido por duelos (30: +3; 50: +48 e +22; 75: +40 e +39; 100: +9). **+65 ± 34 contra a v36**, cerca de +48 ± 20 somando três duelos; 29,8 centipeões perdidos por lance. Pedido do usuário: "analisa os dados dos auto jogos e continua".
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

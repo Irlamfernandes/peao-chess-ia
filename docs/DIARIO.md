@@ -81,6 +81,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v33, com material a mais, não trocar peões** (*Finais* p. 141): **−51 ± 33 contra a v32, mais fraca**. O "final" do código inclui qualquer posição sem damas; ali, um peão a mais com 14 peões no tabuleiro valia +70. Lição: um termo de final precisa valer só no final de verdade, e não pode ter salto no material igual.
 - **v34, não trocar peões, só no final de verdade**: o ensinamento da v33 sem os dois defeitos (só com poucas peças; 2 × vantagem até 3 × peões, sem salto). **+6 ± 33 contra a v32**. O usuário delegou as aprovações: "não precisa da minha aprovação pode ir implementando e ajustando e testando".
 - **v35, o bispo cresce quando os peões saem** (*Finais* p. 179 e 235): (bispos − cavalos) × peões que saíram, só no final de verdade. **−29 ± 33 contra a v34** (pende para pior); conferência 33,8 contra 32,9 centipeões por lance. A melhor continua a v34.
+- **v36, com material a mais, trocar peças** (*Finais* p. 141 e 283): 2 × vantagem (até 3) × pontos de peças que saíram, só no final de verdade. **−0 ± 32 contra a v34**, joga igual; conferência 33,3 contra 33,4. O usuário pediu que o que falta do livro entre num pacote só, a v37.
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

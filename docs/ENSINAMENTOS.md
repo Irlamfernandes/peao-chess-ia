@@ -1305,6 +1305,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Medição (2026-12-08):** duelo rápido v35 × v34: 134 vitórias, 65 empates, 164 derrotas, 45,9% dos pontos, **−29 ± 33** (pode ser sorte, mas pende para pior). Conferência: v35 perde 33,8 centipeões por lance, com 0,6 erro grave por partida; a v34, 32,9 e 0,5. A hipótese não se confirmou: o termo não ajuda e talvez atrapalhe. Suspeitas: o par de bispos e o valor do bispo (v1) já contam parte disso, e 1 por peão que saiu chega a +28, quase um terço de peão, alto para um final sem estrutura avaliada. A melhor versão continua a v34; a próxima parte dela.
 - **Situação:** implementada e medida em 2026-12-08; proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v36 · Com material a mais, trocar peças
+
+- **Fonte:** *Xadrez Vitorioso: Finais*, Yasser Seirawan, cap. 4 (Finais de Torre), p. 141, e cap. 8 (Torre contra peças menores), p. 283.
+- **Citação:** com um peão a mais, o atacante evita trocar peões, troca as torres e avança os peões com o apoio do rei (p. 141); "Um dos grandes pontos fortes [da torre] é sua capacidade de ser trocada para permitir um final vitorioso de Rei e peão." (p. 283)
+- **Ensinamento:** no final, quem está à frente em material quer trocar as peças (não os peões); quem está atrás quer guardá-las. É a outra metade da v34.
+- **Por quê:** nos 385 erros graves de final da v29 à v32, **73 (19%)** foram em finais de torre com material desigual, o maior grupo que ainda não tem ensinamento. A v34 já guarda os peões de quem está à frente; falta querer trocar as peças.
+- **Requisitos:**
+  - R1: no final de verdade (v34 R1), a nota é **2 × a vantagem de material (até 3) × (16 − os pontos de peças, sem os peões, dos dois lados)**; com material igual, 0
+    - De onde vem: p. 141 e 283; o peso 2 e o limite de 3 são escolha nossa, como na v34. O termo cresce peça a peça, sem salto no material igual
+    - Exemplo: torre e 3 peões contra torre e 2 (vantagem 1, 10 pontos de peças): +12; trocadas as torres: +32, então trocar as torres vale +20 para quem está à frente
+    - Como verificar: `motor/src/conhecimento/trocar_pecas.rs` → `trocar_as_torres_ajuda_quem_esta_a_frente`, `com_as_torres_vale_pouco`, `com_material_igual_nao_conta`, `a_vantagem_conta_ate_tres`
+  - R2: a nota da v36 é a da v34 mais o termo do R1, só no final de verdade; a v36 joga com tudo da v34 e essa nota. As versões anteriores não mudam
+    - Como verificar: `trocar_pecas.rs` → `a_nota_da_v36_e_a_da_v34_mais_as_trocas`, `fora_do_final_de_verdade_as_trocas_nao_contam`; `motor/src/versoes.rs` → `a_v36_e_a_v34_com_as_trocas`
+- **Limites:** não sabe quais trocas ganham (torre trocada que leva a um final de rei e peão perdido, por exemplo); a busca é que vê. Parte da v34, não da v35, que pendeu para pior.
+- **Hipótese:** pequeno ganho: os finais com material desigual são comuns nos erros. Duelo contra a v34: "pode ser sorte" ou um pouco melhor.
+- **Medição:** a fazer: duelo rápido v36 × v34 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-08 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -1365,11 +1383,12 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Finais.pdf` (308 páginas, tem texto; 
 | 1. Mates básicos! | 15–40 | p. 31–32 | "leve o Rei e as outras peças para o centro" (p. 32), que o Peão já sabe (v7 R9) |
 | 2. Finais de Rei e peão | 41–76 | não | (oposição e a regra do quadrado aparecem aqui) |
 | 3. Finais de Dama e peão | 77–94 | p. 77–84 | a dama não vence sozinha: o rei vai buscar o peão (p. 78, **v32**); peões das colunas a, c, f e h empatam contra a dama se o rei dela estiver longe (p. 79–82); o rei defensor na frente do peão passado (p. 83, como na v31 R3) |
-| 4. Finais de Torre | 95–178 | p. 95–99, 115 e 141 | a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115; com peão a mais, o defensor troca peões, o atacante evita trocá-los, troca as torres e avança os peões com o apoio do rei (p. 141) |
+| 4. Finais de Torre | 95–178 | p. 95–99, 115 e 141 | troca as torres (p. 141, **v36**); a torre atrás do peão passado (p. 97 e 99, **v30**); o rei acompanha o peão, que não avança além do alcance dele (p. 97); Lucena (construir a ponte) e Philidor (torre na sexta), p. 115; com peão a mais, o defensor troca peões, o atacante evita trocá-los, troca as torres e avança os peões com o apoio do rei (p. 141) |
 | 5. Finais de Bispo | 179–202 | p. 179–180 | o bispo funciona bem em posições abertas (p. 179, v35); o bispo errado no peão-torre (p. 180) |
 | 6. Finais de Cavalo | 203–234 | p. 206 | o cavalo é menos eficaz nas bordas e detesta bloquear peões das colunas a e h (p. 206) |
 | 7. Bispo contra Cavalo | 235–266 | p. 235 | com os peões trocados e a posição aberta, o bispo supera o cavalo (p. 235, **v35**); o cavalo prefere peões num flanco só e posições fechadas |
-| 8 e 9 | 267–306 | não | |
+| 8. Torre contra peças menores | 267–290 | p. 267 e 283 | a torre supera a peça menor; ela pode ser trocada para chegar a um final vitorioso de rei e peão (p. 283, **v36**); o defensor com bispo evita a oposição dos reis e o canto da cor do bispo (p. 267) |
+| 9. Dama contra Torre | 291–306 | p. 291 | |
 
 ## Ideias de ensinamentos (fila, ainda sem ficha)
 

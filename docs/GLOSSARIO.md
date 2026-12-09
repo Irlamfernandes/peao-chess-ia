@@ -142,4 +142,5 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Trocar peões | `trocar_peoes` | No final, quem está à frente em material evita trocar peões e quem está atrás procura trocá-los (*Finais* p. 141, v33) |
 | Final de verdade | `com_poucas_pecas` | Cada lado com no máximo 8 pontos de peças (sem contar os peões): o final sem o caso "sem damas" do `no_final` (v34) |
 | Guardar os peões | `guardar_peoes` | No final de verdade, quem está à frente evita trocar peões, tanto mais quanto maior a vantagem (*Finais* p. 141, v34) |
+| Trocar peças | `trocar_pecas` | No final de verdade, quem está à frente em material quer trocar as peças (não os peões), tanto mais quanto maior a vantagem (*Finais* p. 141 e 283, v36) |
 | Bispo aberto | `bispo_aberto` | No final, o bispo vale mais que o cavalo a cada peão que sai do tabuleiro (*Finais* p. 235, v35) |

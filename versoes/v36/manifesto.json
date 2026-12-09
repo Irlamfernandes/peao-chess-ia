@@ -1,0 +1,22 @@
+{
+  "versao": "v36",
+  "anterior": "v34",
+  "data": "2026-12-08",
+  "nome": "Com material a mais, trocar peças",
+  "livro": "Xadrez Vitorioso: Finais (Yasser Seirawan)",
+  "trechos": [
+    "Finais cap. 4 p. 141: com um peão a mais, o atacante evita trocar peões, troca as torres e avança os peões com o apoio do rei",
+    "Finais cap. 8 p. 283: um dos grandes pontos fortes da Torre é sua capacidade de ser trocada para permitir um final vitorioso de Rei e peão"
+  ],
+  "ensinamento": "No final, quem está à frente em material quer trocar as peças (não os peões); quem está atrás quer guardá-las.",
+  "ficha": "docs/ENSINAMENTOS.md#v36--com-material-a-mais-trocar-peças",
+  "decisao": "docs/decisoes/0018-autojogo-liberado-ate-o-limite-do-notebook.md",
+  "aprovada_pelo_usuario": "2026-12-08",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/Xadrez Vitorioso - Finais.pdf",
+      "sha256": "5eafe7104d9d6dd40c495fac80331e46d6d64b6c86e4073393da4b9edf5ad015",
+      "bytes": 1896409
+    }
+  ]
+}

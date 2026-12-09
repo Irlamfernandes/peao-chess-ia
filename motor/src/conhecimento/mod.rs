@@ -30,5 +30,6 @@ pub mod rei_contra_o_peao;
 pub mod rei_seguro;
 pub mod resposta;
 pub mod tabela;
+pub mod trocar_pecas;
 pub mod trocar_peoes;
 pub mod trocas;

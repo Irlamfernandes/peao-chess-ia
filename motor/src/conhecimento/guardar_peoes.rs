@@ -28,7 +28,7 @@ pub fn com_poucas_pecas(tabuleiro: &Tabuleiro) -> bool {
 }
 
 /// Quantos peões a cor tem.
-fn peoes(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
+pub(crate) fn peoes(tabuleiro: &Tabuleiro, cor: Cor) -> i32 {
     let mapa = tabuleiro.mapa(Peca::nova(TipoDePeca::Peao, cor));
     i32::try_from(mapa.count_ones()).unwrap_or_default()
 }

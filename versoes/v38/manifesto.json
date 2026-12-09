@@ -1,0 +1,84 @@
+{
+  "versao": "v38",
+  "anterior": "v36",
+  "data": "2026-12-09",
+  "nome": "A rede treinada de novo, com freio de 75",
+  "livro": "nenhum: autojogo (decisões 0018, 0019, 0023, 0024 e 0026)",
+  "trechos": [],
+  "ensinamento": "A rede treinada de novo com 4,95 milhões de posições de autojogo da nuvem (v25 e v27 a v37) corrige a nota da v36 até 75 centipeões para cada lado.",
+  "ficha": "docs/ENSINAMENTOS.md#v38--a-rede-treinada-de-novo-com-freio-de-75",
+  "decisao": "docs/decisoes/0026-duelos-na-nuvem-somados.md",
+  "aprovada_pelo_usuario": "2026-12-09",
+  "fontes": [
+    {
+      "arquivo": "dados/autojogo/v25-nuvem-47901934379.txt",
+      "sha256": "11061201e50af3fc70608f57b45adc945e441f8c1df605cdb888e59dc173e84b",
+      "bytes": 87350414
+    },
+    {
+      "arquivo": "dados/autojogo/v27-nuvem-48079696855.txt",
+      "sha256": "9c4a7185590514898fcead7edda5a73cc89420b8a8ce32d0c567232eb209392c",
+      "bytes": 29459640
+    },
+    {
+      "arquivo": "dados/autojogo/v28-nuvem-48098722012.txt",
+      "sha256": "5794dfe382699a1f6a76bb72c9c35da5a7cd7322b3abd8f641ca346782f8c46b",
+      "bytes": 11267776
+    },
+    {
+      "arquivo": "dados/autojogo/v29-nuvem-48110563273.txt",
+      "sha256": "373bf3e46af9399720fab8942c120fc67ae586cad517463784c0b94dbc45d0ad",
+      "bytes": 11067808
+    },
+    {
+      "arquivo": "dados/autojogo/v29-nuvem-48122630077.txt",
+      "sha256": "cd590da0fa18dcd3e778a6221140ad1200c827def2df8c46e29dd58dfde562b2",
+      "bytes": 11113160
+    },
+    {
+      "arquivo": "dados/autojogo/v30-nuvem-48135047284.txt",
+      "sha256": "a6eba79b779deaf74cade15621343a9b1d974f35dc4aa9de21986878b091313e",
+      "bytes": 7503682
+    },
+    {
+      "arquivo": "dados/autojogo/v31-nuvem-48145149479.txt",
+      "sha256": "d0861e1d9f31dca8073d809f00aaa9fcea974443188c86b5b28e18e22d466c2c",
+      "bytes": 14929499
+    },
+    {
+      "arquivo": "dados/autojogo/v32-nuvem-48159325549.txt",
+      "sha256": "e99514cd844ef16075ab66a568739dc7ec0dcef1be5fe098cacb722e10dbc3f6",
+      "bytes": 7402783
+    },
+    {
+      "arquivo": "dados/autojogo/v33-nuvem-48166724749.txt",
+      "sha256": "55f96f4a0320da68b530c6054169184ccf60cbf523c5bbc22b9be818ecfaafb4",
+      "bytes": 7428231
+    },
+    {
+      "arquivo": "dados/autojogo/v34-nuvem-48173928436.txt",
+      "sha256": "3ae488f238365c4f785f928ceb0907532a5c69f3a4723bcc5d1dee5f2658ae04",
+      "bytes": 3757918
+    },
+    {
+      "arquivo": "dados/autojogo/v35-nuvem-48180028152.txt",
+      "sha256": "7c3b42bc0698c97cd26ee68533c412a47f4b94bc3be02547f741ce0fe352ea0d",
+      "bytes": 33566316
+    },
+    {
+      "arquivo": "dados/autojogo/v36-nuvem-48206620751.txt",
+      "sha256": "a7f42f5b512a78422945b825882344b715396b5da99967112d04d40a165e339b",
+      "bytes": 7478907
+    },
+    {
+      "arquivo": "dados/autojogo/v37-nuvem-48211526231.txt",
+      "sha256": "a7e0b4329b97dd706e1370171b5a4c6a22c539a75e5a9206e9ea6c37bc61a230",
+      "bytes": 56087393
+    },
+    {
+      "arquivo": "motor/src/conhecimento/redes/v38.rede",
+      "sha256": "4fbce03cb38c9a98a41294d4b01bece50d821bf6b4478a006a586d56d51d6266",
+      "bytes": 98564
+    }
+  ]
+}

@@ -1351,6 +1351,28 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
 - **Medição (2026-12-08):** duelo rápido v37 × v36: 131 vitórias, 79 empates, 145 derrotas, 48,0% dos pontos, **−14 ± 32** (pode ser sorte). Conferência: v37 33,2 centipeões perdidos por lance, 5,2 erros e 0,6 erro grave por partida; v36 32,7, 4,8 e 0,6. O pacote não mostrou ganho: as situações dele são raras nas partidas, e a diferença fica dentro da régua, pendendo um pouco para pior. A melhor versão continua a v36 (igual à v34). Com isso, o livro de finais está todo usado; o próximo ganho deve vir de outro lado (profundidade nos finais, rede mais barata).
 - **Situação:** implementada e medida em 2026-12-08; proposta e aprovada em 2026-12-08 (pacote pedido pelo usuário; aprovação delegada: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v38 · A rede treinada de novo, com freio de 75
+
+- **Fonte:** o autojogo da nuvem desde a v25: 4.952.844 posições em `dados/autojogo/` (a v25 da nuvem e todas as rodadas da v27 à v37), com o resultado de cada partida; rede em `motor/src/conhecimento/redes/v38.rede` (a de `dados/rede/1796829139.rede`). Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-09: "analisa os dados dos auto jogos e continua"; antes, em 2026-12-08: "vamos coletar os dados e vamos melhorar o que tiver que melhorar".
+- **Ensinamento:** a rede, treinada de novo com as partidas das versões mais fortes, corrige a nota da v36 até **75 centipeões** para cada lado, em vez de 30.
+- **Por quê:** a rede da v27 foi treinada com 3,7 milhões de posições das versões v16 a v26; desde então a nuvem jogou mais 3,3 milhões de posições das versões v27 a v37. A ficha da v28 já dizia que "uma rede que erre menos" pode ter o freio afrouxado. Os duelos da nuvem também mostraram que os oito ensinamentos de final somados ficaram perto de zero e que só 22% dos erros graves são no final de verdade: o ganho tinha de vir de outro lado.
+- **O treino** (2026-12-09, `peao treinar` no notebook, numa pasta com só esses arquivos): 4.952.844 posições, 9.905.688 com os espelhos (7.923.774 no treino, 1.981.914 na validação), K = 0,80; erro no treino 0,1086 → 0,1021, **na validação 0,1088 → 0,1058** (14 rodadas, 5 min 42 s, 2,5 GB). A v16, a v24 e a v26 ficaram de fora: com elas, o treino passaria dos 4 GB.
+- **O freio**, escolhido por duelos contra a v36 numa cópia do projeto (a nota da v36 com a rede nova e só o freio mudando): 30 deu +3 ± 34; 50 deu +48 ± 33 e +22 ± 34; **75 deu +40 ± 34 e +39 ± 35** (671 partidas, cerca de +40 ± 24); 100 deu +9 ± 34.
+- **Requisitos:**
+  - R1: os termos dos finais da v30 à v36 (torre atrás do peão, mate básico, rei e peão, regra do quadrado, rei contra o peão, guardar os peões, trocar peças) somados à nota da v28 dão exatamente a nota da v36
+    - Como verificar: `motor/src/conhecimento/rede_de_novo.rs` → `os_finais_somados_a_v28_dao_a_v36`
+  - R2: a rede da v38 é a do arquivo `motor/src/conhecimento/redes/v38.rede`; a da v27 não muda
+    - Como verificar: `rede_de_novo.rs` → `a_rede_da_v38_e_a_do_arquivo`
+  - R3: a nota da v38 é a da v25 mais a correção da rede da v38, cortada em ±75, mais os termos dos finais do R1
+    - Como verificar: `rede_de_novo.rs` → `a_nota_da_v38_e_a_rede_nova_com_freio_de_75_mais_os_finais`
+  - R4: a v38 joga com tudo da v36 e a nota do R3; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v38_e_a_v36_com_a_rede_nova`
+- **Limites:** a rede continua calculada inteira em cada posição. O freio foi escolhido por quatro pares de duelos (margem de ±24 cada soma). A v37 (o pacote de finais) fica de fora: a nuvem a mediu mais fraca que a v36 (−10 ± 8 em 5.214 partidas). Com todos os dados de `dados/autojogo/` (7 milhões de posições), o `peao treinar` passaria dos 4 GB: o próximo treino precisa escolher os arquivos ou ler em partes.
+- **Hipótese:** a v38 fica uns 30 a 40 pontos acima da v36. Duelo rápido contra a v36: "A é mais forte".
+- **Medição:** a fazer: duelo rápido v38 × v36 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-09 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

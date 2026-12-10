@@ -1,7 +1,9 @@
-# Autojogo contínuo (decisão 0023): a cada 6 horas, e a cada push que muda o motor, a versão mais
-# recente da main é medida contra a anterior em duelos que se somam (decisão 0026), joga contra ela
-# mesma, ajusta os pesos e treina a rede (v26 R7). Os dados ficam como arquivo da execução; um
-# candidato só vira versão no notebook, com ficha e medição.
+# Autojogo contínuo (decisões 0023, 0026 e 0027): a cada 6 horas, e a cada push que muda o
+# motor, a versão mais recente da main joga contra ela mesma em 4 jobs paralelos, para juntar
+# posições para a rede. Só quando a versão é nova (push ou disparo manual), um job ao lado mede
+# a mais recente contra a anterior em duelos que se somam. O treino da rede e o ajuste dos pesos
+# ficam no notebook. Os dados ficam como arquivo da execução; um candidato só vira versão no
+# notebook, com ficha e medição.
 name: Autojogo contínuo
 
 on:
@@ -18,7 +20,7 @@ on:
   workflow_dispatch:
 
 # Uma rodada por vez: a próxima espera na fila (só a mais recente). A rodada em andamento vê a
-# mudança na main e encerra o autojogo mais cedo, sem perder nada.
+# mudança na main e encerra mais cedo, sem perder nada.
 concurrency:
   group: autojogo
   cancel-in-progress: false
@@ -30,13 +32,77 @@ env:
   PEAO: ./target/release/peao
   # O que, mudando na main, pede uma rodada nova com a versão nova.
   CAMINHOS_DO_MOTOR: motor Cargo.toml Cargo.lock .cargo .github/workflows/autojogo.yml
-  # Minutos de duelos e autojogo por rodada (ciclos de 10 minutos cada, alternados).
+  # Minutos de autojogo por job e de duelos por rodada (ciclos de 10 minutos cada).
   MINUTOS_DE_AUTOJOGO: 270
+  MINUTOS_DE_DUELOS: 150
 
 jobs:
-  rodada:
+  # Decisão 0027: 4 jobs iguais, cada um com o seu arquivo; a semente de cada partida é
+  # sorteada, então eles não repetem as mesmas partidas.
+  autojogo:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compilar
+        run: cargo build --release
+
+      - name: Descobrir a versão mais recente
+        id: versoes
+        run: |
+          atual=$(printf 'uci\nquit\n' | timeout 30 "$PEAO" | sed -n 's/^id name Peao //p')
+          echo "atual=$atual" >> "$GITHUB_OUTPUT"
+          mkdir -p dados/evolucao
+
+      - name: Autojogo
+        env:
+          ATUAL: ${{ steps.versoes.outputs.atual }}
+          PARTE: ${{ matrix.parte }}
+        run: |
+          fim=$(( $(date +%s) + MINUTOS_DE_AUTOJOGO * 60 ))
+          ciclo=0
+          motivo="fim do tempo"
+          while [ "$(date +%s)" -lt "$fim" ]; do
+            ciclo=$(( ciclo + 1 ))
+            "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$ciclo.txt" 2>&1
+            # Motor novo na main: encerra aqui, e a rodada da fila joga com ele.
+            git fetch --quiet origin main
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- $CAMINHOS_DO_MOTOR; then
+              motivo="motor novo na main ($(git rev-parse --short FETCH_HEAD))"
+              break
+            fi
+          done
+          partidas=$(cat dados/evolucao/autojogo-*.txt 2>/dev/null | awk '/ partidas, / { soma += $1 } END { print soma + 0 }')
+          posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt" 2>/dev/null || echo 0)
+          {
+            echo "## Autojogo $ATUAL, parte $PARTE (commit ${GITHUB_SHA::7})"
+            echo
+            echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas; parou por: $motivo"
+          } > dados/evolucao/resumo.md
+
+      - name: Resumo na página da execução
+        if: always()
+        run: cat dados/evolucao/resumo.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Guardar os dados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autojogo-${{ steps.versoes.outputs.atual }}-${{ github.run_id }}-${{ matrix.parte }}
+          path: dados/
+          retention-days: 90
+
+  # Decisões 0026 e 0027: só com versão nova, duelos de 10 minutos da mais recente contra a
+  # anterior, somados no fim. As rodadas agendadas não repetem a medida.
+  duelos:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
     steps:
       - uses: actions/checkout@v4
 
@@ -51,44 +117,28 @@ jobs:
           echo "atual=$atual" >> "$GITHUB_OUTPUT"
           echo "anterior=$anterior" >> "$GITHUB_OUTPUT"
           mkdir -p dados/evolucao
-          {
-            echo "# Rodada de autojogo: $atual (commit ${GITHUB_SHA::7})"
-            echo
-            echo "Máquina: $(nproc) núcleos, $(date -u '+%Y-%m-%d %H:%M') UTC"
-            echo
-          } > dados/evolucao/resumo.md
 
-      # Decisão 0026: ciclos de 10 minutos alternados, um duelo da mais recente contra a anterior
-      # e um de autojogo. Os duelos se somam: em 4 horas, umas 3.000 partidas e margem de ±12.
-      - name: Duelos e autojogo, alternados
+      - name: Duelos
         env:
           ATUAL: ${{ steps.versoes.outputs.atual }}
           ANTERIOR: ${{ steps.versoes.outputs.anterior }}
         run: |
-          fim=$(( $(date +%s) + MINUTOS_DE_AUTOJOGO * 60 ))
-          ciclo=0
+          fim=$(( $(date +%s) + MINUTOS_DE_DUELOS * 60 ))
+          duelo=0
           motivo="fim do tempo"
           while [ "$(date +%s)" -lt "$fim" ]; do
-            ciclo=$(( ciclo + 1 ))
-            if [ $(( ciclo % 2 )) -eq 1 ]; then
-              duelo=$(( (ciclo + 1) / 2 ))
-              "$PEAO" rapido "$ATUAL" "$ANTERIOR" > "dados/evolucao/duelo-$duelo.txt" 2>&1
-              # Um duelo novo substitui o arquivo das partidas (REGUA R17): guarda cada um.
-              cp "dados/duelos/rapido-$ATUAL-$ANTERIOR.txt" "dados/evolucao/partidas-do-duelo-$duelo.txt"
-            else
-              "$PEAO" autojogo "$ATUAL" > "dados/evolucao/autojogo-$(( ciclo / 2 )).txt" 2>&1
-            fi
-            # Motor novo na main: encerra aqui, e a rodada da fila joga com ele.
+            duelo=$(( duelo + 1 ))
+            "$PEAO" rapido "$ATUAL" "$ANTERIOR" > "dados/evolucao/duelo-$duelo.txt" 2>&1
+            # Um duelo novo substitui o arquivo das partidas (REGUA R17): guarda cada um.
+            cp "dados/duelos/rapido-$ATUAL-$ANTERIOR.txt" "dados/evolucao/partidas-do-duelo-$duelo.txt"
             git fetch --quiet origin main
             if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- $CAMINHOS_DO_MOTOR; then
               motivo="motor novo na main ($(git rev-parse --short FETCH_HEAD))"
               break
             fi
           done
-          partidas=$(cat dados/evolucao/autojogo-*.txt 2>/dev/null | awk '/ partidas, / { soma += $1 } END { print soma + 0 }')
-          posicoes=$(wc -l < "dados/autojogo/$ATUAL.txt" 2>/dev/null || echo 0)
           {
-            echo "## Duelos $ATUAL × $ANTERIOR"
+            echo "## Duelos $ATUAL × $ANTERIOR (commit ${GITHUB_SHA::7})"
             echo
             # Sem nenhum duelo (motor novo logo no começo), o resumo só fica sem eles.
             grep -h ' contra ' dados/evolucao/duelo-*.txt 2>/dev/null | sed 's/^/- /' || true
@@ -97,45 +147,17 @@ jobs:
             python3 -m ferramentas somar dados/evolucao/duelo-*.txt 2>/dev/null || echo 'Nenhum duelo para somar.'
             echo '```'
             echo
-            echo "## Autojogo"
-            echo
-            echo "$ciclo ciclos, $partidas partidas, $posicoes posições calmas; parou por: $motivo"
-            echo
-          } >> dados/evolucao/resumo.md
-
-      - name: Ajustar os pesos
-        env:
-          ATUAL: ${{ steps.versoes.outputs.atual }}
-        run: |
-          timeout 30m "$PEAO" ajustar "$ATUAL" > dados/evolucao/ajuste.txt 2>&1
-          {
-            echo "## Ajuste"
-            echo
-            echo '```'
-            cat dados/evolucao/ajuste.txt
-            echo '```'
-          } >> dados/evolucao/resumo.md
-
-      # v26 R7: a rede também é treinada com as posições da rodada e vai junto, em dados/rede/.
-      - name: Treinar a rede
-        run: |
-          timeout 15m "$PEAO" treinar > dados/evolucao/treino.txt 2>&1
-          {
-            echo "## Treino da rede"
-            echo
-            echo '```'
-            cat dados/evolucao/treino.txt
-            echo '```'
-          } >> dados/evolucao/resumo.md
+            echo "Parou por: $motivo"
+          } > dados/evolucao/resumo.md
 
       - name: Resumo na página da execução
         if: always()
         run: cat dados/evolucao/resumo.md >> "$GITHUB_STEP_SUMMARY" || true
 
-      - name: Guardar os dados
+      - name: Guardar os duelos
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: autojogo-${{ steps.versoes.outputs.atual }}-${{ github.run_id }}
+          name: duelos-${{ steps.versoes.outputs.atual }}-${{ github.run_id }}
           path: dados/
           retention-days: 90

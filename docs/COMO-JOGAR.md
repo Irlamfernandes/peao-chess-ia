@@ -62,6 +62,25 @@ com **Peao v0** de um lado e **stockfish** do outro.
 os 13 primeiros meios-lances **no lugar dos motores**: o Peão só entra no lance 7, depois de um
 começo que ele não sabe fazer. Isso seria informação de fora (regra 6) e inflaria a medição.
 
+## No Lichess (decisão 0028)
+
+O Peão joga na conta de bot **Peao_IA** (https://lichess.org/@/Peao_IA). A chave da conta fica
+em `~/.config/peao/lichess-token`, nunca no repositório. Com o motor compilado (passo 1):
+
+```bash
+python3 -m ferramentas lichess        # joga com a versão mais forte (hoje a v38)
+python3 -m ferramentas lichess v27    # ou com outra versão
+```
+
+Enquanto o comando estiver rodando, o Peão desafia sozinho, para uma blitz 3+2 valendo nota, um
+bot online de nota parecida; recusado o desafio ou acabada a partida, desafia outro. Também
+aceita quem o desafiar (xadrez normal com relógio, de bullet a clássico). Joga uma partida por
+vez e mostra o endereço de cada uma no terminal; as partidas e a nota ficam no perfil. Ctrl+C
+para parar.
+
+Para desafiá-lo de uma conta pessoal (nunca logado na própria Peao_IA):
+https://lichess.org/?user=Peao_IA#friend, com "Tempo real".
+
 ## O site com a evolução (decisão 0025)
 
 https://irlamfernandes.github.io/peao-chess-ia/ mostra os gráficos de cada versão: a diferença contra

@@ -1376,6 +1376,27 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** confirmada. É o maior ganho desde a v27, e a primeira vez que o Peão perde menos de 30 centipeões por lance. Os dados da nuvem fizeram a rede errar menos, e o freio pôde afrouxar de 30 para 75. A v38 é a versão em jogo.
 - **Situação:** implementada e medida em 2026-12-09; proposta e aprovada em 2026-12-09 (aprovação delegada pelo usuário: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v39 · A rede da v38 treinada de novo, com as posições mais novas
+
+- **Fonte:** o autojogo da nuvem, agora com 4 jobs paralelos (decisão 0027): as **5 milhões de posições mais novas** de `dados/autojogo/`, a maior parte da v38. Nenhum livro novo e nenhuma nota de motor de fora.
+- **Citação:** do usuário, em 2026-12-10: "Podemos fazer o seguinte na versão 39, vamos implementar tudo isso que propôs, porém o livro somente na 40".
+- **Ensinamento:** a cada leva grande de partidas da versão mais forte, a rede é treinada de novo e o freio é escolhido de novo.
+- **Por quê:** a v38 ganhou da v36 (+65 ± 34 no notebook, +27 ± 9 na nuvem contra a v37) só com mais dados e um freio mais largo. Com todos os dados juntos (7 milhões de posições e crescendo), o `peao treinar` passaria dos 4 GB (decisão 0019).
+- **Requisitos:**
+  - R1: o `peao treinar` lê os arquivos de `dados/autojogo/` do mais novo para o mais antigo (pela versão no nome, depois pelo nome) e para quando já tem **5 milhões de posições**; o treino usa só as 5 milhões mais novas
+    - De onde vem: o treino da v38 usou 4,95 milhões de posições e 2,5 GB; 5 milhões cabem nos 4 GB
+    - Como verificar: `motor/src/aprendizado/comandos.rs` → `os_arquivos_vao_do_mais_antigo_ao_mais_novo`, `le_so_os_arquivos_mais_novos_que_bastam`, `um_erro_de_leitura_aparece`, `treina_so_com_as_posicoes_mais_novas`
+  - R2: a rede da v39 é a do arquivo `motor/src/conhecimento/redes/v39.rede`, treinada com o R1; as anteriores não mudam
+    - Como verificar: `motor/src/conhecimento/rede_da_v39.rs` → `a_rede_da_v39_e_a_do_arquivo`
+  - R3: a nota da v39 é a da v25 mais a correção da rede da v39, cortada no freio escolhido pelos duelos, mais os termos dos finais (v38 R1)
+    - Como verificar: `rede_da_v39.rs` → `a_nota_da_v39_e_a_rede_nova_com_freio_mais_os_finais`
+  - R4: a v39 joga com tudo da v38 e a nota do R3; as versões anteriores jogam como antes
+    - Como verificar: `motor/src/versoes.rs` → `a_v39_e_a_v38_com_a_rede_nova`
+- **Limites:** o freio é escolhido por duelos (margem de ±24 a cada par). O peão passado mais valioso, pedido pelo ajuste dos pesos em todas as rodadas, só entra se ganhar num experimento à parte.
+- **Hipótese:** a v39 fica uns 20 a 40 pontos acima da v38.
+- **Medição:** a fazer: duelo rápido v39 × v38 e conferência.
+- **Situação:** proposta e aprovada em 2026-12-10 (pedido do usuário).
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

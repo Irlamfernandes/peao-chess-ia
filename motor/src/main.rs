@@ -264,9 +264,16 @@ fn ajustar(argumentos: &[String], _: &Path) -> io::Result<()> {
 }
 
 fn treinar(_: &[String], _: &Path) -> io::Result<()> {
-    let textos = fs::read_dir(pasta_de_dados("autojogo")?)?
-        .map(|entrada| entrada.and_then(|entrada| fs::read_to_string(entrada.path())))
+    // v39 R1: só os arquivos mais novos que bastam para o limite do treino são lidos.
+    let pasta = pasta_de_dados("autojogo")?;
+    let nomes = fs::read_dir(&pasta)?
+        .map(|entrada| entrada.map(|entrada| entrada.file_name().to_string_lossy().into_owned()))
         .collect::<io::Result<Vec<String>>>()?;
+    let textos = aprendizado::comandos::textos_que_bastam(
+        &aprendizado::comandos::em_ordem_de_versao(nomes),
+        |nome| fs::read_to_string(pasta.join(nome)),
+        aprendizado::comandos::POSICOES_DO_TREINO,
+    )?;
     // Uma rede nova a cada treino, com a hora no nome, sem sobrescrever as anteriores.
     let segundos = SystemTime::now()
         .duration_since(UNIX_EPOCH)

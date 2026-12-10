@@ -165,6 +165,64 @@ pub fn ajustar_e_relatar(
         .try_for_each(|(peso, nome)| writeln!(resultado, "{peso} {nome}"))
 }
 
+/// Quantas posições o treino usa, as mais novas (v39 R1): cabem nos 4 GB (decisão 0019).
+pub const POSICOES_DO_TREINO: usize = 5_000_000;
+
+/// Os nomes dos arquivos de autojogo do mais antigo ao mais novo: pela versão no nome, depois
+/// pelo nome (v39 R1).
+#[must_use]
+pub fn em_ordem_de_versao(mut nomes: Vec<String>) -> Vec<String> {
+    nomes.sort_by_key(|nome| (numero_da_versao(nome), nome.clone()));
+    nomes
+}
+
+/// O número da versão no começo do nome (`v38-nuvem-1.txt` → 38); sem número, 0.
+fn numero_da_versao(nome: &str) -> u32 {
+    nome.strip_prefix('v')
+        .and_then(|resto| {
+            let digitos: String = resto.chars().take_while(char::is_ascii_digit).collect();
+            digitos.parse().ok()
+        })
+        .unwrap_or_default()
+}
+
+/// Os textos dos arquivos mais novos que bastam para `limite` posições, do mais antigo ao mais
+/// novo; os mais antigos, que não cabem, nem são lidos (v39 R1).
+///
+/// # Errors
+/// Os erros de leitura.
+pub fn textos_que_bastam(
+    nomes: &[String],
+    ler: impl Fn(&str) -> io::Result<String>,
+    limite: usize,
+) -> io::Result<Vec<String>> {
+    let lidos = nomes
+        .iter()
+        .rev()
+        .scan(0, |linhas, nome| {
+            (*linhas < limite).then(|| {
+                let texto = ler(nome);
+                *linhas += texto.as_ref().map_or(0, |texto| texto.lines().count());
+                texto
+            })
+        })
+        .collect::<io::Result<Vec<String>>>()?;
+    Ok(lidos.into_iter().rev().collect())
+}
+
+/// As `limite` amostras mais novas dos textos, que vêm do mais antigo ao mais novo (v39 R1).
+#[must_use]
+pub fn amostras_mais_novas(textos: &[String], limite: usize) -> Vec<Amostra> {
+    let mut novas: Vec<Amostra> = textos
+        .iter()
+        .rev()
+        .flat_map(|texto| ler_amostras(texto).into_iter().rev())
+        .take(limite)
+        .collect();
+    novas.reverse();
+    novas
+}
+
 /// Treina a rede sobre a nota da v25 com as posições de autojogo, relata os erros e escreve a
 /// rede em `resultado`, em bytes (v26 R5).
 ///
@@ -176,10 +234,7 @@ pub fn treinar_e_relatar(
     saida: &mut dyn Write,
     resultado: &mut dyn Write,
 ) -> io::Result<()> {
-    let amostras: Vec<Amostra> = textos
-        .iter()
-        .flat_map(|texto| ler_amostras(texto))
-        .collect();
+    let amostras = amostras_mais_novas(textos, POSICOES_DO_TREINO);
     (!amostras.is_empty()).then_some(()).ok_or_else(|| {
         io::Error::other("nenhuma posição de autojogo: rode antes `peao autojogo v25`")
     })?;
@@ -404,5 +459,80 @@ mod testes {
             erro.map_err(|erro| erro.to_string()),
             Err("nenhuma posição de autojogo: rode antes `peao autojogo v25`".to_owned())
         );
+    }
+
+    // v39 R1: os arquivos vão do mais antigo ao mais novo, pela versão no nome.
+    #[test]
+    fn os_arquivos_vao_do_mais_antigo_ao_mais_novo() {
+        let nomes = [
+            "v38-nuvem-2.txt",
+            "v9.txt",
+            "v38-nuvem-1.txt",
+            "v100.txt",
+            "v24.txt",
+        ];
+
+        let ordem = em_ordem_de_versao(nomes.map(str::to_owned).to_vec());
+
+        assert_eq!(
+            ordem,
+            [
+                "v9.txt",
+                "v24.txt",
+                "v38-nuvem-1.txt",
+                "v38-nuvem-2.txt",
+                "v100.txt"
+            ]
+        );
+    }
+
+    // v39 R1: lê do mais novo para trás só até ter posições bastantes.
+    #[test]
+    fn le_so_os_arquivos_mais_novos_que_bastam() -> io::Result<()> {
+        let nomes = ["velho", "meio", "novo"].map(str::to_owned);
+
+        let textos = textos_que_bastam(&nomes, ler_de_mentira, 4)?;
+
+        assert_eq!(textos, ["c\nd", "e\nf\ng"]);
+        Ok(())
+    }
+
+    /// Três arquivos de mentira; qualquer outro nome não existe.
+    fn ler_de_mentira(nome: &str) -> io::Result<String> {
+        [("velho", "a\nb"), ("meio", "c\nd"), ("novo", "e\nf\ng")]
+            .iter()
+            .find(|(chave, _)| *chave == nome)
+            .map(|(_, texto)| (*texto).to_owned())
+            .ok_or_else(|| io::Error::other("não existe"))
+    }
+
+    // v39 R1: um arquivo que não se lê vira erro, e não um treino com menos posições.
+    #[test]
+    fn um_erro_de_leitura_aparece() {
+        let nomes = ["sumiu".to_owned()];
+
+        let lido = textos_que_bastam(&nomes, ler_de_mentira, 4);
+
+        assert_eq!(
+            lido.map_err(|erro| erro.to_string()),
+            Err("não existe".to_owned())
+        );
+    }
+
+    // v39 R1: o treino usa só as posições mais novas, até o limite.
+    #[test]
+    fn treina_so_com_as_posicoes_mais_novas() {
+        let textos = [
+            "1 1 8/8/8/8/8/8/8/K1k5 w - - 0 1\n2 0 8/8/8/8/8/8/8/K2k4 w - - 0 1",
+            "3 0.5 8/8/8/8/8/8/8/K3k3 w - - 0 1",
+        ]
+        .map(str::to_owned);
+
+        let partidas: Vec<usize> = amostras_mais_novas(&textos, 2)
+            .iter()
+            .map(|amostra| amostra.partida)
+            .collect();
+
+        assert_eq!(partidas, [2, 3]);
     }
 }

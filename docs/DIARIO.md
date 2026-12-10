@@ -87,6 +87,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - Experimento fora do projeto: podar os lances calmos tardios perto do horizonte deu **−267 ± 39** (jogava fora xeques e defesas contra mate). Só a futilidade nos dois últimos meios-lances ficou para medir.
 - **v38, a rede treinada de novo**: 4,95 milhões de posições da nuvem (v25 e v27 a v37), freio de 30 para 75, escolhido por duelos (30: +3; 50: +48 e +22; 75: +40 e +39; 100: +9). **+65 ± 34 contra a v36**, cerca de +48 ± 20 somando três duelos; 29,8 centipeões perdidos por lance. Pedido do usuário: "analisa os dados dos auto jogos e continua".
 - Experimento fora do projeto, em cima da v38: a poda de futilidade nos dois últimos meios-lances (sem podar xeques) deu +19 ± 33 e −5 ± 33, cerca de **+7 ± 23**: não virou versão. A rede da v38 é pequena (32 escondidos); atualizá-la só no que o lance muda renderia uns 10%, pouco para a mudança na busca.
+- **Nuvem confirma a v38** (rodada 48349798671): **v38 × v37 +27 ± 9** em 5.024 partidas (15 duelos); a segunda rodada da v37 deu v37 × v36 −2 ± 8 (somando as duas, cerca de −6 ± 6). O ganho real da v38 fica perto de +30 (o duelo do notebook, +65, teve sorte). A rodada jogou 10.280 partidas de autojogo (963 mil posições). O ajuste dos pesos repete o sinal das rodadas anteriores: peão passado na 7ª de 119 para 190 e na 6ª de 84 para 128.
 
 **Decisões**: 0026 (duelos na nuvem, somados).
 

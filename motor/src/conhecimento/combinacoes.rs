@@ -280,6 +280,27 @@ pub const AJUSTES_DA_V40: Ajustes = Ajustes {
     ..AJUSTES_DA_V38
 };
 
+/// Os termos que os dados confirmaram: o cavalo perto do rei e a torre na fileira aberta (v41 R1).
+const TERMOS_DA_V41: [fn(&Vista) -> i32; 2] = [termo_do_cavalo, termo_da_torre];
+
+/// A nota da v41: a da v38 mais só os termos da v40 que os dados de autojogo confirmaram (v41 R1).
+#[must_use]
+pub fn nota_da_v41(posicao: &Posicao, eu: Cor) -> i32 {
+    let minha = Vista::de(&posicao.tabuleiro, eu);
+    let dele = Vista::de(&posicao.tabuleiro, eu.oposta());
+    let pacote: i32 = TERMOS_DA_V41
+        .iter()
+        .map(|termo| termo(&minha) - termo(&dele))
+        .sum();
+    nota_da_v38(posicao, eu) + pacote
+}
+
+/// Os ajustes com que a v41 joga: tudo da v38, com a nota da v41 (v41 R2).
+pub const AJUSTES_DA_V41: Ajustes = Ajustes {
+    avaliacao: nota_da_v41,
+    ..AJUSTES_DA_V38
+};
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -492,6 +513,41 @@ mod testes {
                 assert_ne!(pacote, 0);
             }
         }
+        Ok(())
+    }
+
+    // v41 R1: a nota da v41 é a da v38 mais só o cavalo perto do rei e a torre na fileira aberta.
+    #[test]
+    fn a_nota_da_v41_e_a_da_v38_mais_o_cavalo_e_a_torre() -> Result<(), Erro> {
+        let fens = [
+            "6k1/5p1p/8/4PN2/8/3R4/5PPP/6K1 w - - 0 1",
+            "r1bqkbnr/pppp1ppp/2n5/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+        ];
+
+        for fen in fens {
+            let posicao = Posicao::de_fen(fen)?;
+            for eu in [Cor::Brancas, Cor::Pretas] {
+                let tabuleiro = &posicao.tabuleiro;
+                let pacote =
+                    cavalo_perto_do_rei(tabuleiro, eu) + torre_na_fileira_aberta(tabuleiro, eu);
+                assert_eq!(
+                    nota_da_v41(&posicao, eu),
+                    nota_da_v38(&posicao, eu) + pacote
+                );
+            }
+        }
+        Ok(())
+    }
+
+    // v41 R1: o presente de grego (e a primeira fileira e f7) ficam de fora da v41.
+    #[test]
+    fn a_v41_nao_ve_o_presente_de_grego() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(DIAGRAMA_62)?;
+
+        assert_eq!(
+            nota_da_v41(&posicao, Cor::Brancas),
+            nota_da_v38(&posicao, Cor::Brancas)
+        );
         Ok(())
     }
 }

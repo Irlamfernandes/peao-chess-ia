@@ -101,4 +101,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 
 **Decisões**: 0028 (a ponte com o Lichess).
 
-**Próximo passo**: o livro *Xadrez Vitorioso: Combinações* inteiro num pacote (v40): primeira fila fraca, sacrifício do bispo em h7, torres nas filas abertas, cavalo em d5/f5, ataque a f7/f2.
+- **v40, o livro de combinações em pacote** (pedido do usuário: "vamos colocar o livro todo na 40"): primeira fileira fraca (p. 28–30), presente de grego (p. 70–71), ataque a f7 (p. 31 e 213), cavalo no ponto de apoio perto do rei (p. 64 e 213) e torre na fileira aberta (p. 99–100). **−35 ± 34 contra a v38** (um primeiro duelo, com a nota mais cara e a cobertura rodando ao lado, deu −37). Em 20.000 posições de autojogo, a primeira fileira fraca (0,5%) e o ataque a f7 (2,5%) apontam para o lado que **perde**, o presente de grego nunca aparece, e o cavalo (11,5%) e a torre (13,5%) apontam para quem ganha. Termos raros pesam mais do que parecem: a busca olha milhões de posições hipotéticas.
+- **v41, só o que os dados confirmaram** (o cavalo e a torre): **+9 ± 34 contra a v38**; com o experimento idêntico (+16 ± 33), cerca de **+13 ± 24** em 678 partidas. Joga pelo menos como a v38. Lição: antes de medir um termo novo, contar nas posições de autojogo se ele aparece e se aponta para quem ganhou (dez minutos de conta poupam dois duelos).
+
+**Próximo passo**: a nuvem mede a v41 em milhares de partidas (o push dispara os duelos); com isso, decidir se a v41 vira a versão do Lichess. O Peão volta a jogar lá quando o usuário disser "joga".

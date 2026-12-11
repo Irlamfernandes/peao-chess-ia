@@ -1434,6 +1434,24 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Hipótese:** não confirmada. A melhor continua a v38; a próxima versão fica só com R4 e R5.
 - **Situação:** implementada e medida em 2026-12-10; proposta e aprovada em 2026-12-10 (pedido do usuário; aprovação delegada: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
 
+### v41 · As combinações que os dados confirmaram
+
+- **Fonte:** *Xadrez Vitorioso: Combinações*, Yasser Seirawan: cap. 2, p. 64; cap. 4, p. 99–100; Resumo, p. 213 (os mesmos trechos da v40 R4 e R5).
+- **Citação:** "assim que ocupam um posto avançado perto do Rei adversário, eles conseguem exercer sua influência ao máximo" (p. 64); "Observe como postos avançados, como o Cavalo em d5 ou f5, podem alavancar um ataque na ala do Rei." (p. 213); "elas precisam de colunas abertas e têm um ótimo desempenho em filas abertas!" (p. 100).
+- **Ensinamento:** do pacote da v40, ficam só o cavalo no ponto de apoio perto do rei dele e a torre na fileira aberta.
+- **Por quê:** a v40 ficou mais fraca que a v38 (−35 ± 34). Nas posições de autojogo, a primeira fileira fraca e o ataque a f7 apontam para o lado que perde, e o presente de grego nunca aparece; o cavalo e a torre apontam para quem ganha. Num experimento, só os dois deram +16 ± 33 contra a v38. É o caminho da v33 para a v34: tirar o que os dados desmentem.
+- **Requisitos:**
+  - R1: a nota da v41 é a da v38 mais o cavalo perto do rei (v40 R4) e a torre na fileira aberta (v40 R5), com os mesmos valores (15 e 10); a primeira fileira fraca, o presente de grego e o ataque a f7 ficam de fora
+    - Exemplo: no Diagrama 62 (`rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 4 7`), a v41 dá a nota da v38, sem os +30 do presente de grego
+    - Como verificar: `motor/src/conhecimento/combinacoes.rs` → `a_nota_da_v41_e_a_da_v38_mais_o_cavalo_e_a_torre`, `a_v41_nao_ve_o_presente_de_grego`
+  - R2: a v41 joga com tudo da v38 e a nota do R1; as versões anteriores, a v40 inclusive, não mudam
+    - Como verificar: `motor/src/versoes.rs` → `a_v41_e_a_v38_com_o_cavalo_e_a_torre`
+- **Limites:** o resto do livro de combinações (calcular xeques, capturas e ameaças; os padrões de mate) continua com a busca. Os pesos (15 e 10) são nossos.
+- **Hipótese:** de 0 a +20 contra a v38 (o experimento deu +16 ± 33).
+- **Medição (2026-12-10):** duelo rápido v41 × v38 (REGUA R16 e R20): 138 vitórias, 63 empates, 129 derrotas, 51,4% dos pontos, **+9 ± 34** (pode ser sorte). Somando o experimento idêntico da v40 (+16 ± 33), 678 partidas: 290 vitórias, 123 empates e 265 derrotas, cerca de **+13 ± 24**. Conferência (REGUA R18): v41, 35,9 centipeões perdidos por lance, 6,1 erros e 0,7 erro grave por partida; v38, 36,0, 6,2 e 0,6.
+  - **Hipótese:** confirmada no rumo (de 0 a +20), dentro da margem: a v41 joga pelo menos como a v38. É o primeiro livro desde a v30 que não pende para pior.
+- **Situação:** implementada e medida em 2026-12-10; proposta e aprovada em 2026-12-10 (aprovação delegada: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)

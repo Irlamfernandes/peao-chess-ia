@@ -1394,8 +1394,13 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
     - Como verificar: `motor/src/versoes.rs` → `a_v39_e_a_v38_com_a_rede_nova`
 - **Limites:** o freio é escolhido por duelos (margem de ±24 a cada par). O peão passado mais valioso, pedido pelo ajuste dos pesos em todas as rodadas, só entra se ganhar num experimento à parte.
 - **Hipótese:** a v39 fica uns 20 a 40 pontos acima da v38.
-- **Medição:** a fazer: duelo rápido v39 × v38 e conferência.
-- **Situação:** proposta e aprovada em 2026-12-10 (pedido do usuário).
+- **Medição** (2026-12-10, duelos rápidos contra a v38 numa cópia do projeto, REGUA R16 e R20):
+  - **Rede com as 5 milhões de posições mais novas** (todas da v38; validação 0,1071 → 0,1045): freio 75, **−30 ± 34**; 100, **−32 ± 34**; 150, **−42 ± 34** ("A é mais fraca"). Treinada só com partidas de uma versão contra ela mesma, a rede pega os vícios dela.
+  - **Rede com dados misturados** (5,38 milhões: um arquivo da v38 e as rodadas da v27 à v37; validação 0,1071 → 0,1045): freio 75, **+1 ± 34**.
+  - **Peão passado mais valioso**, com o mesmo custo de conta: 6ª 128 e 7ª 190, **+6 ± 32**; 6ª 105 e 7ª 155, **+21 ± 33, −2 ± 33 e +6 ± 33** (1.069 partidas, cerca de **+8 ± 19**). Um primeiro teste que calculava as características duas vezes deu −49 e −47: mediu o custo, não a ideia.
+  - **Nota mais rápida:** pular os termos dos finais fora do final e juntar as entradas da rede antes da conta dá notas idênticas em 20.000 posições de autojogo, mas só 4% mais rápido (1.650 → 1.577 ns por nota). Medida por dentro, a nota é **36% do tempo da busca** (4,2 s de 11,8 s de CPU): nem uma nota instantânea faria a busca 1,6 vez mais rápida, e a rede incremental daria uns 12%.
+  - **Conclusão:** nada superou a v38. Mais dados de autojogo da mesma família de versões e ajustes de peso chegaram ao limite; a v38 continua a versão em jogo.
+- **Situação:** proposta e aprovada em 2026-12-10 (pedido do usuário); **não entrou** (2026-12-10). O R1 ficou como ferramenta do treino (`motor/src/aprendizado/`, commit `6eec6e3`); R2 a R4 não foram implementados. O livro de combinações segue como v40, como o usuário pediu.
 
 ## Livros
 

@@ -92,3 +92,13 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 **Decisões**: 0026 (duelos na nuvem, somados).
 
 **Próximo passo**: seguir pelos capítulos do livro de finais (pedido do usuário: "vamos ir implementando mais e mais capítulos"), um ensinamento por versão, escolhido pela frequência nos erros: finais de torre com peão a mais (p. 141), peças menores (cap. 5 a 7); medir cada um também pela soma da nuvem; depois, a profundidade nos finais e a rede mais barata.
+
+## 2026-12-10
+
+- **O Peão no Lichess** (decisão 0028): o usuário criou a conta **Peao_IA** e a fez virar conta de bot (chave só com `bot:play`, guardada fora do repositório). A ponte é nossa, em Python puro (`python3 -m ferramentas lichess`): desafia bots online de nota parecida para blitz 3+2 e aceita quem o desafiar. Na estreia, **21 vitórias em 21 partidas**, quase todas por mate, contra bots de 1300 a 1600 (sargon, turochamp, turkjs, Jibbby). O Lichess começa os bots em 3000 provisório, e ganhando de bots fracos a nota não se mexe; por isso a procura usa o desempenho das últimas 20 partidas (cerca de 1840). O usuário liga e desliga os jogos ("joga" / "para").
+- **v39 não entrou.** O treino agora lê só as 5 milhões de posições mais novas (R1, commit `6eec6e3`). Mas a rede treinada só com partidas da v38 perdeu dela (freio 75: −30; 100: −32; 150: −42), e a de dados misturados empatou (+1 ± 34). O peão passado mais valioso, que o ajuste dos pesos pedia em toda rodada, deu cerca de **+8 ± 19** em 1.069 partidas. Um primeiro teste desse peso deu −48, porque calculava as características duas vezes: mediu o custo, não a ideia.
+- **Onde vai o tempo:** a nota é **36% do tempo da busca** (4,2 s de 11,8 s de CPU). A rede custa uns 600 ns por nota, as características uns 600 e os termos dos finais uns 300. Atalhos com notas idênticas deram só 4%; a rede incremental daria uns 12%. A velocidade da nota não é mais o gargalo.
+
+**Decisões**: 0028 (a ponte com o Lichess).
+
+**Próximo passo**: o livro *Xadrez Vitorioso: Combinações* inteiro num pacote (v40): primeira fila fraca, sacrifício do bispo em h7, torres nas filas abertas, cavalo em d5/f5, ataque a f7/f2.

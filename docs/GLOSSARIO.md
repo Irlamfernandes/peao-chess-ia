@@ -149,3 +149,9 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Cavalo na borda | `cavalo_na_borda` | O cavalo na coluna a ou h ou na fileira 1 ou 8, onde rende menos (*Finais* p. 206, v37) |
 | Dama contra torre | `dama_contra_torre` | O lado da dama empurra o rei da torre para a borda e o canto (*Finais* p. 291, v37) |
 | Bispo aberto | `bispo_aberto` | No final, o bispo vale mais que o cavalo a cada peão que sai do tabuleiro (*Finais* p. 235, v35) |
+| Primeira fileira fraca | `primeira_fileira_fraca` | O rei na primeira fileira sem luft (as casas da frente ocupadas pelas próprias peças) e sem torre ou dama guardando a fileira: a torre ou a dama dele dá o mate do fundão (*Combinações* p. 28–30, v40) |
+| Luft | `luft` | A casa de fuga que o rei ganha quando um peão da frente dele avança (*Combinações* p. 69) |
+| Presente de grego | `presente_de_grego` | O sacrifício clássico do bispo em h7 (h2): o rei rocado com h7 defendido só por ele, o peão em e5 tirando f6 do cavalo, o cavalo indo a g5 e a dama a h5 (*Combinações* p. 70–71, v40) |
+| Ataque a f7 | `ataque_a_f7` | As peças que miram f7 (f2) enquanto o rei dele está em e8 (e1): a casa só é defendida pelo rei (*Combinações* p. 31 e 213, v40) |
+| Cavalo perto do rei | `cavalo_perto_do_rei` | O cavalo no ponto de apoio a até 3 casas do rei dele, como em d5 ou f5, alavancando o ataque (*Combinações* p. 64 e 213, v40) |
+| Fileira aberta | `torre_na_fileira_aberta` | A fileira sem nenhum peão: a torre que sobe até ela (levantamento de torre) anda de um lado para o outro (*Combinações* p. 99–100, v40) |

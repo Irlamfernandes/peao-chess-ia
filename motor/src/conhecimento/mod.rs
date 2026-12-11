@@ -10,6 +10,7 @@ pub mod baterias;
 pub mod bispo_aberto;
 pub mod busca_melhor;
 pub mod capturas;
+pub mod combinacoes;
 pub mod contar_pontos;
 pub mod desenvolvimento;
 pub mod finais;

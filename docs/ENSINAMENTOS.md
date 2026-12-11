@@ -1402,6 +1402,38 @@ O hook confere se a ficha de cada versão nova tem todos estes campos.
   - **Conclusão:** nada superou a v38. Mais dados de autojogo da mesma família de versões e ajustes de peso chegaram ao limite; a v38 continua a versão em jogo.
 - **Situação:** proposta e aprovada em 2026-12-10 (pedido do usuário); **não entrou** (2026-12-10). O R1 ficou como ferramenta do treino (`motor/src/aprendizado/`, commit `6eec6e3`); R2 a R4 não foram implementados. O livro de combinações segue como v40, como o usuário pediu.
 
+### v40 · O livro de combinações (pacote)
+
+- **Fonte:** *Xadrez Vitorioso: Combinações*, Yasser Seirawan: cap. 2 (padrões de xeque-mate), p. 28–31 e 64; cap. 3 (o sacrifício clássico do Bispo), p. 70–71; cap. 4 (o caso da Torre desajeitada), p. 99–100; Resumo, p. 213.
+- **Citação:** "Esse lance tira vantagem da primeira fila fraca das pretas." (p. 30); "a casa-h7 das pretas é uma fraqueza potencial, já que está sendo defendida apenas pelo Rei. O peão-e5 branco desempenha funções importantes: ele impede o acesso do Cavalo preto a f6, que guardaria h7. O Cavalo branco dispõe de acesso livre e desimpedido a g5." (p. 70); "Uma consequência essencial do sacrifício do Bispo é que a Dama imediatamente se une à caça ao Rei preto." (p. 71); "Fique familiarizado com ataques como aqueles dirigidos contra a casa-f7 (ou f2)." (p. 213); "assim que ocupam um posto avançado perto do Rei adversário, eles conseguem exercer sua influência ao máximo" (p. 64); "Observe como postos avançados, como o Cavalo em d5 ou f5, podem alavancar um ataque na ala do Rei." (p. 213); "A Torre levanta-se até a sexta fila, onde desempenha um papel ativo ao projetar-se de um lado para o outro." (p. 99); "elas precisam de colunas abertas e têm um ótimo desempenho em filas abertas!" (p. 100).
+- **Ensinamento:** pacote com o que o livro ensina e cabe na nota: a primeira fileira fraca, o presente de grego (o sacrifício clássico do bispo em h7), o ataque a f7/f2, o cavalo no ponto de apoio perto do rei dele e a torre na fileira aberta. O resto do livro (calcular xeques, capturas e ameaças, reconhecer padrões de mate) é trabalho da busca.
+- **Por quê:** o usuário pediu o livro inteiro numa versão ("vamos colocar o livro todo na 40, pois colocar capítulo por capítulo demora muito"). Só 22% dos erros graves da v36 eram no final de verdade; o livro de combinações fala do meio-jogo e do ataque ao rei, onde estão os outros. A v39 não superou a v38, então a v40 parte da v38.
+- **Requisitos:**
+  - R1 (primeira fileira fraca, p. 28–30): meu rei na minha primeira fileira, todas as casas da minha segunda fileira na coluna dele e nas vizinhas ocupadas por peças ou peões meus (sem luft), nenhuma torre ou dama minha na primeira fileira e o adversário com torre ou dama: −20 para mim. O mesmo vale para ele, a meu favor
+    - Exemplo: brancas com Rg1 e peões f2, g2 e h2, sem torre nem dama na fileira 1, e as pretas com uma torre: −20 para as brancas. Com o peão em h3 (luft), ou uma torre branca em e1, ou as pretas sem torre e sem dama: 0
+    - Como verificar: `motor/src/conhecimento/combinacoes.rs` → `o_rei_sem_luft_na_primeira_fileira_perde_20`, `com_luft_a_primeira_fileira_nao_e_fraca`, `a_torre_na_primeira_fileira_guarda`, `sem_torre_nem_dama_dele_nao_ha_perigo`
+  - R2 (presente de grego, p. 70–71): o rei dele em g8 (g1, se ele é das brancas) com o peão dele em h7 (h2), sem cavalo dele em f6 (f3), meu peão em e5 (e4), meu bispo na diagonal b1–h7 (b8–h2) sem nada entre ele e h7 (h2), meu cavalo a um salto de g5 (g4) e a minha dama no tabuleiro: +30 para mim. O mesmo vale para ele
+    - Exemplo: depois de 1.e4 e6 2.d4 d5 3.Cc3 Cf6 4.Bd3 Bb4 5.e5 Cfd7 6.Cf3 0-0 (Diagrama 62), `rnbq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R1BQK2R w KQ - 4 7`: +30 para as brancas. Com um cavalo preto em f6, ou sem o peão em e5, ou com uma peça em f5: 0
+    - Como verificar: `combinacoes.rs` → `o_presente_de_grego_preparado_vale_30`, `o_cavalo_em_f6_guarda_h7`, `sem_o_peao_em_e5_nao_ha_presente`, `a_diagonal_fechada_nao_ve_h7`, `o_presente_de_grego_das_pretas`
+  - R3 (ataque a f7, p. 31 e 213): com o rei dele em e8 (e1) e o peão dele em f7 (f2), +6 para cada peça minha que ataca f7 (f2). O mesmo vale para ele
+    - Exemplo: depois de 1.e4 e5 2.Cf3 Cc6 3.Bc4: +6 para as brancas (o bispo); com o cavalo em g5, +12. Com o rei preto rocado: 0
+    - Como verificar: `combinacoes.rs` → `cada_peca_que_ataca_f7_vale_6`, `com_o_rei_rocado_f7_nao_conta`
+  - R4 (cavalo perto do rei, p. 64 e 213): +15 para cada cavalo meu no ponto de apoio (na metade dele, onde nenhum peão dele pode atacá-lo) a no máximo 3 casas do rei dele. O mesmo vale para ele
+    - Exemplo: cavalo branco em f5, sem peão preto que possa atacá-lo, e rei preto em g8: +15. Com o rei preto em b8, ou um peão preto em g7 que pode ir a g6: 0
+    - Como verificar: `combinacoes.rs` → `o_cavalo_no_apoio_perto_do_rei_vale_15`, `o_cavalo_longe_do_rei_nao_conta`, `o_cavalo_que_um_peao_expulsa_nao_conta`
+  - R5 (torre na fileira aberta, p. 99–100): +10 para cada torre minha da minha 3ª à minha 6ª fileira numa fileira sem nenhum peão. O mesmo vale para ele
+    - Exemplo: torre branca em d3 com a 3ª fileira sem peões: +10; com um peão em h3, ou com a torre em d1: 0
+    - Como verificar: `combinacoes.rs` → `a_torre_levantada_na_fileira_aberta_vale_10`, `um_peao_fecha_a_fileira`, `na_primeira_fileira_a_torre_nao_conta`
+  - R6: a nota da v40 é a da v38 mais R1 a R5. A v40 joga com tudo da v38 e essa nota. As versões anteriores não mudam
+    - Como verificar: `combinacoes.rs` → `a_nota_da_v40_e_a_da_v38_mais_o_pacote`; `motor/src/versoes.rs` → `a_v40_e_a_v38_com_as_combinacoes`
+- **Limites:** são cinco sinais na nota, não as combinações: quem acha o Bxh7+, o mate do fundão ou o sacrifício em f7 é a busca. O presente de grego olha só o roque pequeno; o ataque a f7 só o rei no centro; a fileira aberta só as fileiras sem peões. Os pesos (20, 30, 6, 15 e 10) são nossos. O livro inteiro entra num pacote só, a pedido do usuário (decisão 0015).
+- **Hipótese:** de 0 a +20 contra a v38: a rede, treinada com o autojogo, já pode ter aprendido parte disso; os termos são pequenos e agem no meio-jogo, onde ficam 78% dos erros graves.
+- **Medição (2026-12-10):** duelo rápido v40 × v38 (REGUA R16 e R20): 118 vitórias, 62 empates, 151 derrotas, 45,0% dos pontos, **−35 ± 34: a v40 é mais fraca**. Um primeiro duelo, com a nota montando as vistas do tabuleiro dez vezes e com a medição de cobertura rodando ao lado, deu −37 ± 34; somando os dois, cerca de **−36 ± 24**. Conferência (REGUA R18): v40, 36,3 centipeões perdidos por lance, 5,9 erros e 0,8 erro grave por partida; v38, 35,3, 5,8 e 0,7.
+  - **Diagnóstico** em 20.000 posições de autojogo da v38: a primeira fileira fraca aparece em 0,5% delas e o lado que ela favorece tende a **perder** (−0,18 no acerto médio: aparece quando as torres saíram para atacar); o ataque a f7 aparece em 2,5% e também aponta para o lado errado (−0,13); o presente de grego **nunca** aparece; o cavalo perto do rei (11,5%) e a torre na fileira aberta (13,5%) apontam para quem ganhou (+0,17 e +0,16).
+  - **Experimento** numa cópia do projeto, só com o cavalo perto do rei e a torre na fileira aberta: **+16 ± 33** contra a v38. Os termos raros pesam mais do que a frequência deles sugere: a busca olha milhões de posições hipotéticas, e o −20 da primeira fileira pune toda saída de torre da primeira fileira de um rei sem luft.
+  - **Hipótese:** não confirmada. A melhor continua a v38; a próxima versão fica só com R4 e R5.
+- **Situação:** implementada e medida em 2026-12-10; proposta e aprovada em 2026-12-10 (pedido do usuário; aprovação delegada: "não precisa da minha aprovação pode ir implementando e ajustando e testando").
+
 ## Livros
 
 ### 1. *Xadrez Vitorioso: Estratégias*, Yasser Seirawan e Jeremy Silman (Artmed, 2006)
@@ -1468,6 +1500,22 @@ Arquivo: `dados/livros/Xadrez Vitorioso - Finais.pdf` (308 páginas, tem texto; 
 | 7. Bispo contra Cavalo | 235–266 | p. 235 | com os peões trocados e a posição aberta, o bispo supera o cavalo (p. 235, **v35**); o cavalo prefere peões num flanco só e posições fechadas |
 | 8. Torre contra peças menores | 267–290 | p. 267 e 283 | a torre supera a peça menor; ela pode ser trocada para chegar a um final vitorioso de rei e peão (p. 283, **v36**); o defensor com bispo evita a oposição dos reis e o canto da cor do bispo (p. 267) |
 | 9. Dama contra Torre | 291–306 | p. 291 | o lado da dama empurra o rei da torre para a borda (p. 291, **v37**) |
+
+### 5. *Xadrez Vitorioso: Combinações*, Yasser Seirawan
+
+Arquivo: `dados/livros/xadrez vitorioso - combinações.pdf` (220 páginas digitalizadas), lido por OCR em `dados/livros/combinacoes-ocr.txt` (a página impressa é a do PDF menos 1). Fornecido pelo usuário em 2026-12-10, para entrar inteiro num pacote (**v40**).
+
+| Capítulo | Páginas | Lido | Ensinamentos tirados |
+|---|---|---|---|
+| Introdução | 9–14 | p. 9–10 | a série e o porquê do livro |
+| 1. Começo: três categorias de combinação | 15–24 | só pelo Resumo | combinações vêm de vantagens: explore-as (p. 213) |
+| 2. Xeque-mate! Reconhecimento de padrões | 25–68 | p. 28–32 e 64 | a primeira fileira fraca e o mate do fundão (p. 28–30, **v40 R1**); o padrão contra f7/f2 (p. 31, **v40 R3**); o cavalo no posto avançado perto do rei (p. 64, **v40 R4**) |
+| 3. O sacrifício clássico do Bispo | 69–96 | p. 69–72 | as condições do presente de grego: h7 só com o rei, o peão em e5, o cavalo para g5, a dama para h5 (p. 70–71, **v40 R2**) |
+| 4. O caso da Torre desajeitada | 97–124 | p. 97–100 | torres precisam de colunas abertas e jogam em filas abertas; o levantamento de torre (p. 99–100, **v40 R5**) |
+| 5. Erros grosseiros e tiros pela culatra | 125–144 | não | |
+| 6. Combinações inspiradoras | 145–172 | não | |
+| 7–8. Posições de teste e soluções | 173–212 | não | |
+| Resumo | 213–214 | sim | conselhos de ataque e defesa: f7/f2, cavalo em d5/f5, centro, trocar peças quando à frente (v36), desconfiar de colunas abertas contra o rei (v13) |
 
 ## Ideias de ensinamentos (fila, ainda sem ficha)
 

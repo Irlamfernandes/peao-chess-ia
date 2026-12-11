@@ -1,0 +1,27 @@
+{
+  "versao": "v40",
+  "anterior": "v38",
+  "data": "2026-12-10",
+  "nome": "O livro de combinações (pacote)",
+  "livro": "Xadrez Vitorioso: Combinações (Yasser Seirawan)",
+  "trechos": [
+    "Combinações cap. 2 p. 30: esse lance tira vantagem da primeira fila fraca das pretas",
+    "Combinações cap. 3 p. 70: a casa-h7 das pretas é uma fraqueza potencial, defendida apenas pelo Rei; o peão-e5 impede o acesso do Cavalo preto a f6; o Cavalo branco dispõe de acesso livre a g5",
+    "Combinações cap. 3 p. 71: a Dama imediatamente se une à caça ao Rei preto",
+    "Combinações Resumo p. 213: fique familiarizado com ataques dirigidos contra a casa-f7 (ou f2)",
+    "Combinações cap. 2 p. 64: assim que ocupam um posto avançado perto do Rei adversário, os cavalos exercem sua influência ao máximo",
+    "Combinações Resumo p. 213: postos avançados, como o Cavalo em d5 ou f5, podem alavancar um ataque na ala do Rei",
+    "Combinações cap. 4 p. 99-100: a Torre levanta-se até a sexta fila e se projeta de um lado para o outro; as torres têm ótimo desempenho em filas abertas"
+  ],
+  "ensinamento": "Pacote com o que o livro ensina e cabe na nota: a primeira fileira fraca, o presente de grego, o ataque a f7, o cavalo no ponto de apoio perto do rei dele e a torre na fileira aberta.",
+  "ficha": "docs/ENSINAMENTOS.md#v40--o-livro-de-combinações-pacote",
+  "decisao": "docs/decisoes/0015-v7-pacote-com-os-tres-livros.md",
+  "aprovada_pelo_usuario": "2026-12-10",
+  "fontes": [
+    {
+      "arquivo": "dados/livros/xadrez vitorioso - combinações.pdf",
+      "sha256": "4468a03d73b923b768d8dd05b1d666f4b62dd9eb01da5df9e3f917937373d049",
+      "bytes": 13905415
+    }
+  ]
+}

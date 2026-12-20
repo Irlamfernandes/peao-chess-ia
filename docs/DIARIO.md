@@ -105,3 +105,12 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **v41, só o que os dados confirmaram** (o cavalo e a torre): **+9 ± 34 contra a v38**; com o experimento idêntico (+16 ± 33), cerca de **+13 ± 24** em 678 partidas. Joga pelo menos como a v38. Lição: antes de medir um termo novo, contar nas posições de autojogo se ele aparece e se aponta para quem ganhou (dez minutos de conta poupam dois duelos).
 
 **Próximo passo**: a nuvem mede a v41 em milhares de partidas (o push dispara os duelos); com isso, decidir se a v41 vira a versão do Lichess. O Peão volta a jogar lá quando o usuário disser "joga".
+
+## 2026-12-20
+
+- **A nuvem mediu a v41:** v41 × v40 **+7 ± 8** em 5.911 partidas (17 duelos). A v40 não era tão mais fraca quanto o notebook mostrou (−35 ± 34), e a v41 não ficou provada melhor que a v38. As combinações valem pouco. O site, que falhara ao publicar a v41 por um erro do GitHub, foi publicado de novo.
+- **Onde vai o tempo da busca** (cronômetros numa cópia do projeto, busca até 8 meios-lances): a nota 30%, gerar lances e capturas 16%, ordenar 12%, fazer o lance 5%. O Peão visita umas 330 mil posições por segundo, e cada rodada custa umas 3 vezes a anterior.
+- **Experimentos de busca contra a v41** (cópia do projeto, duelos rápidos): reduzir mais os lances tardios (pela profundidade e pela ordem) **−15 ± 32**; com o histórico rebaixando os lances que falharam e a tabela guardada entre lances, **+2 ± 34** contra essa; com a raiz de janela fechada, **−24 ± 33**, embora chegasse à mesma profundidade com 25% menos posições. Reduzir mais faz perder táticas.
+- **v42, a rodada incompleta aproveitada:** em 100 ms, a 6ª rodada termina perto de 28 mil posições, e a 7ª era jogada fora inteira quando o tempo acabava. Agora os lances que ela terminou valem (o melhor da anterior é sempre o primeiro). Experimento: +21 ± 33 e +42 ± 33. Oficial: **+84 ± 34 contra a v41**, cerca de **+50 ± 20** somando tudo; 34,0 centipeões perdidos por lance (a v41, 36,4). O maior ganho desde a v19.
+
+**Próximo passo**: a nuvem mede a v42 (o push dispara os duelos); a ponte do Lichess passa a usar a v42 quando o usuário disser "joga". Seguir pela busca: a velocidade (ordenar os lances de forma mais barata, não conferir se há lance legal nas capturas) e quanto tempo pensar em cada lance.

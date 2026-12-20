@@ -71,6 +71,9 @@ pub struct Ajustes {
     /// Se guarda, enquanto pensa, a sequência esperada depois de cada lance, em vez de relê-la
     /// da tabela no fim (v29 R1 e R2).
     pub sequencia_guardada: bool,
+    /// Se, quando o tempo acaba no meio de uma rodada, valem os lances da raiz que ela já
+    /// terminou (v42 R1).
+    pub rodada_incompleta: bool,
 }
 
 /// Como a busca põe os lances em ordem antes de olhar (v23 R2).
@@ -187,6 +190,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     notas_guardadas: 0,
     ordem: ORDEM_EM_DOIS_PASSOS,
     sequencia_guardada: false,
+    rodada_incompleta: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -871,7 +875,9 @@ impl Mente {
                 };
                 let valor = -self.valor(&posicao.com_lance(lance), filho.depois_de(lance), janela);
                 self.guardar_a_sequencia_da_raiz(lance, filho.altura);
-                somar_aos_melhores((melhor, melhores), valor, lance)
+                // O lance interrompido pelo fim do tempo não conta (v42 R1).
+                let somar = [somar_aos_melhores, |anterior, _, _| anterior];
+                somar[usize::from(self.esgotou())]((melhor, melhores), valor, lance)
             })
     }
 
@@ -1088,8 +1094,12 @@ fn aprofundar(mente: &mut Mente, posicao: &Posicao, a_mais: u8) -> Reflexao {
             rodadas: rodada,
         };
         let completa = !mente.esgotou();
-        mente.firmar_as_sequencias(completa);
-        let resultado = [feita, nova][usize::from(completa)].clone();
+        // A rodada interrompida vale se terminou algum lance; o primeiro olhado é sempre o
+        // melhor da rodada anterior (v42 R1). Sem nenhum, vale a anterior (v42 R2).
+        let aproveitada = todas([ajustes.rodada_incompleta, !nova.melhores.is_empty()]);
+        let vale = completa | aproveitada;
+        mente.firmar_as_sequencias(vale);
+        let resultado = [feita, nova][usize::from(vale)].clone();
         let ordem = primeiro_os_melhores(lances, &resultado.melhores);
         let acabou = !completa | (valor.abs() >= PERTO_DO_MATE);
         [ControlFlow::Continue, ControlFlow::Break][usize::from(acabou)]((ordem, resultado))
@@ -1574,6 +1584,7 @@ mod testes {
         notas_guardadas: 0,
         ordem: ORDEM_EM_DOIS_PASSOS,
         sequencia_guardada: false,
+        rodada_incompleta: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -2064,5 +2075,85 @@ mod testes {
         assert_eq!(sozinha, 0);
         assert!(com_ajudantes > 0);
         Ok(())
+    }
+
+    /// A v22 de um núcleo aproveitando a rodada incompleta (v42 R1).
+    const COM_A_RODADA_INCOMPLETA: Ajustes = Ajustes {
+        rodada_incompleta: true,
+        ..V22_DE_UM_NUCLEO
+    };
+
+    // v42 R1: com o mesmo orçamento, a rodada interrompida vale quando já terminou algum lance;
+    // então a busca conclui na rodada seguinte à última completa, nunca além dela.
+    #[test]
+    fn a_rodada_incompleta_vale_com_algum_lance_terminado() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let com = |orcamento| Ajustes {
+            orcamento,
+            ..COM_A_RODADA_INCOMPLETA
+        };
+        let sem = |orcamento| Ajustes {
+            rodada_incompleta: false,
+            ..com(orcamento)
+        };
+
+        let rodadas: Vec<[u8; 2]> = (1..=12)
+            .map(|passo| passo * 2_500)
+            .map(|orcamento| {
+                [
+                    refletir(&posicao, com(orcamento)).rodadas,
+                    refletir(&posicao, sem(orcamento)).rodadas,
+                ]
+            })
+            .collect();
+
+        assert!(
+            rodadas
+                .iter()
+                .all(|&[com, sem]| com == sem || com == sem + 1)
+        );
+        assert!(rodadas.iter().any(|&[com, sem]| com == sem + 1));
+        Ok(())
+    }
+
+    // v42 R1: um lance interrompido não conta. Aqui as pretas só têm o rei contra dama e torre:
+    // todo lance terminado vale muito pouco, e um interrompido valeria zero.
+    #[test]
+    fn o_lance_interrompido_nao_conta() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen("4k3/8/8/8/8/8/3QR3/4K3 b - - 0 1")?;
+
+        let reflexoes: Vec<Reflexao> = (1..=60)
+            .map(|passo| Ajustes {
+                orcamento: passo * 50,
+                ..COM_A_RODADA_INCOMPLETA
+            })
+            .map(|ajustes| refletir(&posicao, ajustes))
+            .collect();
+
+        assert!(reflexoes.iter().any(|reflexao| reflexao.rodadas > 0));
+        assert!(
+            reflexoes
+                .iter()
+                .all(|reflexao| reflexao.rodadas == 0 || reflexao.valor < -500)
+        );
+        Ok(())
+    }
+
+    // v42 R2: sem nenhum lance terminado, vale a última rodada completa: aqui, nenhuma.
+    #[test]
+    fn sem_nenhum_lance_terminado_vale_a_rodada_anterior() {
+        let posicao = Posicao::inicial();
+        let ajustes = Ajustes {
+            orcamento: 1,
+            ..COM_A_RODADA_INCOMPLETA
+        };
+
+        let reflexao = refletir(&posicao, ajustes);
+
+        assert_eq!(
+            reflexao.melhores,
+            (COM_A_RODADA_INCOMPLETA.geracao.lances)(&posicao)
+        );
+        assert_eq!(reflexao.rodadas, 0);
     }
 }

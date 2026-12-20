@@ -6,7 +6,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v41 implementadas e medidas (a v39 não entrou). Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v42 implementadas e medidas (a v39 não entrou). Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
 - **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16, com um núcleo por versão e 8 partidas ao mesmo tempo desde a decisão 0021, REGUA R20); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
@@ -38,7 +38,9 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   27. ~~**o Peão no Lichess**~~ (decisão 0028): conta de bot Peao_IA e ponte nossa em Python; 21 vitórias em 21 partidas contra bots de 1300 a 1600 na estreia;
   28. ~~**o livro de combinações em pacote (v40)**~~: cinco termos; **−35 ± 34 contra a v38**, mais fraca: a primeira fileira fraca e o ataque a f7 apontam para o lado que perde, e o presente de grego nunca aparece;
   29. ~~**as combinações que os dados confirmaram (v41)**~~: só o cavalo perto do rei e a torre na fileira aberta; **+9 ± 34 contra a v38**, cerca de +13 ± 24 com o experimento: joga pelo menos como a v38;
-  30. a seguir: a nuvem mede a v41 em milhares de partidas; o Peão volta ao Lichess quando o usuário pedir. Lição da v40: antes de medir um termo, contar nas posições de autojogo quantas vezes ele aparece e se aponta para quem ganhou.
+  30. ~~**a nuvem mede a v41**~~: v41 × v40 **+7 ± 8** em 5.911 partidas: as combinações valem pouco. Lição da v40: antes de medir um termo, contar nas posições de autojogo quantas vezes ele aparece e se aponta para quem ganhou;
+  31. ~~**a rodada incompleta aproveitada (v42)**~~: em 100 ms, a última rodada era jogada fora inteira (uns 20% do tempo); agora os lances que ela terminou valem. **+84 ± 34 contra a v41**, cerca de +50 ± 20 com o experimento; 34,0 centipeões por lance. Reduzir mais os lances tardios, o histórico que rebaixa, a tabela guardada entre lances e a raiz com janela fechada não ganharam no experimento;
+  32. a seguir: a nuvem mede a v42; o Lichess passa a jogar com ela quando o usuário disser "joga". A busca é a mina: a velocidade (umas 330 mil posições por segundo; a nota é 30% do tempo, ordenar os lances 12%) e o relógio (quanto pensar em cada lance).
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

@@ -1,0 +1,13 @@
+{
+  "versao": "v42",
+  "anterior": "v41",
+  "data": "2026-12-20",
+  "nome": "A rodada incompleta aproveitada",
+  "livro": "nenhum: técnica da busca (decisão 0016)",
+  "trechos": [],
+  "ensinamento": "Quando o tempo acaba no meio de uma rodada, os lances da raiz que ela já terminou de olhar valem; se nenhum terminou, vale a última rodada completa.",
+  "ficha": "docs/ENSINAMENTOS.md#v42--a-rodada-incompleta-aproveitada",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-12-20",
+  "fontes": []
+}

@@ -195,8 +195,29 @@ pub fn casas_pela_distancia(mapa: Mapa, direcao: Direcao) -> impl Iterator<Item 
 }
 
 /// As casas do mapa, de a1 até h8.
-pub fn casas(mapa: Mapa) -> impl Iterator<Item = Casa> {
-    casas_pela_distancia(mapa, (1, 0))
+#[must_use]
+pub const fn casas(mapa: Mapa) -> CasasDoMapa {
+    CasasDoMapa(mapa)
+}
+
+/// As casas de um mapa, de a1 até h8: a cada passo, tira o bit mais baixo. É o percurso mais
+/// usado do motor (na nota, na rede e na geração dos lances), por isso não passa por
+/// conferências.
+#[derive(Debug, Clone)]
+pub struct CasasDoMapa(Mapa);
+
+impl Iterator for CasasDoMapa {
+    type Item = Casa;
+
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "o bit mais baixo de um mapa vai de 0 a 63"
+    )]
+    fn next(&mut self) -> Option<Casa> {
+        let restante = self.0;
+        self.0 &= restante.wrapping_sub(1);
+        (restante != 0).then(|| Casa::do_indice(restante.trailing_zeros() as u8))
+    }
 }
 
 /// A casa de índice dado (de 0 a 63).
@@ -212,6 +233,17 @@ mod testes {
     use crate::regras::cor::Cor;
 
     type Erro = Box<dyn std::error::Error>;
+
+    #[test]
+    fn as_casas_do_mapa_vao_de_a1_a_h8() -> Result<(), Erro> {
+        let mapa = mapa_de(&["h8", "a1", "e4", "d5", "b1"])?;
+
+        let nomes: Vec<String> = casas(mapa).map(|casa| casa.to_string()).collect();
+
+        assert_eq!(nomes, ["a1", "b1", "e4", "d5", "h8"]);
+        assert_eq!(casas(0).next(), None);
+        Ok(())
+    }
 
     fn mapa_de(nomes: &[&str]) -> Result<Mapa, Erro> {
         nomes

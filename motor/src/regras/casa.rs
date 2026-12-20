@@ -5,6 +5,9 @@ use std::fmt;
 /// Quantas colunas (e quantas fileiras) o tabuleiro tem.
 const LADO: u8 = 8;
 
+/// Quantas casas o tabuleiro tem.
+const CASAS: u8 = LADO * LADO;
+
 /// Uma casa do tabuleiro, de a1 até h8.
 ///
 /// Guardada como índice de 0 a 63, fileira por fileira a partir da primeira
@@ -64,6 +67,13 @@ impl Casa {
         self.0 / LADO
     }
 
+    /// A casa do índice, de 0 (a1) a 63 (h8); de 64 em diante, volta a contar da a1. Sem
+    /// conferência, para os percursos rápidos dos mapas.
+    #[must_use]
+    pub const fn do_indice(indice: u8) -> Self {
+        Self(indice % CASAS)
+    }
+
     /// A posição da casa num array de 64 casas.
     #[must_use]
     pub const fn indice(self) -> usize {
@@ -120,6 +130,15 @@ impl Casa {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn a_casa_do_indice_conta_de_a1_a_h8() -> Result<(), ErroDeCasa> {
+        assert_eq!(Casa::do_indice(0), Casa::de_texto("a1")?);
+        assert_eq!(Casa::do_indice(9), Casa::de_texto("b2")?);
+        assert_eq!(Casa::do_indice(63), Casa::de_texto("h8")?);
+        assert_eq!(Casa::do_indice(64), Casa::de_texto("a1")?);
+        Ok(())
+    }
 
     #[test]
     fn a_casa_a1_fica_na_primeira_coluna_e_na_primeira_fileira() -> Result<(), ErroDeCasa> {

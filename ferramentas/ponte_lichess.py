@@ -64,8 +64,8 @@ SEM_CAMPOS: Mapping[str, str] = MappingProxyType({})
 # Os fluxos vêm em JSON, um por linha; sem pedir, a exportação de partidas viria em PGN.
 EM_LINHAS: Mapping[str, str] = MappingProxyType({"Accept": "application/x-ndjson"})
 
-# A versão mais forte medida até agora (ficha da v42).
-VERSAO_PADRAO = "v42"
+# A versão mais forte medida até agora (ficha da v43).
+VERSAO_PADRAO = "v43"
 
 
 @dataclass(frozen=True)

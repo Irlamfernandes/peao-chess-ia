@@ -57,6 +57,7 @@ const MASCARA_DOS_RESTANTES: u64 = 0xFF;
 const MASCARA_DO_VALOR: u64 = 0xFFFF_FFFF;
 
 /// A tabela: um lugar por resto da chave, e quem chega por último fica.
+#[derive(Debug)]
 pub struct Tabela {
     entradas: Vec<[AtomicU64; 2]>,
 }

@@ -79,6 +79,10 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Rodada incompleta | `rodada_incompleta` | A rodada que o tempo interrompeu; os lances da raiz que ela já terminou valem (v42) |
 | Orçamento de posições | `orcamento` | Quantas posições a busca pode visitar num lance; substitui o relógio (v8) |
 | Tabela de posições | `Tabela` | Onde a busca guarda o que já calculou, pela chave da posição (v8) |
+| Tabela entre lances | `tabela_entre_lances` | A tabela de posições passa de um lance para o seguinte da mesma partida (v43) |
+| Não repetir a conta | `sem_repetir_a_conta` | Só olhar de novo um lance quando a nova conta puder dar outro resultado (v43) |
+| Passe maior | `passe_maior` | Ao passar a vez, um meio-lance a menos para cada 4 que faltavam (v43) |
+| Capturas sem afogamento | `capturas_sem_afogamento` | Nas capturas até o fim, não conferir se ainda há lance legal (v43) |
 | Lance matador | `matadores` | Lance calmo que cortou a poda numa posição irmã e é olhado cedo (v8) |
 | Ponto de apoio | `ponto_de_apoio` | Casa avançada que nenhum peão inimigo pode atacar, boa para um cavalo (v10) |
 | Peão atrasado | `atrasado` | Peão cujos vizinhos de coluna estão todos à frente dele, sem peão que o defenda ao avançar (v10) |

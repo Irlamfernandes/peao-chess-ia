@@ -1,0 +1,13 @@
+{
+  "versao": "v43",
+  "anterior": "v42",
+  "data": "2026-12-20",
+  "nome": "Quatro ajustes da busca (pacote)",
+  "livro": "nenhum: técnica da busca (decisão 0016)",
+  "trechos": [],
+  "ensinamento": "A tabela de posições passa de um lance para o seguinte; um lance só é olhado de novo se isso mudar alguma coisa; ao passar a vez, um meio-lance a menos para cada 4 que faltavam; nas capturas até o fim, o afogamento não é conferido.",
+  "ficha": "docs/ENSINAMENTOS.md#v43--quatro-ajustes-da-busca-pacote",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-12-20",
+  "fontes": []
+}

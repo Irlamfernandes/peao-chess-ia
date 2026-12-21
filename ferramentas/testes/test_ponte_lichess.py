@@ -376,7 +376,7 @@ class TestPrincipal(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 principal([], RedeDeMentira({"/api/account": [CONTA]}), lancador, chave, vigias.append)
 
-        self.assertEqual(lancador.chamadas[0][0], ("v42",))
+        self.assertEqual(lancador.chamadas[0][0], ("v43",))
 
 
 if __name__ == "__main__":

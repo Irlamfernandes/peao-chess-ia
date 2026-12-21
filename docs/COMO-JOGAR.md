@@ -68,7 +68,7 @@ O Peão joga na conta de bot **Peao_IA** (https://lichess.org/@/Peao_IA). A chav
 em `~/.config/peao/lichess-token`, nunca no repositório. Com o motor compilado (passo 1):
 
 ```bash
-python3 -m ferramentas lichess        # joga com a versão mais forte (hoje a v42)
+python3 -m ferramentas lichess        # joga com a versão mais forte (hoje a v43)
 python3 -m ferramentas lichess v27    # ou com outra versão
 ```
 

@@ -26,6 +26,7 @@ pub mod pacote_dos_finais;
 pub mod pensar;
 pub mod pesos;
 pub mod posicional;
+pub mod quatro_ajustes;
 pub mod rede;
 pub mod rede_de_novo;
 pub mod rei_contra_o_peao;

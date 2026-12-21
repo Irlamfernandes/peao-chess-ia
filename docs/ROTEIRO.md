@@ -6,7 +6,7 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
 ## Agora
 
 - **Fase atual:** 5+. Conhecimento incremental, com a Fase 3 parcial (a régua mede, mas marcos, PGN e relatório foram adiados pelo usuário).
-- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v42 implementadas e medidas (a v39 não entrou). Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
+- **Feito até aqui:** Fases 1 e 2 concluídas. Versões v0 a v43 implementadas e medidas (a v39 não entrou). Nível vencido: 3 pela regra nova (v10, v12 e v13, todas com 9 ou 7 vitórias no nível 4; a v14 parou no 2 por um empate); 9 pela antiga (v7).
 - **Ciclo de 10 minutos (decisão 0019):** toda espera cabe em 10 minutos e 4 GB de memória. A régua do dia a dia é o **duelo rápido** (`peao rapido vA vB`, REGUA R16, com um núcleo por versão e 8 partidas ao mesmo tempo desde a decisão 0021, REGUA R20); a medição longa contra o Stockfish só roda quando o usuário pedir (a da v15 está guardada no nível 3, partida 2, e retoma de onde parou).
 - **Próximo passo, em ciclos de até 10 minutos cada:**
   1. ~~duelo rápido v15 × v14~~: 75 partidas em 9 min 08 s, 36 MB, −14 ± 73 (pode ser sorte);
@@ -40,7 +40,9 @@ Marque `[x]` ao concluir e atualize a seção "Agora".
   29. ~~**as combinações que os dados confirmaram (v41)**~~: só o cavalo perto do rei e a torre na fileira aberta; **+9 ± 34 contra a v38**, cerca de +13 ± 24 com o experimento: joga pelo menos como a v38;
   30. ~~**a nuvem mede a v41**~~: v41 × v40 **+7 ± 8** em 5.911 partidas: as combinações valem pouco. Lição da v40: antes de medir um termo, contar nas posições de autojogo quantas vezes ele aparece e se aponta para quem ganhou;
   31. ~~**a rodada incompleta aproveitada (v42)**~~: em 100 ms, a última rodada era jogada fora inteira (uns 20% do tempo); agora os lances que ela terminou valem. **+84 ± 34 contra a v41**, cerca de +50 ± 20 com o experimento; 34,0 centipeões por lance. Reduzir mais os lances tardios, o histórico que rebaixa, a tabela guardada entre lances e a raiz com janela fechada não ganharam no experimento;
-  32. a seguir: a nuvem mede a v42; o Lichess passa a jogar com ela quando o usuário disser "joga". A busca é a mina: a velocidade (umas 330 mil posições por segundo; a nota é 30% do tempo, ordenar os lances 12%) e o relógio (quanto pensar em cada lance).
+  32. ~~**o percurso das casas direto**~~ (regras, sem versão): perfil por amostragem com o gdb; a busca ficou uns 12% mais rápida para todas as versões;
+  33. ~~**quatro ajustes da busca (v43, pacote)**~~: tabela entre lances, sem repetir a conta, passe maior e capturas sem afogamento; **+23 ± 14 contra a v42** em 2.001 partidas;
+  34. a seguir: a nuvem mede a v43; o Lichess joga com a versão mais forte quando o usuário disser "joga". A nota é 27% do tempo (a v25 e a rede), ordenar os lances 15% e gerar os lances 16%.
 - **O grande salto (decisões 0016 a 0018):** v8 a v13 feitas; etapa 1 pronta (PGN, duelo, relatório), etapas 2 e 3 em parte (v11, v12 e v14, os quatro núcleos), etapa 4 começada (v13, segurança do rei). O plano, até o limite do notebook:
   1. **Medir melhor:** partidas salvas em PGN, duelo entre versões com centenas de partidas, relatório com gráficos.
   2. **Velocidade:** tabuleiro de 64 bits por tipo de peça, nota atualizada a cada lance, os 4 núcleos numa busca, controle do relógio.

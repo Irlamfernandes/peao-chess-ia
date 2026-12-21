@@ -74,6 +74,14 @@ pub struct Ajustes {
     /// Se, quando o tempo acaba no meio de uma rodada, valem os lances da raiz que ela já
     /// terminou (v42 R1).
     pub rodada_incompleta: bool,
+    /// Se a tabela de posições passa de um lance para o seguinte da partida (v43 R1).
+    pub tabela_entre_lances: bool,
+    /// Se só olha de novo um lance quando a nova conta pode dar outro resultado (v43 R2).
+    pub sem_repetir_a_conta: bool,
+    /// Se, ao passar a vez, olha um meio-lance a menos para cada 4 que faltavam (v43 R3).
+    pub passe_maior: bool,
+    /// Se, nas capturas até o fim, deixa de conferir se ainda há lance legal (v43 R4).
+    pub capturas_sem_afogamento: bool,
 }
 
 /// Como a busca põe os lances em ordem antes de olhar (v23 R2).
@@ -191,6 +199,10 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     ordem: ORDEM_EM_DOIS_PASSOS,
     sequencia_guardada: false,
     rodada_incompleta: false,
+    tabela_entre_lances: false,
+    sem_repetir_a_conta: false,
+    passe_maior: false,
+    capturas_sem_afogamento: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -223,6 +235,9 @@ const ROTULOS: [&str; LANCES_CONTADOS] = ["Espero", "depois eu", "e ele"];
 
 /// Quantos meios-lances a menos a busca olha depois de passar a vez, além do próprio passe.
 const REDUCAO_DO_PASSE: u8 = 2;
+
+/// Com o passe maior, um meio-lance a menos para cada tantos que faltavam (v43 R3).
+const MEIOS_LANCES_POR_CORTE_DO_PASSE: u8 = 4;
 
 /// A partir de quantos meios-lances restantes vale podar por aproximação.
 const RESTANTES_PARA_PODAR: u8 = 3;
@@ -315,10 +330,12 @@ impl No {
         }
     }
 
-    /// Depois de passar a vez: olha menos, e o outro lado não pode passar também.
-    const fn depois_do_passe(self) -> Self {
+    /// Depois de passar a vez: olha menos, e o outro lado não pode passar também. Com o passe
+    /// maior, olha ainda um meio-lance a menos para cada 4 que faltavam (v43 R3).
+    const fn depois_do_passe(self, maior: bool) -> Self {
+        let a_mais = maior as u8 * (self.restantes / MEIOS_LANCES_POR_CORTE_DO_PASSE);
         Self {
-            restantes: self.restantes.saturating_sub(REDUCAO_DO_PASSE + 1),
+            restantes: self.restantes.saturating_sub(REDUCAO_DO_PASSE + 1 + a_mais),
             altura: self.altura + 1,
             pode_passar: false,
             anterior: None,
@@ -333,6 +350,15 @@ impl No {
             ..self
         }
     }
+}
+
+/// Um lance que passou do melhor com a janela fechada e talvez precise ser olhado de novo.
+struct Conta {
+    depois: Posicao,
+    filho: No,
+    fechada: Janela,
+    inteira: Janela,
+    reducao: u8,
 }
 
 /// O melhor até agora num nó.
@@ -393,20 +419,6 @@ struct Mente {
 }
 
 impl Mente {
-    /// A mente, com as chaves das posições que contam para a repetição.
-    /// Com prazo, quem manda é o relógio, e o orçamento não corta (v11 R1).
-    fn nova(ajustes: Ajustes, caminho: Vec<u64>, prazo: Option<Prazo>) -> Self {
-        Self::com_a_tabela(
-            ajustes,
-            caminho,
-            prazo,
-            (
-                Arc::new(Tabela::nova(TAMANHO_DA_TABELA)),
-                Arc::new(AtomicBool::new(false)),
-            ),
-        )
-    }
-
     /// Um ajudante: sem orçamento nem relógio, para quando a principal avisa (v14 R4).
     fn ajudante(
         ajustes: Ajustes,
@@ -566,7 +578,7 @@ impl Mente {
                 };
                 -self.valor(
                     &posicao.com_a_vez_passada(),
-                    no.depois_do_passe(),
+                    no.depois_do_passe(self.ajustes.passe_maior),
                     janela_do_passe,
                 )
             })
@@ -678,6 +690,8 @@ impl Mente {
         janela: Janela,
         melhor: Melhor,
     ) -> i32 {
+        const OLHARES: [fn(&mut Mente, &Conta) -> i32; 2] =
+            [Mente::olhar_inteiro, Mente::olhar_fechado];
         let filho = filho.depois_de(lance);
         let depois = posicao.com_lance(lance);
         let fechada = Janela {
@@ -685,15 +699,70 @@ impl Mente {
             beta: -melhor.alfa,
         };
         let reducao = self.reducao(posicao, (indice, lance), filho, &depois);
-        (indice > 0)
-            .then(|| -self.valor(&depois, filho.reduzido(reducao), fechada))
-            .filter(|&valor| valor <= melhor.alfa)
+        let conta = Conta {
+            depois,
+            filho,
+            fechada,
+            inteira: Janela {
+                alfa: -janela.beta,
+                beta: -melhor.alfa,
+            },
+            reducao,
+        };
+        OLHARES[usize::from(indice > 0)](self, &conta)
+    }
+
+    /// O primeiro lance é olhado por inteiro, com a janela inteira.
+    fn olhar_inteiro(&mut self, conta: &Conta) -> i32 {
+        -self.valor(&conta.depois, conta.filho, conta.inteira)
+    }
+
+    /// Os outros, com a janela fechada e, se forem tardios, mais curtos; se passarem do
+    /// melhor, são olhados de novo.
+    fn olhar_fechado(&mut self, conta: &Conta) -> i32 {
+        const CONFERENCIAS: [fn(&mut Mente, &Conta, i32) -> i32; 2] =
+            [Mente::olhar_de_novo, Mente::olhar_de_novo_sem_repetir];
+        let valor = -self.valor(
+            &conta.depois,
+            conta.filho.reduzido(conta.reducao),
+            conta.fechada,
+        );
+        CONFERENCIAS[usize::from(self.ajustes.sem_repetir_a_conta)](self, conta, valor)
+    }
+
+    /// O lance passou do melhor com a janela fechada: olha de novo inteiro, com a janela inteira.
+    fn olhar_de_novo(&mut self, conta: &Conta, valor: i32) -> i32 {
+        Some(valor)
+            .filter(|&valor| valor <= -conta.inteira.beta)
+            .unwrap_or_else(|| -self.valor(&conta.depois, conta.filho, conta.inteira))
+    }
+
+    /// Como [`Mente::olhar_de_novo`], só quando a nova conta pode dar outro resultado: com menos
+    /// meios-lances, olha inteiro com a janela fechada; com a janela inteira igual à fechada, ou
+    /// sem passar do melhor, o valor fica (v43 R2).
+    fn olhar_de_novo_sem_repetir(&mut self, conta: &Conta, valor: i32) -> i32 {
+        /// `[olha inteiro com a janela fechada, o valor fica]`.
+        const INTEIROS: [fn(&mut Mente, &Conta, i32) -> i32; 2] = [
+            |mente, conta, _| -mente.valor(&conta.depois, conta.filho, conta.fechada),
+            |_, _, valor| valor,
+        ];
+        /// `[olha de novo com a janela inteira, o valor fica]`.
+        const FINAIS: [fn(&mut Mente, &Conta, i32) -> i32; 2] = [
+            |mente, conta, _| mente.olhar_inteiro(conta),
+            |_, _, valor| valor,
+        ];
+        let alfa = -conta.inteira.beta;
+        Some(valor)
+            .filter(|&valor| valor <= alfa)
             .unwrap_or_else(|| {
-                let inteira = Janela {
-                    alfa: -janela.beta,
-                    beta: -melhor.alfa,
-                };
-                -self.valor(&depois, filho, inteira)
+                let inteiro = INTEIROS[usize::from(conta.reducao == 0)](self, conta, valor);
+                let resolvido = [
+                    inteiro <= alfa,
+                    inteiro >= -conta.inteira.alfa,
+                    conta.inteira.beta - conta.inteira.alfa <= 1,
+                ]
+                .contains(&true);
+                FINAIS[usize::from(resolvido)](self, conta, inteiro)
             })
     }
 
@@ -816,7 +885,12 @@ impl Mente {
     /// Fora do xeque: parar ou capturar; sem nenhum lance legal, é afogamento.
     fn fora_do_xeque(&mut self, posicao: &Posicao, no: No, janela: Janela) -> i32 {
         Some(posicao)
-            .filter(|&posicao| (self.ajustes.geracao.tem_lance)(posicao))
+            .filter(|&posicao| {
+                // Sem conferir, o afogado vale a nota parada (v43 R4).
+                let conferir: [fn(&Posicao) -> bool; 2] =
+                    [self.ajustes.geracao.tem_lance, |_| true];
+                conferir[usize::from(self.ajustes.capturas_sem_afogamento)](posicao)
+            })
             .map_or_else(
                 || sem_lance(posicao, no),
                 |posicao| {
@@ -1047,7 +1121,29 @@ fn pensar(
     ajustes: Ajustes,
     prazo: Option<Prazo>,
 ) -> (Reflexao, Mente) {
-    let mut mente = Mente::nova(ajustes, caminho_da_partida(posicao, anteriores), prazo);
+    pensar_com_a_tabela(posicao, anteriores, ajustes, prazo, tabela_nova())
+}
+
+/// Uma tabela de posições vazia.
+fn tabela_nova() -> Arc<Tabela> {
+    Arc::new(Tabela::nova(TAMANHO_DA_TABELA))
+}
+
+/// A busca inteira, com a tabela de posições dada: nova, ou a do lance anterior (v43 R1). Com
+/// prazo, quem manda é o relógio, e o orçamento não corta (v11 R1).
+fn pensar_com_a_tabela(
+    posicao: &Posicao,
+    anteriores: &[Posicao],
+    ajustes: Ajustes,
+    prazo: Option<Prazo>,
+    tabela: Arc<Tabela>,
+) -> (Reflexao, Mente) {
+    let mut mente = Mente::com_a_tabela(
+        ajustes,
+        caminho_da_partida(posicao, anteriores),
+        prazo,
+        (tabela, Arc::new(AtomicBool::new(false))),
+    );
     let dividido = (Arc::clone(&mente.tabela), Arc::clone(&mente.terminou));
     let (reflexao, dos_ajudantes) = thread::scope(|escopo| {
         let ajudantes: Vec<_> = (1..ajustes.nucleos)
@@ -1249,6 +1345,8 @@ pub struct NaoJogaForaAVitoria {
     olhou: u8,
     valor: i32,
     sequencia: Vec<Lance>,
+    /// A tabela do lance anterior, com a tabela entre lances (v43 R1).
+    tabela: Option<Arc<Tabela>>,
 }
 
 impl NaoJogaForaAVitoria {
@@ -1269,6 +1367,7 @@ impl NaoJogaForaAVitoria {
             olhou: 0,
             valor: 0,
             sequencia: Vec::new(),
+            tabela: None,
         }
     }
 
@@ -1311,7 +1410,18 @@ impl Jogador for NaoJogaForaAVitoria {
 
     /// Os lances de maior valor; entre eles, os que mais desenvolvem; o resto é sorteado.
     fn escolher(&mut self, posicao: &Posicao) -> Option<Lance> {
-        let (reflexao, mente) = pensar(posicao, &self.partida, self.ajustes, self.prazo.take());
+        let tabela = self.tabela.take().unwrap_or_else(tabela_nova);
+        self.tabela = self
+            .ajustes
+            .tabela_entre_lances
+            .then(|| Arc::clone(&tabela));
+        let (reflexao, mente) = pensar_com_a_tabela(
+            posicao,
+            &self.partida,
+            self.ajustes,
+            self.prazo.take(),
+            tabela,
+        );
         let candidatos = que_mais_desenvolvem(posicao, reflexao.melhores);
         let escolhido = self.sorteio.sortear_entre(&candidatos);
         self.olhou = reflexao.rodadas;
@@ -1585,6 +1695,10 @@ mod testes {
         ordem: ORDEM_EM_DOIS_PASSOS,
         sequencia_guardada: false,
         rodada_incompleta: false,
+        tabela_entre_lances: false,
+        sem_repetir_a_conta: false,
+        passe_maior: false,
+        capturas_sem_afogamento: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -2156,4 +2270,123 @@ mod testes {
         );
         assert_eq!(reflexao.rodadas, 0);
     }
+
+    // v43 R1: com a tabela entre lances, pensar de novo na mesma posição, com o mesmo
+    // orçamento, chega mais fundo; sem ela, chega ao mesmo lugar.
+    #[test]
+    fn a_tabela_passa_de_um_lance_para_o_seguinte() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(POSICOES[0])?;
+        let duas_vezes = |tabela_entre_lances| {
+            let mut jogador = NaoJogaForaAVitoria::com_ajustes(
+                0,
+                Ajustes {
+                    tabela_entre_lances,
+                    ..V22_DE_UM_NUCLEO
+                },
+            );
+            jogador.escolher(&posicao);
+            let primeira = jogador.olhou;
+            jogador.escolher(&posicao);
+            [primeira, jogador.olhou]
+        };
+
+        let [primeira, segunda] = duas_vezes(true);
+        let [sem_primeira, sem_segunda] = duas_vezes(false);
+
+        assert!(segunda > primeira);
+        assert_eq!(sem_segunda, sem_primeira);
+        Ok(())
+    }
+
+    // v43 R2: sem as podas, não repetir a conta dá o mesmo valor e os mesmos melhores lances,
+    // visitando menos posições.
+    #[test]
+    fn nao_repetir_a_conta_da_o_mesmo_valor_com_menos_posicoes() -> Result<(), Erro> {
+        let posicoes = POSICOES
+            .iter()
+            .chain([&LANCE_9])
+            .map(|fen| Posicao::de_fen(fen))
+            .collect::<Result<Vec<_>, _>>()?;
+        let pensar_com = |sem_repetir_a_conta| {
+            let ajustes = Ajustes {
+                sem_repetir_a_conta,
+                ..ATE_A_RODADA_4
+            };
+            posicoes
+                .iter()
+                .map(|posicao| {
+                    let (reflexao, mente) = pensar(posicao, &[], ajustes, None);
+                    (reflexao, mente.visitadas)
+                })
+                .unzip::<_, _, Vec<_>, Vec<_>>()
+        };
+
+        let (com, visitadas_com) = pensar_com(true);
+        let (sem, visitadas_sem) = pensar_com(false);
+
+        assert_eq!(com, sem);
+        assert!(visitadas_com.iter().sum::<u64>() < visitadas_sem.iter().sum::<u64>());
+        Ok(())
+    }
+
+    // v43 R3: o passe maior olha um meio-lance a menos para cada 4 que faltavam.
+    #[test]
+    fn o_passe_maior_corta_mais_quando_falta_muito() {
+        let no = |restantes| No {
+            restantes,
+            altura: 1,
+            extensoes: 0,
+            pode_passar: true,
+            anterior: None,
+        };
+        let depois = |restantes, maior| no(restantes).depois_do_passe(maior).restantes;
+
+        assert_eq!([depois(8, false), depois(8, true)], [5, 3]);
+        assert_eq!([depois(12, false), depois(12, true)], [9, 6]);
+        assert_eq!([depois(3, false), depois(3, true)], [0, 0]);
+    }
+
+    // v43 R4: nas capturas até o fim, o afogado vale a nota parada, e não zero.
+    #[test]
+    fn nas_capturas_o_afogamento_nao_e_conferido() -> Result<(), Erro> {
+        let afogado = Posicao::de_fen("k7/2Q5/1K6/8/8/8/8/8 b - - 0 1")?;
+        let no = No {
+            restantes: 0,
+            altura: 1,
+            extensoes: 0,
+            pode_passar: false,
+            anterior: None,
+        };
+        let janela = Janela {
+            alfa: -INFINITO,
+            beta: INFINITO,
+        };
+        let nas_capturas = |capturas_sem_afogamento| {
+            let ajustes = Ajustes {
+                capturas_sem_afogamento,
+                ..V22_DE_UM_NUCLEO
+            };
+            let mut mente = Mente::com_a_tabela(
+                ajustes,
+                Vec::new(),
+                None,
+                (
+                    Arc::new(Tabela::nova(LUGARES_DE_TESTE)),
+                    Arc::new(AtomicBool::new(false)),
+                ),
+            );
+            (mente.capturas(&afogado, no, janela), mente.nota(&afogado))
+        };
+
+        let (sem_conferir, nota) = nas_capturas(true);
+        let (conferindo, _) = nas_capturas(false);
+
+        assert_eq!(sem_conferir, nota);
+        assert_ne!(nota, 0);
+        assert_eq!(conferindo, 0);
+        Ok(())
+    }
+
+    /// Uma tabela pequena para os testes.
+    const LUGARES_DE_TESTE: usize = 1 << 10;
 }

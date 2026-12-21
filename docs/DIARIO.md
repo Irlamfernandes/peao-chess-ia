@@ -117,4 +117,7 @@ mostra a última entrada ao Claude. Formato: data, o que foi feito, decisões, p
 - **Perfil por amostragem:** o `perf` é bloqueado pelo sistema, então o `gdb` interrompe a busca a cada 10 ms e anota a pilha (1.200 amostras). Achados: a nota 44% (com o cache), a chave da posição recalculada peça por peça, o percurso das casas de cada mapa caro (cadeia de iteradores e uma conferência por casa). O percurso direto, bit a bit, deixou a busca **12% mais rápida** com os mesmos resultados (commit `20122bc`, sem versão: vale para todas). O lance guardado olhado antes de ordenar os outros poupou só 1%.
 - **v43, quatro ajustes da busca (pacote):** a tabela de posições passa de um lance para o seguinte, um lance só é olhado de novo quando a conta pode mudar, o passe corta um meio-lance a mais para cada 4 que faltavam, e as capturas até o fim não conferem o afogamento. Sozinhos, de +5 a +23 (dentro da margem); juntos, cinco duelos de experimento e o oficial: **+23 ± 14** em 2.001 partidas; conferência 34,1 contra 35,0.
 
-**Próximo passo**: a nuvem mede a v43. A nota é a maior fatia do tempo (27%: a v25 e a rede); depois, ordenar (15%) e gerar os lances (16%).
+- **Tabela 4 vezes maior** (32 MB, com a tabela entre lances): +1 ± 33 contra a v43; o tamanho de hoje basta.
+- **v44, a ordem escolhida aos poucos:** o perfil da v43 mostrou ordenar os lances em 18,6% do tempo, quase tudo na ordenação em si. A busca agora escolhe o próximo da fila a cada passo, na mesma ordem; joga igual à v43, 4% mais rápida. Duelo **+2 ± 33**; conferência 33,2 contra 33,4. A ponte do Lichess passa a jogar com a v44.
+
+**Próximo passo**: a nuvem mede a v44. A nota é a maior fatia do tempo (a v25 e a rede); gerar os lances, a seguinte.

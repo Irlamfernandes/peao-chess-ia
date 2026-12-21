@@ -1,0 +1,13 @@
+{
+  "versao": "v44",
+  "anterior": "v43",
+  "data": "2026-12-20",
+  "nome": "A ordem escolhida aos poucos",
+  "livro": "nenhum: técnica da busca (decisão 0016)",
+  "trechos": [],
+  "ensinamento": "Em vez de ordenar todos os lances antes de olhar, a busca escolhe a cada passo o próximo da fila entre os que sobraram, na mesma ordem da ordenação completa.",
+  "ficha": "docs/ENSINAMENTOS.md#v44--a-ordem-escolhida-aos-poucos",
+  "decisao": "docs/decisoes/0016-o-grande-salto-em-quatro-pacotes.md",
+  "aprovada_pelo_usuario": "2026-12-20",
+  "fontes": []
+}

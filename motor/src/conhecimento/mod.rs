@@ -21,6 +21,7 @@ pub mod nota_em_bloco;
 pub mod nota_numa_passada;
 pub mod nota_rapida;
 pub mod nucleos;
+pub mod ordem_aos_poucos;
 pub mod pacote;
 pub mod pacote_dos_finais;
 pub mod pensar;

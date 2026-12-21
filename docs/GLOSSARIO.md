@@ -83,6 +83,7 @@ o mesmo nome para o mesmo conceito. Termo novo → acrescente aqui antes de usar
 | Não repetir a conta | `sem_repetir_a_conta` | Só olhar de novo um lance quando a nova conta puder dar outro resultado (v43) |
 | Passe maior | `passe_maior` | Ao passar a vez, um meio-lance a menos para cada 4 que faltavam (v43) |
 | Capturas sem afogamento | `capturas_sem_afogamento` | Nas capturas até o fim, não conferir se ainda há lance legal (v43) |
+| Ordem aos poucos | `ordem_aos_poucos` | Escolher o próximo lance da fila a cada passo, em vez de ordenar todos antes (v44) |
 | Lance matador | `matadores` | Lance calmo que cortou a poda numa posição irmã e é olhado cedo (v8) |
 | Ponto de apoio | `ponto_de_apoio` | Casa avançada que nenhum peão inimigo pode atacar, boa para um cavalo (v10) |
 | Peão atrasado | `atrasado` | Peão cujos vizinhos de coluna estão todos à frente dele, sem peão que o defenda ao avançar (v10) |

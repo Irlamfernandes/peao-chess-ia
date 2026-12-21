@@ -82,6 +82,8 @@ pub struct Ajustes {
     pub passe_maior: bool,
     /// Se, nas capturas até o fim, deixa de conferir se ainda há lance legal (v43 R4).
     pub capturas_sem_afogamento: bool,
+    /// Se escolhe o próximo lance da fila a cada passo, em vez de ordenar todos antes (v44 R1).
+    pub ordem_aos_poucos: bool,
 }
 
 /// Como a busca põe os lances em ordem antes de olhar (v23 R2).
@@ -203,6 +205,7 @@ pub const AJUSTES_DA_V8: Ajustes = Ajustes {
     sem_repetir_a_conta: false,
     passe_maior: false,
     capturas_sem_afogamento: false,
+    ordem_aos_poucos: false,
 };
 
 /// Os ajustes com que a v9 joga: a busca da v8, conhecendo a partida.
@@ -359,6 +362,63 @@ struct Conta {
     fechada: Janela,
     inteira: Janela,
     reducao: u8,
+}
+
+/// A chave com que um lance entra na fila: o grupo, o histórico e o desempate.
+type ChaveDaOrdem = (u32, u32, (Reverse<u32>, u32));
+
+/// Os lances da fila, cada um com a sua chave.
+type Fila = Vec<(ChaveDaOrdem, Lance)>;
+
+/// A fila dos lances de uma posição, do de menor chave ao de maior; nos empates, o que vinha
+/// antes. Até a v43, ordenada toda de uma vez; com a ordem aos poucos, o próximo é escolhido a
+/// cada passo entre os que sobraram, porque a busca costuma cortar nos primeiros (v44 R1).
+struct EmOrdem {
+    /// Os lances com a chave. Ordenada de uma vez, a fila fica de trás para a frente, e o
+    /// próximo é o último.
+    lances: Fila,
+    aos_poucos: bool,
+}
+
+impl EmOrdem {
+    fn nova(mut lances: Fila, aos_poucos: bool) -> Self {
+        // Ordenar e virar mantém os empates na ordem de antes quando a fila sai pelo fim.
+        let ordenar: [fn(&mut Fila); 2] = [
+            |lances| {
+                lances.sort_by_key(|(chave, _)| *chave);
+                lances.reverse();
+            },
+            |_| {},
+        ];
+        ordenar[usize::from(aos_poucos)](&mut lances);
+        Self { lances, aos_poucos }
+    }
+
+    /// O último da fila já ordenada.
+    fn o_ultimo(&mut self) -> Option<Lance> {
+        self.lances.pop().map(|(_, lance)| lance)
+    }
+
+    /// O de menor chave entre os que sobraram; nos empates, o primeiro.
+    fn o_menor(&mut self) -> Option<Lance> {
+        let menor = self
+            .lances
+            .iter()
+            .enumerate()
+            .min_by_key(|(_, (chave, _))| *chave)
+            .map(|(indice, _)| indice)?;
+        Some(self.lances.remove(menor).1)
+    }
+}
+
+impl Iterator for EmOrdem {
+    type Item = Lance;
+
+    fn next(&mut self) -> Option<Lance> {
+        const PROXIMOS: [fn(&mut EmOrdem) -> Option<Lance>; 2] =
+            [EmOrdem::o_ultimo, EmOrdem::o_menor];
+        PROXIMOS[usize::from(self.aos_poucos)](self)
+    }
 }
 
 /// O melhor até agora num nó.
@@ -615,7 +675,7 @@ impl Mente {
                     let ordem = self.ordenar(posicao, candidatos, no, primeiro);
                     let filho = no.filho(posicao.em_xeque());
                     self.caminho.push(chave);
-                    let melhor = self.melhor_entre(posicao, &ordem, filho, janela, piso);
+                    let melhor = self.melhor_entre(posicao, ordem, filho, janela, piso);
                     self.caminho.pop();
                     self.lembrar(posicao, (chave, no), janela, melhor);
                     melhor.valor
@@ -652,7 +712,7 @@ impl Mente {
     fn melhor_entre(
         &mut self,
         posicao: &Posicao,
-        lances: &[Lance],
+        lances: impl IntoIterator<Item = Lance>,
         filho: No,
         janela: Janela,
         piso: i32,
@@ -663,9 +723,9 @@ impl Mente {
             alfa: janela.alfa.max(piso),
         };
         let fim = lances
-            .iter()
+            .into_iter()
             .enumerate()
-            .try_fold(inicio, |melhor, (indice, &lance)| {
+            .try_fold(inicio, |melhor, (indice, lance)| {
                 let valor = self.valor_do_lance(posicao, (indice, lance), filho, janela, melhor);
                 let melhorou = todas([
                     self.ajustes.sequencia_guardada,
@@ -835,13 +895,13 @@ impl Mente {
         lances: Vec<Lance>,
         no: No,
         primeiro: Option<Lance>,
-    ) -> Vec<Lance> {
+    ) -> EmOrdem {
         let matadores = self.matadores[altura_na_tabela(no)];
         let contra_ataque = no
             .anterior
             .and_then(|anterior| self.contra_ataques[par_de_casas(anterior)]);
-        let mut ordem = (self.ajustes.ordem.antes)(posicao, lances);
-        ordem.sort_by_cached_key(|&lance| {
+        let ordem = (self.ajustes.ordem.antes)(posicao, lances);
+        let chave_de = |lance: Lance| {
             let lembrado = [
                 matadores.contains(&Some(lance)),
                 contra_ataque == Some(lance),
@@ -858,8 +918,14 @@ impl Mente {
                 u32::MAX - self.historico[par_de_casas(lance)],
                 (self.ajustes.ordem.desempate)(posicao, lance),
             )
-        });
-        ordem
+        };
+        EmOrdem::nova(
+            ordem
+                .into_iter()
+                .map(|lance| (chave_de(lance), lance))
+                .collect(),
+            self.ajustes.ordem_aos_poucos,
+        )
     }
 
     /// Quando os meios-lances acabam, as capturas seguem até o fim, como na v7 (v7 R11).
@@ -876,7 +942,7 @@ impl Mente {
                 || sem_lance(posicao, no),
                 |lances| {
                     let ordem = (self.ajustes.ordem.capturas)(posicao, lances);
-                    self.melhor_entre(posicao, &ordem, no.nas_capturas(), janela, -INFINITO)
+                    self.melhor_entre(posicao, ordem, no.nas_capturas(), janela, -INFINITO)
                         .valor
                 },
             )
@@ -899,7 +965,7 @@ impl Mente {
                     let capturas = gerar[usize::from(parado >= janela.beta)](posicao);
                     let capturas = (self.ajustes.ordem.capturas)(posicao, capturas);
                     let capturas = self.so_as_que_rendem(posicao, capturas, parado, janela);
-                    self.melhor_entre(posicao, &capturas, no.nas_capturas(), janela, parado)
+                    self.melhor_entre(posicao, capturas, no.nas_capturas(), janela, parado)
                         .valor
                 },
             )
@@ -1699,6 +1765,7 @@ mod testes {
         sem_repetir_a_conta: false,
         passe_maior: false,
         capturas_sem_afogamento: false,
+        ordem_aos_poucos: false,
     };
 
     /// Posições calmas e com trocas, sem mate à vista.
@@ -2389,4 +2456,75 @@ mod testes {
 
     /// Uma tabela pequena para os testes.
     const LUGARES_DE_TESTE: usize = 1 << 10;
+
+    /// Uma mente da v22 de um núcleo, com ou sem a ordem aos poucos, e uma tabela pequena.
+    fn mente_de_teste(ordem_aos_poucos: bool) -> Mente {
+        Mente::com_a_tabela(
+            Ajustes {
+                ordem_aos_poucos,
+                ..V22_DE_UM_NUCLEO
+            },
+            Vec::new(),
+            None,
+            (
+                Arc::new(Tabela::nova(LUGARES_DE_TESTE)),
+                Arc::new(AtomicBool::new(false)),
+            ),
+        )
+    }
+
+    // v44 R1: escolhidos aos poucos, os lances saem na mesma ordem da ordenação completa, com
+    // matadores, histórico e lance guardado em jogo.
+    #[test]
+    fn a_ordem_aos_poucos_e_a_mesma_da_ordenacao() -> Result<(), Erro> {
+        let posicao = Posicao::de_fen(LANCE_9)?;
+        let lances = (V22_DE_UM_NUCLEO.geracao.lances)(&posicao);
+        let no = No {
+            restantes: 4,
+            altura: 2,
+            extensoes: 0,
+            pode_passar: true,
+            anterior: None,
+        };
+        let em_ordem = |ordem_aos_poucos| {
+            let mut mente = mente_de_teste(ordem_aos_poucos);
+            mente.premiar(lances[7], no);
+            mente.premiar(lances[3], no);
+            mente.historico[par_de_casas(lances[11])] += 50;
+            mente
+                .ordenar(&posicao, lances.clone(), no, Some(lances[20]))
+                .collect::<Vec<_>>()
+        };
+
+        let aos_poucos = em_ordem(true);
+        let completa = em_ordem(false);
+
+        assert_eq!(aos_poucos, completa);
+        assert_eq!(aos_poucos.len(), lances.len());
+        assert_eq!(aos_poucos[0], lances[20]);
+        Ok(())
+    }
+
+    // v44 R2: com o mesmo orçamento, a ordem aos poucos dá a mesma busca: os mesmos lances, o
+    // mesmo valor, as mesmas rodadas e as mesmas posições visitadas.
+    #[test]
+    fn a_ordem_aos_poucos_nao_muda_a_busca() -> Result<(), Erro> {
+        let posicoes = posicoes_variadas()?;
+        let buscar = |ordem_aos_poucos| {
+            let ajustes = Ajustes {
+                ordem_aos_poucos,
+                ..V22_DE_UM_NUCLEO
+            };
+            posicoes
+                .iter()
+                .map(|posicao| {
+                    let (reflexao, mente) = pensar(posicao, &[], ajustes, None);
+                    (reflexao, mente.visitadas)
+                })
+                .collect::<Vec<_>>()
+        };
+
+        assert_eq!(buscar(true), buscar(false));
+        Ok(())
+    }
 }
